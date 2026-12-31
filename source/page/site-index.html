@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Madsight: Midway of Madness reference</title>
+<meta name="claude:search" content="Interactive assistant for Dota 2's Midway of Madness mode. Enter hero, round, gold and shop offers to get ranked advice with reasons. Covers items, antiques, parts, souvenirs, augments, visitors, bosses, elites and Cog upgrades.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caprasimo&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6efe6;--panel:#f7faf4;--sunk:#d8e5da;--ink:#17322c;--dim:#4a625b;--line:#b4c8ba;--red:#b3223c;--onred:#fff;--good:#1c6b45;--mid:#7a5a00;--bad:#9b2b2b;--r0:#55645f;--r1:#23703f;--r2:#2259a8;--r3:#8a5a00;--a1:#d4566e;--a2:#d9a13a;--a3:#3f8f8a;--a4:#8d2338;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10231f;--panel:#193530;--sunk:#0b1a17;--ink:#eef3e6;--dim:#a9c0b5;--line:#34564d;--red:#f28a9c;--onred:#2a0b12;--good:#86d8a6;--mid:#e9c465;--bad:#ff9d94;--r0:#b9c7c0;--r1:#86d8a6;--r2:#93c0ff;--r3:#f2c45c;--a1:#e8788d;--a2:#e2b04e;--a3:#63b8b0;--a4:#c9405c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10231f;--panel:#193530;--sunk:#0b1a17;--ink:#eef3e6;--dim:#a9c0b5;--line:#34564d;--red:#f28a9c;--onred:#2a0b12;--good:#86d8a6;--mid:#e9c465;--bad:#ff9d94;--r0:#b9c7c0;--r1:#86d8a6;--r2:#93c0ff;--r3:#f2c45c;--a1:#e8788d;--a2:#e2b04e;--a3:#63b8b0;--a4:#c9405c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:1.35rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
+p{margin:.35rem 0;max-width:68ch}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:.4rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--red);color:var(--onred);border-color:var(--red);font-weight:700}
+button.plain{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px}
+input,select{font-size:16px;min-height:44px;width:100%;padding:.4rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 0}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{border-color:transparent;background:none}
+nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+header .undo{margin-left:auto}
+/* bunting */
+.bunt{display:flex;overflow-x:auto;border-top:3px solid var(--ink);padding:0 0 6px;margin-bottom:16px;scrollbar-width:thin}
+.bunt button{flex:1 0 62px;min-height:74px;border:0;border-radius:0;padding:6px 2px 24px;font-size:.8rem;line-height:1.15;color:var(--ink);background:color-mix(in srgb,var(--c) 32%,var(--bg));clip-path:polygon(0 0,100% 0,50% 100%);font-weight:700}
+.bunt button span{display:block;max-width:52px;margin:0 auto}
+.bunt button[aria-pressed=true]{background:var(--c);color:#1c1312;min-height:92px}
+.bunt button.done{background:var(--sunk);color:var(--dim)}
+.bunt button.dk[aria-pressed=true]{color:#fff}
+.bunt button:focus-visible{outline-offset:-4px;outline-color:var(--ink)}
+.cols{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr);gap:0}.cols>div:first-child{order:2}}
+.mob{display:none}@media(max-width:820px){.mob{display:block}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .w{grid-column:1/-1}
+label{font-size:.9rem;color:var(--dim);display:block}
+label input,label select{color:var(--ink);margin-top:2px}
+.pick input,label+.row input,#q{margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0}
+.chip{min-height:44px;font-size:.92rem;padding:.25rem .6rem;background:var(--sunk);border-radius:8px;text-align:left}
+.dim{color:var(--dim)}.sm{font-size:.9rem}
+.pick{position:relative}
+.list{position:absolute;z-index:5;left:0;right:0;top:100%;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--ink);border-radius:8px;margin:2px 0 0;padding:0;list-style:none}
+.list li{padding:.55rem .7rem;cursor:pointer;display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
+.list li[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.list li span:last-child{font-size:.85rem;opacity:.8;text-align:right}
+.offer{border-top:1px solid var(--line);padding:12px 0}
+.offer:first-child{border-top:0}
+.top{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.top h3{flex:1 1 180px}
+.verdict{font-weight:700}
+.good{color:var(--good)}.mid{color:var(--mid)}.bad{color:var(--bad)}
+.why{margin:.3rem 0;padding-left:1.1rem;max-width:70ch}
+.why li{margin:.15rem 0}
+.src{font-size:.82rem;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;max-width:100%}
+.seg button{border:0;border-radius:0;font-size:.88rem;padding:.3rem .55rem;background:var(--panel)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.r0{color:var(--r0)}.r1{color:var(--r1)}.r2{color:var(--r2)}.r3{color:var(--r3)}
+.do{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.do h2{margin-bottom:.2rem}.do ol,.do ul{margin:.3rem 0;padding-left:1.3rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.bar{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--good)}
+.sk{display:grid;grid-template-columns:minmax(110px,1fr) repeat(15,minmax(20px,28px));gap:3px;font-size:.85rem;overflow-x:auto;align-items:center}
+.sk b{background:var(--sunk);height:28px;display:grid;place-items:center;border-radius:4px;font-weight:400}
+.sk b.on{background:var(--red);color:var(--onred);font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;padding:.45rem .6rem .45rem 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--dim);font-size:.88rem}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:.6rem 0;min-height:44px}
+summary .dim{float:right;font-size:.88rem;margin-left:8px}
+.tree{margin:.2rem 0;padding-left:1.1rem}
+.link{min-height:0;border:0;background:none;padding:.1rem 0;text-decoration:underline;text-underline-offset:3px;text-align:left}
+footer{color:var(--dim);font-size:.9rem;border-top:1px solid var(--line);padding-top:14px;margin-top:24px}
+footer a{color:inherit}
+.ans{white-space:pre-wrap;max-width:70ch}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Midway of Madness guide</h1>
+<nav id="nav" aria-label="Sections"></nav>
+<button class="undo" id="undo" disabled>Undo</button>
+</header>
+<main id="main"><p>Loading the item and hero data…</p></main>
+<footer id="foot" hidden>
+<p>Item, souvenir, augment and boss numbers come from the game files of the December 23, 2026 build. Win rates come from midwaystats.com, read on December 26, and cover the five days before. They use runs longer than 30 minutes, so late items look better than they are. Advice marked "judgement" is reasoning, not a measured result.</p>
+<p>Not confirmed: how many augment sockets each item has, whether augments move over when a part is combined, and how to reach the secret Aghanim fight. Check these in the game.</p>
+<p>Sources: <a href="https://github.com/SteamDatabase/GameTracking-Dota2">SteamDatabase game files</a>, <a href="https://midwaystats.com/win-rates">midwaystats</a>, <a href="https://dotacounterpick.com/midway-of-madness">dotacounterpick</a>, <a href="https://wardbook.win/midway/tier-list/">Wardbook</a>, <a href="https://midwaymadness.org/antiques">midwaymadness.org</a>, <a href="https://teamsmurf.com/midway-of-madness-puppet-king-insanity/">teamsmurf</a>.</p>
+</footer>
+</div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const RN=['Common','Uncommon','Rare','Legendary'],RC=[500,1000,1600,2400];
+const TABS=[['run','Shop'],['build','Build'],['find','Look up'],['fights','Fights'],['cogs','Cogs']];
+const ATTR={str:'Strength',agi:'Agility',int:'Intelligence',uni:'Universal'};
+const KEY='midway-guide-1';
+let D={},H={},I={},S={},USED={},OPT=[],BYKEY={},hist=[],sample=null,ask={q:'',a:'',busy:false};
+let st={tab:'run',hero:'legion_commander',diff:0,round:0,gold:800,lives:2,owned:[],augs:[],souvs:[],team:[],offers:[],q:'',ft:'all',mine:false,mods:[],cogs:10,uid:1};
+
+/* ---------- data helpers ---------- */
+const hero=()=>H[st.hero];
+const leaf=id=>!I[id]?.p;
+const cost=id=>I[id]?.c||0;
+function futureGold(from=st.round){let g=0;for(let i=from;i<13;i++)g+=D.rounds[i].kind==='side'?0:D.rounds[i].gold;return g}
+// cheapest way to finish an item using owned parts
+function need(id,bag){
+  const k=bag.indexOf(id);
+  if(k>=0){const b=bag.slice();b.splice(k,1);return{cost:0,miss:[],bag:b,used:cost(id)}}
+  const v=I[id];
+  if(!v.p)return{cost:v.c,miss:[id],bag,used:0};
+  let best=null;
+  for(const opt of v.p){let b=bag,c=v.r||0,m=[],u=0;for(const x of opt){const r=need(x,b);c+=r.cost;m=m.concat(r.miss);u+=r.used;b=r.bag}
+    if(!best||c<best.cost)best={cost:c,miss:m,bag:b,used:u}}
+  return best;
+}
+const inTree=(t,id)=>t===id||(I[t]?.p||[]).some(o=>o.some(x=>inTree(x,id)));
+const memo={};
+const contains=(t,id)=>memo[t+'>'+id]??=inTree(t,id);
+const pool=(h=hero())=>[...new Set([...h.it,...h.an,...Object.keys(h.si)])].filter(x=>I[x]);
+const smp=(h,p)=>h.smp*p/100;
+const shrink=(h,s)=>{const n=smp(h,s[0]);return (s[1]-h.b)*n/(n+80)};
+const statTxt=(h,s)=>`Bought in ${s[0]}% of sampled ${h.n} runs, ${s[1]}% won, against ${h.b}% for all of them.`;
+const why=(t,s)=>({t,s});
+const SRC={stats:'player statistics',game:'game files',tip:'judgement'};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+function fit(id,h){ // rough fit for items without statistics
+  const v=I[id],tx=(v.s||[]).join(' ').toLowerCase()+' '+(v.d||'').toLowerCase();let s=0;
+  const phys=/damage(?! block)|attack speed|critical/.test((v.s||[]).join(' ').toLowerCase());
+  const mag=/spell amp|mana|cooldown|intelligence/.test((v.s||[]).join(' ').toLowerCase());
+  if(h.dt==='p')s+=(phys?8:0)-(mag&&!phys?8:0);else s+=(mag?8:0)-(phys&&!mag?8:0);
+  const a={str:'strength',agi:'agility',int:'intelligence'}[h.attr];if(a&&tx.includes(a))s+=4;
+  if(/all attributes/.test(tx))s+=3;return s;
+}
+function finVal(id,h){const s=h.si[id];return s?clamp(48+s[0]*.32+shrink(h,s)*2.2,25,97):clamp(38+fit(id,h),20,58)}
+function targets(id,h){return pool(h).filter(t=>contains(t,id)).map(t=>({t,v:finVal(t,h)})).sort((a,b)=>b.v-a.v)}
+const BOOTS=['boots','power_treads','phase_boots','arcane_boots','dc_tranquil_boots','tranquil_boots','guardian_greaves','dc_boots_of_bearing','boots_of_bearing','dc_force_boots','treads_of_ermacor','berserkers_sabatons','slippers_of_the_abyss'];
+const hasBoots=()=>st.owned.some(x=>BOOTS.includes(x));
+
+function itemScore(id){
+  const h=hero(),v=I[id],w=[];let s=0;
+  if(id.startsWith('dark_carnival_socket_tool'))return toolScore(id);
+  if(id.startsWith('dark_carnival_'))return{v:45,why:[why(v.g,'tip'),why(v.w,'tip')]};
+  const ts=targets(id,h),self=ts.find(x=>x.t===id);
+  const later=ts.filter(x=>x.t!==id);
+  if(self){s=self.v;if(h.si[id])w.push(why(statTxt(h,h.si[id]),'stats'));else w.push(why(`In ${h.n}'s item pool, but not among the ten most common buys.`,'stats'))}
+  if(later.length){
+    let best=null;
+    for(const x of later){
+      const before=need(x.t,st.owned),after=need(x.t,[...st.owned,id]);
+      const helps=before.cost-after.cost; if(helps<=0||st.owned.includes(x.t))continue;
+      const total=need(x.t,[]).cost||1,prog=1-after.cost/total;
+      let sc=x.v*(.66+.32*prog)+(st.round<=2&&x.v>=65?8:0); const reach=st.gold+futureGold();
+      if(after.cost>reach)sc*=.55; else if(st.round>=11&&after.cost>st.gold)sc*=.75;
+      const done=after.miss.length===0; if(done)sc+=10;
+      if(!best||sc>best.sc)best={...x,sc,after,prog,done,reach};
+    }
+    if(best){
+      if(best.sc>s){s=best.sc}
+      const nm=I[best.t].n,st2=h.si[best.t];
+      if(best.done)w.unshift(why(`You then hold every part of ${nm}${best.after.cost?` and need ${fmt(best.after.cost)} more gold for the recipe`:', which has no recipe cost'}.`,'game'));
+      else w.push(why(`Builds into ${nm}. After this you need about ${fmt(best.after.cost)} more gold: ${listMiss(best.after.miss)}.`,'game'));
+      if(st2&&!self)w.push(why(`${nm}: ${statTxt(h,st2)}`,'stats'));
+      if(best.after.cost>best.reach)w.push(why('You probably cannot finish it with the gold left in this run.','game'));
+      const more=later.filter(x=>x.t!==best.t&&(h.si[x.t]||I[x.t].a)&&!st.owned.includes(x.t)).slice(0,3);
+      if(more.length)w.push(why(`Also a part of ${more.map(x=>I[x.t].n).join(', ')}.`,'game'));
+    }else if(!self){s=18;w.push(why('You no longer need this part for anything in your pool.','game'))}
+  }
+  if(!self&&!later.length){s=clamp(20+fit(id,h),10,30);w.push(why(`Nothing in ${h.n}'s pool uses this. Treat it as raw stats.`,'game'))}
+  if(BOOTS.includes(id)&&(self||later.length)){if(!hasBoots()&&st.round<=4){s=Math.max(s,60)+8;w.unshift(why('You have no boots yet. Speed is the best defense in this mode.','tip'))}
+    else if(hasBoots()&&!later.some(x=>need(x.t,st.owned).cost>need(x.t,[...st.owned,id]).cost)&&id==='boots'){s=8;w.unshift(why('A second pair of boots adds no speed.','game'))}}
+  if(self&&st.owned.includes(id)&&!later.length){s=10;w.unshift(why('You already own this.','game'))}
+  if(st.round<=2&&cost(id)<=3000&&['maelstrom','lesser_crit','vladmir','falcon_blade','aghanims_shard','echo_sabre','bfury','dc_quickening_charm','specialists_array'].includes(id)&&(self||later.length)){s+=6;w.push(why('An early power spike that carries act 1.','tip'))}
+  if(v.g)w.push(why(v.g,'tip'));if(v.w&&v.w!=='None.')w.push(why('Look out: '+v.w,'tip'));
+  return{v:clamp(s,2,99),why:w};
+}
+function listMiss(m){const c={};m.forEach(x=>c[x]=(c[x]||0)+1);const e=Object.entries(c).map(([k,n])=>I[k].n+(n>1?` ×${n}`:''));return e.length>4?e.slice(0,4).join(', ')+` and ${e.length-4} more`:e.join(', ')||'only the recipe'}
+function toolScore(id){const v=I[id],w=[why(v.g,'tip'),why('Look out: '+v.w,'tip')];const best=Math.max(-1,...st.augs.map(a=>a.r)),amp=st.augs.some(a=>a.k==='g:amp');
+  if(id.endsWith('upgrade'))return{v:st.augs.length?(amp?78:62):30,why:[why(amp?'You own an Augment Amplifier. Upgrade that first.':st.augs.length?'Use it on your main skill augment.':'You have no augment listed to upgrade.','tip'),...w]};
+  if(id.endsWith('duplicate'))return{v:best===3?70:22,why:[why(best===3?'You own a legendary augment worth copying.':'You have no legendary augment to copy.','tip'),...w]};
+  if(id.endsWith('cleanse'))return{v:st.diff>=2?46:8,why:[why(st.diff>=2?'Useful only if an Eldritch augment is hurting you.':'Eldritch augments do not appear below Jester.','game'),...w]};
+  return{v:best>=2?48:15,why:w}}
+
+/* augments: k = a:hero:ab:g | g:x | s:souv:i */
+const GEN={amp:{n:'Augment Amplifier',l:[['Power of the other augments in the same item',['0','15','25','35'],1]]},base:{n:'Item Base Stats',l:[['Stats of the item it sits in',['25','50','75','100'],1]]},active:{n:'Item Active Bonus',l:[['Values of the item\'s active',['30','55','80','105'],1]]},charge:{n:'Item Extra Charge',l:[['Extra charge',['0','0','0','1'],0]]}};
+function aug(k){const p=k.split(':');
+  if(p[0]==='g')return{n:GEN[p[1]].n,l:GEN[p[1]].l,gen:p[1]};
+  if(p[0]==='a'){const a=H[p[1]].ab[p[2]],g=a.g[p[3]];return{n:a.n+': '+lab(g.l),l:g.l,ab:a.n,hero:p[1],s:g.s,p:g.p}}
+  const v=S[p[1]],g=v.g[p[2]];return{n:v.n+': '+lab(g.l||g),l:g.l||g,souv:p[1]}}
+const lab=l=>[...new Set(l.map(x=>x[0]))].slice(0,3).join(', ');
+const nz=x=>{const n=parseFloat(x);return !(n===0)};
+const vals=(l,r)=>l.map(x=>`${x[0]} ${/^[-+]/.test(x[1][r])?'':'+'}${x[1][r]}${x[2]?'%':''}`).join(', ');
+function augScore(k,r){
+  const a=aug(k),h=hero(),w=[];let s;
+  const dead=a.l.every(x=>!nz(x[1][r]));
+  if(dead){const f=[0,1,2,3].find(q=>a.l.some(x=>nz(x[1][q])));return{v:3,why:[why(`Does nothing at ${RN[r].toLowerCase()} rarity${f!=null?`. It starts to work at ${RN[f].toLowerCase()}`:''}.`,'game')]}}
+  w.push(why(`At ${RN[r].toLowerCase()}: ${vals(a.l,r)}.`,'game'));
+  if(a.gen){const q=h.sg?.[a.gen];
+    if(a.gen==='amp'){s=60+r*8;w.push(why('Put it in the item that holds your best augments. Players report that it needs at least two sockets to be useful.','tip'));if(st.augs.length<2)w.push(why('You have few augments listed, so it pays off later rather than now.','tip'))}
+    else if(a.gen==='base'){s=50+r*9;const big=st.owned.slice().sort((x,y)=>cost(y)-cost(x))[0];w.push(why(big?`Best in your most expensive item, now ${I[big].n}. Do not put it in something you will sell.`:'Save it for an expensive item with large stats.','tip'))}
+    else if(a.gen==='active'){s=36+r*7;w.push(why('Only for items with a strong active or a passive that procs often.','tip'))}
+    else{s=52;w.push(why('Best on Wind Waker, Guardian Greaves, Force Boots or Havoc Hammer.','tip'))}
+    if(q){s+=shrink(h,q);w.push(why(`Used in ${q[0]}% of sampled runs, ${q[1]}% won, against ${h.b}% for all.`,'stats'))}
+  }else if(a.souv){const own=st.souvs.includes(a.souv);s=own?56+r*8:4;w.push(why(own?'You own this souvenir, so it works.':`You need the souvenir ${S[a.souv].n} first.`,'game'))}
+  else{
+    if(a.hero!==st.hero)return{v:2,why:[why(`This belongs to ${H[a.hero].n}.`,'game')]};
+    const i=h.sk.n.findIndex(n=>a.ab.toLowerCase().startsWith(n.toLowerCase())||n.toLowerCase().startsWith(a.ab.toLowerCase()));
+    s=34+[0,9,20,31][r]+(a.s?a.s[0]*.25+shrink(h,a.s)*2.4:0)+(i===0?7:i===2?6:i===1?4:0);
+    if(a.s)w.push(why(`Used in ${a.s[0]}% of sampled runs, ${a.s[1]}% won, against ${h.b}% for all.`,'stats'));else w.push(why('Not among the ten most used augments for this hero.','stats'));
+    if(i===0)w.push(why(`${a.ab} is the first skill you max.`,'stats'));
+    const same=st.augs.filter(x=>x.k.startsWith('a:'+a.hero)&&aug(x.k).ab===a.ab).length;
+    if(same){s+=Math.min(12,same*4);w.push(why(`You already have ${same} for ${a.ab}. Stacking one skill also makes the shop offer more for it.`,'game'))}
+    if(a.p){const id=a.p==='Shard'?'aghanims_shard':'ultimate_scepter';if(!st.owned.includes(id)){s=Math.min(s,16);w.unshift(why(`Needs Aghanim's ${a.p}, which you do not own.`,'game'))}}
+    if(st.round===0&&r===0)s+=2;
+  }
+  return{v:clamp(s,2,99),why:w};
+}
+function souvScore(id){
+  const h=hero(),v=S[id],w=[],d=(v.d||'').toLowerCase();let s=42;const q=h.ss[id];
+  const mine=h.so.includes(id),flex=h.fx.includes(id);
+  if(!mine&&!flex)return{v:3,why:[why(`Not in ${h.n}'s souvenir pool.`,'game')]};
+  if(q){s=48+clamp(shrink(h,q)*2.4,-22,34)+Math.min(q[0],25)*.4;w.push(why(`Picked as the first souvenir in ${q[0]}% of sampled runs, ${q[1]}% won, against ${h.b}% for all.${smp(h,q[0])<120?' Few runs, so read this loosely.':''}`,'stats'))}
+  const a={str:'strength',agi:'agility',int:'intelligence'}[h.attr];
+  const others=['strength','agility','intelligence'].filter(x=>x!==a);
+  if(a&&d.includes(a)&&!v.h){s+=6;w.push(why(`It scales with ${ATTR[h.attr].toLowerCase()}, your main attribute.`,'game'))}
+  else if(a&&!v.h&&others.some(x=>new RegExp('\\d+% of your '+x).test(d))){s-=6;w.push(why('It scales with an attribute you do not build.','game'))}
+  if(!v.h){if(h.dt==='p'&&/your attacks|attack(ing|s) /.test(d)){s+=5}if(h.dt==='m'&&/spell|abilit|magical/.test(d)){s+=5}}
+  if(/learned at level 1/.test(d)){if(st.round<=1){s+=5;w.push(why('You get your ultimate from the first stage.','game'))}else if(st.round>=4){w.push(why('The early ultimate no longer matters at this point. Judge it by the rest of the text.','tip'))}}
+  if(/permanently|each time you complete|gold bag|re-roll/.test(d)){if(st.round<=1){s+=6;w.push(why('It grows over the run, so taking it first is best.','tip'))}else if(st.round>=8){s-=12;w.push(why('It grows over time and little time is left.','tip'))}}
+  if(v.ab?.length)w.push(why(`Then look for augments on ${v.ab.join(' and ')}.`,'tip'));
+  if(!q)w.push(why('Too few recorded runs with this hero, so this is a rougher guess.','stats'));
+  if(v.tip)w.push(why(v.tip,'tip'));
+  w.push(why(v.d,'game'));
+  return{v:clamp(s,2,98),why:w};
+}
+const LIFE=()=>Math.min(800,500+100*st.diff);
+function serviceScore(k){
+  if(k==='life'){const s=st.lives<=0?96:st.lives===1?84:st.lives===2?(st.round>=11?72:46):22;
+    return{v:s,why:[why(st.lives<=1?'You are close to losing your place in the fight. With no lives left, each death costs 30% of your max health.':st.lives===2?'Two lives is a fair reserve. Buy one more before the final boss.':'You have enough. Items win more here.','game')]}}
+  const h=hero();return{v:st.round>=3?58:40,why:[why(`Raises a basic skill and its cap by one. Put it on ${h.sk.n[0]}.`,'game'),why('Each purchase makes the next one 500 gold dearer.','game')]}}
+function evalOffer(o){
+  let r,c,n,kind;
+  if(o.k.startsWith('i:')){const id=o.k.slice(2);r=itemScore(id);c=cost(id);n=I[id].n;kind=I[id].a?'Antique':leaf(id)?'Part':'Item'}
+  else if(o.k.startsWith('v:')){const id=o.k.slice(2);r=souvScore(id);c=0;n=S[id].n;kind='Souvenir'}
+  else if(o.k.startsWith('x:')){const id=o.k.slice(2);r=serviceScore(id);c=id==='life'?LIFE():500;n=id==='life'?'Extra life':"Aghanim's Tome";kind='Service'}
+  else{r=augScore(o.k,o.r);c=RC[o.r];n=aug(o.k).n;kind='Augment'}
+  if(o.free)c=0;else if(o.sale)c=Math.round(c*.8);
+  let v=r.v;const w=r.why.slice();const max=D.rounds[st.round].max;
+  if(c>st.gold){v=Math.min(v,v*.75);w.unshift(why(`Costs ${fmt(c)} and you have ${fmt(st.gold)}. ${v>45?'Pin it if you can pay next round.':'Let it go.'}`,'game'))}
+  if(o.sale)w.push(why('20% off, so it costs less than building it from full-price parts.','game'));if(o.sale)v=Math.min(99,v+4);
+  return{o,v,c,n,kind,why:w,can:c<=st.gold};
+}
+const verdict=(e)=>!e.can&&e.v>45?['Pin it','mid']:e.v>=70?['Take it','good']:e.v>=54?['Good','good']:e.v>=38?['Only if nothing better','mid']:['Skip','bad'];
+
+/* ---------- state ---------- */
+const snap=()=>JSON.stringify(st);
+function set(fn,keep){const b=snap();fn(st);if(snap()!==b&&!keep){hist.push(b);if(hist.length>60)hist.shift()}save();render()}
+function save(){try{localStorage.setItem(KEY,snap())}catch(e){}}
+function undo(){const b=hist.pop();if(b){const t=st.tab;st=JSON.parse(b);st.tab=t;save();render()}}
+function valid(x){const o={...st,...x};if(!H[o.hero])o.hero='legion_commander';o.owned=(o.owned||[]).filter(i=>I[i]);o.souvs=(o.souvs||[]).filter(i=>S[i]);o.team=(o.team||[]).filter(i=>H[i]);
+  const ok=k=>{try{if(k[0]==='i')return!!I[k.slice(2)];if(k[0]==='v')return!!S[k.slice(2)];if(k[0]==='x')return true;return!!aug(k).n}catch(e){return false}};
+  o.augs=(o.augs||[]).filter(a=>ok(a.k));o.offers=(o.offers||[]).filter(a=>ok(a.k));o.round=clamp(o.round|0,0,14);if(!TABS.some(t=>t[0]===o.tab))o.tab='run';return o}
+
+/* ---------- picker ---------- */
+function options(){ // everything that can be offered to the current hero
+  const h=hero(),o=[];
+  for(const id in I)if(!/^recipe_/.test(id)||pool().some(t=>contains(t,id)))o.push({k:'i:'+id,n:I[id].n,x:I[id].a?'Antique':leaf(id)?'Part':'Item'});
+  h.ab.forEach((a,i)=>a.g.forEach((g,j)=>o.push({k:`a:${st.hero}:${i}:${j}`,n:a.n+': '+lab(g.l),x:'Augment'})));
+  for(const g in GEN)o.push({k:'g:'+g,n:GEN[g].n,x:'Augment'});
+  for(const s of new Set([...h.so,...h.fx])){o.push({k:'v:'+s,n:S[s].n,x:'Souvenir'})}
+  for(const s of st.souvs)(S[s].g||[]).forEach((g,i)=>o.push({k:`s:${s}:${i}`,n:S[s].n+': '+lab(g.l||g),x:'Souvenir augment'}));
+  o.push({k:'x:life',n:'Extra life',x:'Service'},{k:'x:tome',n:"Aghanim's Tome",x:'Service'});
+  const seen={};return o.filter(x=>{const q=x.n+x.x;if(seen[q])return false;return seen[q]=1});
+}
+function match(list,q){q=q.trim().toLowerCase();if(!q)return[];const ws=q.split(/\s+/);const al={bkb:'black king bar',mkb:'monkey king bar',ac:'assault cuirass',sny:'sange and yasha',lc:'legion commander',aghs:"aghanim's",bots:'boots',amp:'amplifier'};
+  return list.map(o=>{const n=o.n.toLowerCase();const full=al[q];let s=-1;if(full&&n.includes(full))s=5;else if(n.startsWith(q))s=4;else if(ws.every(w=>n.includes(w)))s=n.split(/\W+/).some(z=>z.startsWith(ws[0]))?3:2;return{o,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.o.n.length-b.o.n.length).slice(0,14).map(x=>x.o)}
+function picker(id,label,ph){return `<div class="pick"><label for="${id}">${label}</label><input id="${id}" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${id}-l" placeholder="${ph}"><ul class="list" id="${id}-l" role="listbox" hidden></ul></div>`}
+function wire(id,get,on){const i=$('#'+id),l=$('#'+id+'-l');if(!i)return;let m=[],c=0;
+  const draw=()=>{m=match(get(),i.value);c=clamp(c,0,Math.max(0,m.length-1));l.hidden=!i.value.trim();i.setAttribute('aria-expanded',!l.hidden);
+    l.innerHTML=m.length?m.map((o,k)=>`<li role="option" id="${id}-o${k}" data-k="${k}" aria-selected="${k===c}"><span>${esc(o.n)}</span><span>${esc(o.x)}</span></li>`).join(''):'<li role="option" aria-disabled="true"><span>Nothing matches. Try one word of the name.</span></li>';
+    if(m.length)i.setAttribute('aria-activedescendant',id+'-o'+c)};
+  const go=k=>{const o=m[k];if(!o)return;i.value='';l.hidden=true;on(o.k);$('#'+id)?.focus()};
+  i.oninput=()=>{c=0;draw()};
+  i.onkeydown=e=>{if(e.key==='ArrowDown'){c++;draw();e.preventDefault()}else if(e.key==='ArrowUp'){c--;draw();e.preventDefault()}else if(e.key==='Enter'){go(c);e.preventDefault()}else if(e.key==='Escape'){i.value='';l.hidden=true}
+    $('[aria-selected=true]',l)?.scrollIntoView({block:'nearest'})};
+  i.onblur=()=>setTimeout(()=>{l.hidden=true},150);
+  l.onmousedown=e=>{const t=e.target.closest('[data-k]');e.preventDefault();if(t)go(+t.dataset.k)};
+}
+
+/* ---------- views ---------- */
+function render(){
+  const act=document.activeElement?.id,y=scrollY,nx=$('.bunt')?.scrollLeft;
+  $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" id="tab-${k}" ${st.tab===k?'aria-current="page"':''}>${n}</button>`).join('');
+  $('#undo').disabled=!hist.length;$('#foot').hidden=false;
+  OPT=options();
+  $('#main').innerHTML=({run:vRun,build:vBuild,find:vFind,fights:vFights,cogs:vCogs})[st.tab]();
+  wire('add',()=>OPT,k=>set(s=>{s.offers.push({u:s.uid++,k,r:0})}));
+  wire('own',()=>OPT.filter(o=>!/^[x]/.test(o.k)),k=>set(s=>give(s,{k,r:1})));
+  wire('mate',()=>Object.keys(H).filter(x=>x!==st.hero&&!st.team.includes(x)).map(x=>({k:x,n:H[x].n,x:''})),k=>set(s=>{if(s.team.length<3)s.team.push(k)}));
+  if(nx!=null&&$('.bunt'))$('.bunt').scrollLeft=nx;
+  if(act&&$('#'+CSS.escape(act)))$('#'+CSS.escape(act)).focus({preventScroll:true});
+  scrollTo(0,y);
+}
+function give(s,o){const t=o.k[0];if(t==='i'){const id=o.k.slice(2);s.owned.push(id)}else if(t==='v'){const id=o.k.slice(2);if(!s.souvs.includes(id))s.souvs.push(id)}else if(o.k==='x:life')s.lives++;else if(t!=='x')s.augs.push({k:o.k,r:o.r||0})}
+const heroOpts=(sel)=>Object.keys(H).sort((a,b)=>H[a].n<H[b].n?-1:1).map(k=>`<option value="${k}" ${k===sel?'selected':''}>${esc(H[k].n)}</option>`).join('');
+const lk=(id,n)=>`<button class="link" data-look="${esc(id)}">${esc(n)}</button>`;
+
+function statePanel(){const h=hero();
+  return `<section class="panel" aria-label="Your run"><h2>Your run</h2><div class="fields" style="margin-top:8px">
+  <label class="w">Hero<select id="hero" data-f="hero">${heroOpts(st.hero)}</select></label>
+  <label class="w">Difficulty<select id="diff" data-f="diff">${D.diffs.map((d,i)=>`<option value="${i}" ${i===st.diff?'selected':''}>${d[0]}</option>`).join('')}</select></label>
+  <label>Gold<input id="gold" data-f="gold" type="number" inputmode="numeric" min="0" step="50" value="${st.gold}"></label>
+  <label>Lives left<input id="lives" data-f="lives" type="number" inputmode="numeric" min="0" max="9" value="${st.lives}"></label></div>
+  <p class="sm dim">${esc(D.diffs[st.diff][1])}</p>
+  <h3 style="margin-top:12px">What you hold</h3>
+  ${picker('own','Add an item, part, souvenir or augment','Type a name')}
+  ${st.owned.length+st.souvs.length+st.augs.length?`<div class="chips">${st.owned.map((x,i)=>`<button class="chip" data-rm="owned:${i}" title="Remove">${esc(I[x].n)} ✕</button>`).join('')}${st.souvs.map((x,i)=>`<button class="chip" data-rm="souvs:${i}" title="Remove">${esc(S[x].n)} ✕</button>`).join('')}${st.augs.map((x,i)=>`<button class="chip r${x.r}" data-rm="augs:${i}" title="Remove">${esc(aug(x.k).n)} (${RN[x.r].toLowerCase()}) ✕</button>`).join('')}</div>`:'<p class="sm dim">Nothing yet. Parts you add here change which offers are worth taking.</p>'}
+  ${canMake()}
+  <h3 style="margin-top:12px">Teammates</h3>
+  ${st.team.length<3?picker('mate','Add a hero (optional)','Type a hero'):''}
+  <div class="chips">${st.team.map((x,i)=>`<button class="chip" data-rm="team:${i}" title="Remove">${esc(H[x].n)} ✕</button>`).join('')}</div>${teamNote()}
+  <button class="plain" data-act="reset">Start a new run</button></section>`}
+function canMake(){const out=[];for(const t in I){if(!I[t].p)continue;const n=need(t,st.owned);if(!st.owned.includes(t)&&n.miss.length===0&&n.used>0&&(pool().some(x=>contains(x,t))))out.push([t,n.cost])}
+  return out.length?`<p class="sm"><strong>Ready to combine:</strong></p><div class="chips">${out.map(([t,c])=>`<button class="chip" data-make="${t}">Combine ${esc(I[t].n)}${c?` for ${fmt(c)}`:''}</button>`).join('')}</div>`:''}
+function teamNote(){if(!st.team.length)return'';const a=[st.hero,...st.team],p=a.filter(x=>H[x].dt==='p').length,m=a.length-p;
+  let t=p&&m?'Your team has both damage types, which is what the final boss asks for.':p?'Your team is all physical. Cogliacci has 65 armor, so someone should build Watcher\'s Gaze, Desolator or Assault Cuirass.':'Your team is all magical. Watch for Shell elites, and add Veil of Discord or Bloodstone.';
+  if(a.includes('legion_commander')&&a.some(x=>['largo','marci','mirana'].includes(x)))t+=' Legion Commander with this partner is among the best measured pairs.';
+  return`<p class="sm">${esc(t)}</p>`}
+
+function vRun(){const r=D.rounds[st.round],h=hero();
+  const ev=st.offers.map(evalOffer).sort((a,b)=>b.v-a.v);
+  return `<div class="bunt" role="group" aria-label="Stage of the run">${D.rounds.map((x,i)=>`<button id="rd${i}" data-round="${i}" aria-pressed="${i===st.round}" class="${i<st.round?'done':''} ${x.act===4||x.n==='Encore'?'dk':''}" style="--c:var(--a${x.kind==='final'?4:x.act})" title="${esc(x.n)}"><span>${esc(x.n.replace(' Midway Massacre','').replace('Sideshow','Side show'))}</span></button>`).join('')}</div>
+  <div class="cols"><div>${statePanel()}</div><div>
+  ${plan(ev)}
+  <section class="panel" aria-label="What are you offered"><h2>What are you offered?</h2>
+  <p class="mob sm">${esc(h.n)}, ${fmt(st.gold)} gold, ${st.lives} ${st.lives===1?'life':'lives'}. <button class="link" data-act="jump">Change your run</button></p>
+  ${picker('add','Type each shop item, augment, souvenir, life or tome you can choose','For example: maelstrom, hyperstone, amplifier')}
+  ${ev.length?ev.map(offerHtml).join('')+`<div class="row"><button data-act="clear">Clear offers</button></div>`:`<p class="dim">Add two or more offers and they are ranked for ${esc(h.n)} with the reason for each. ${st.round===0?'Or load the first choice:':''}</p>${st.round===0?`<div class="row"><button data-act="souv">Compare all four signature souvenirs</button></div>`:''}`}
+  </section>
+  ${sample?`<section class="panel"><h2>Ask about this moment</h2><label for="askq">Your question goes to Claude together with your run</label><div class="row"><input id="askq" style="flex:1 1 220px;width:auto" value="${esc(ask.q)}" placeholder="Should I sell my armlet now?"><button class="main" data-act="ask" ${ask.busy?'disabled':''}>Ask</button></div><p class="ans" id="ans" aria-live="polite">${esc(ask.a)}</p></section>`:''}
+  <section class="panel"><h2>${esc(r.n)}</h2><ul class="why">${r.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  <p class="sm dim">${r.gold?`About ${fmt(r.gold)} gold per player${r.kind==='side'?' for first place':''}. `:''}${r.sec?`${r.sec} seconds. `:''}${r.max?`Shop items up to ${fmt(r.max)} gold. `:''}${r.rr?`Rerolls start at ${r.rr}.`:''}</p>
+  ${r.kind==='boss'?D.bosses.filter(b=>b.act===r.act).map(boss).join(''):''}${r.kind==='final'?D.bosses.filter(b=>b.act===4).map(boss).join(''):''}</section>
+  ${visitorsNow()}
+  </div></div>`}
+function plan(ev){const h=hero();if(!ev.length)return'';let g=st.gold;const souv=ev.filter(e=>e.kind==='Souvenir'),buy=[];
+  for(const e of ev){if(e.kind==='Souvenir')continue;if(e.v>=54&&e.c<=g){buy.push(e);g-=e.c}}
+  const pin=ev.find(e=>!e.can&&e.v>45),li=[];
+  if(souv.length)li.push(`Take the souvenir <strong>${esc(souv[0].n)}</strong>${souv[1]&&souv[0].v-souv[1].v<4?`. ${esc(souv[1].n)} is nearly as good`:''}.`);
+  buy.forEach(e=>li.push(`${e.kind==='Augment'?'Socket':'Buy'} <strong>${esc(e.n)}</strong> for ${fmt(e.c)}.`));
+  if(pin&&!buy.includes(pin))li.push(`Pin <strong>${esc(pin.n)}</strong> for the next shop.`);
+  const rr=D.rounds[st.round].rr,only=souv.length===ev.length;
+  if(!only){if(!buy.length&&rr&&g>=rr+500)li.push(`None of these is worth the gold. Reroll for ${rr} or a little more.`);
+    else if(!buy.length)li.push('Keep your gold for the next shop.');
+    else if(rr&&g>=rr+800)li.push(`You still have ${fmt(g)}. Reroll and look for ${esc(nextWant())}.`);
+    if(st.lives<=1&&!ev.some(e=>e.o.k==='x:life')&&g>=LIFE()&&st.round>=3)li.push(`Buy an extra life for ${LIFE()}. You are low.`)}
+  return`<section class="do" aria-live="polite"><h2>Do this</h2><ol>${li.map(x=>`<li>${x}</li>`).join('')}</ol></section>`}
+function nextWant(){const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
+  return b?`${I[b.n.miss[0]].n} for ${I[b.t].n}`:`a part of ${I[Object.keys(h.si)[0]].n}`}
+function offerHtml(e){const v=verdict(e),a=e.kind==='Augment';
+  return`<article class="offer"><div class="top"><h3>${esc(e.n)}</h3><span class="verdict ${v[1]}">${v[0]}</span><span class="dim sm">${e.kind}${e.c?`, ${fmt(e.c)} gold`:', free'}</span></div>
+  ${a?`<div class="row"><div class="seg" role="group" aria-label="Rarity">${RN.map((n,i)=>`<button data-rar="${e.o.u}:${i}" aria-pressed="${e.o.r===i}">${n}</button>`).join('')}</div></div>`:''}
+  <ul class="why">${e.why.map(w=>`<li>${esc(w.t)} <span class="src">(${SRC[w.s]})</span></li>`).join('')}</ul>
+  <div class="row"><button class="main" data-took="${e.o.u}">I took it</button>${e.kind!=='Souvenir'?`<button data-sale="${e.o.u}" aria-pressed="${!!e.o.sale}">${e.o.sale?'20% off applied':'It is 20% off'}</button>`:''}${a?`<button data-free="${e.o.u}" aria-pressed="${!!e.o.free}">${e.o.free?'Marked free':'It is free'}</button>`:''}<button data-del="${e.o.u}">Remove</button></div></article>`}
+function visPick(v){const h=hero();if(v.pick==='zappy')return h.dt==='m'?'8% spell amplification':h.atk==='melee'?'15% magic resistance':'Gold';if(v.pick==='tubby')return h.attr==='str'&&h.atk==='melee'&&['mars','axe','shredder','largo'].includes(st.hero)?'Grow':'Shrink';if(v.pick==='souvenir')return st.round>=8?'Legendary or rare souvenir augment':'Random souvenir';if(v.n==='Asmodeal'&&st.round<=4&&h.dt==='p')return'Hexed Bargain, if you never run out of mana';return v.pick}
+function visitorsNow(){const n=st.round+1,l=D.visitors.filter(v=>v.n==='Crumpy'?v.where.includes(n):n>=v.where[0]&&n<=v.where[1]).filter(v=>(v.n!=='Eggmund'||st.diff>=1&&[1,6].includes(n))&&(v.n!=='Rubick'||st.diff>=5));
+  if(!l.length)return'';return`<section class="panel"><h2>Visitors you may meet</h2><p class="sm dim">Backstage visitors change every run. These can appear at this stage.</p>${l.map(v=>`<details><summary><strong>${esc(v.n)}</strong>: ${esc(visPick(v))}</summary><p>${esc(v.why)} <span class="src">(${v.src==='unconfirmed'?'unconfirmed player reports':v.src==='judgement'?'judgement':SRC[v.src]})</span></p><p class="sm dim">Offers: ${v.o.map(esc).join('; ')}.</p></details>`).join('')}</section>`}
+const boss=b=>`<details><summary><strong>${esc(b.n)}</strong> <span class="dim">${esc(b.as_)}</span></summary><p class="sm dim">${b.note?esc(b.note):b.hp?fmt(b.hp)+' health':'Less health per form'}, ${b.ar} armor, ${b.mr}% magic resistance. Health rises with difficulty.</p><ul class="why">${b.do.map(x=>`<li>${esc(x)}</li>`).join('')}${b.watch.map(x=>`<li><strong>Look out:</strong> ${esc(x)}</li>`).join('')}</ul></details>`;
+
+function vBuild(){const h=hero(),reach=st.gold+futureGold();
+  const row=t=>{const n=need(t,st.owned),tot=need(t,[]).cost||1,own=st.owned.includes(t),p=own?1:clamp(n.used/tot,0,1),s=h.si[t];
+    return`<div class="offer"><div class="top"><h3>${lk('i:'+t,I[t].n)}</h3><span class="sm ${own?'good':n.cost>reach?'bad':'dim'}">${own?'Owned':n.cost>reach?`${fmt(n.cost)} to go, more than this run still gives`:`${fmt(n.cost)} to go`}</span></div>${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}<p class="sm">${esc(I[t].g||'')}</p><p class="sm dim">${own?'':'Missing: '+esc(listMiss(n.miss))+'. '}${s?`${s[1]}% won with it, against ${h.b}%.`:''}</p></div>`};
+  const core=Object.keys(h.si).sort((a,b)=>finVal(b,h)-finVal(a,h));
+  const ants=h.an.filter(t=>I[t]&&!h.si[t]).sort((a,b)=>finVal(b,h)-finVal(a,h));
+  const cnt={};const parts=new Set();const rec=t=>(I[t].p||[]).forEach(o=>o.forEach(x=>{parts.add(x);rec(x)}));core.concat(ants).forEach(rec);
+  parts.forEach(x=>{const u=core.concat(ants).filter(t=>t!==x&&contains(t,x));cnt[x]=u});
+  const pr=Object.entries(cnt).map(([k,u])=>[k,u,u.reduce((a,t)=>a+finVal(t,h),0)]).filter(x=>x[1].length>1&&cost(x[0])<=3000&&!/^recipe/.test(x[0])).sort((a,b)=>b[2]-a[2]).slice(0,10);
+  const au=[];h.ab.forEach((a,i)=>a.g.forEach((g,j)=>{if(g.s)au.push({k:`a:${st.hero}:${i}:${j}`,s:g.s})}));for(const g in h.sg)au.push({k:'g:'+g,s:h.sg[g]});au.sort((a,b)=>(b.s[0]*.3+shrink(h,b.s)*2.4)-(a.s[0]*.3+shrink(h,a.s)*2.4));
+  const so=h.so.concat(h.fx).filter(x=>S[x]).map(x=>({x,v:souvScore(x).v,s:h.ss[x]})).filter(x=>x.s).sort((a,b)=>b.v-a.v);
+  const combos=so.slice(0,4).map(o=>{const v=S[o.x],a=au.filter(q=>q.k[0]==='a'&&(v.ab||[]).includes(aug(q.k).ab)).slice(0,2).map(q=>aug(q.k).n);const it=core.filter(t=>t!=='aghanims_shard').slice(0,2).map(t=>I[t].n);return{n:v.n,k:o.x,a:a.length?a:au.filter(q=>q.k[0]==='a').slice(0,2).map(q=>aug(q.k).n),it}});
+  return`<div class="cols"><div>${statePanel()}</div><div><section class="panel"><h2>${esc(h.n)}</h2><p class="dim sm">${ATTR[h.attr]}, ${h.atk}. Wins ${h.win}% of all runs and ${h.pk}% on Puppet King.</p><p>${esc(h.plan)}</p><p><strong>Start:</strong> ${esc(h.start)}</p><p><strong>Look out:</strong> ${esc(h.watch)}</p>${skills(h)}</section>
+  <section class="panel"><h2>Combinations to aim for</h2><p class="sm dim">Each souvenir is matched with the best measured augments for the skill it changes.</p>${combos.map(c=>`<div class="offer"><h3>${lk('v:'+c.k,c.n)}</h3><p>${esc(S[c.k].d)}</p><p><strong>Add:</strong> ${esc(c.a.join('; '))}. <strong>Then:</strong> ${esc(c.it.join(' and '))}.</p>${S[c.k].tip?`<p class="sm">${esc(S[c.k].tip)}</p>`:''}</div>`).join('')}</section>
+  <div class="two"><section class="panel"><h2>Main items</h2>${core.map(row).join('')}</section><section class="panel"><h2>Other antiques in your pool</h2><p class="sm dim">Not among the ten most common buys, so the order here follows how well the stats fit.</p>${ants.map(row).join('')||'<p>All of your antiques are already listed as main items.</p>'}</section></div>
+  <section class="panel"><h2>Small parts worth keeping</h2><p class="sm dim">Parts that lead to several good items for this hero.</p><div class="scroll"><table><tr><th>Part</th><th class="n">Gold</th><th>Leads to</th></tr>${pr.map(([k,u])=>`<tr><td>${lk('i:'+k,I[k].n)}</td><td class="n">${fmt(cost(k))}</td><td>${esc(u.slice().sort((a,b)=>finVal(b,h)-finVal(a,h)).slice(0,4).map(t=>I[t].n).join(', '))}</td></tr>`).join('')}</table></div></section>
+  <section class="panel"><h2>Augments to look for</h2><div class="scroll"><table><tr><th>Augment</th><th>Common to legendary</th><th class="n">Used</th><th class="n">Won</th></tr>${au.map(q=>{const a=aug(q.k);return`<tr><td>${esc(a.n)}</td><td>${a.l.slice(0,2).map(x=>esc(x[1].join(' / ')+(x[2]?'%':''))).join('<br>')}</td><td class="n">${q.s[0]}%</td><td class="n">${q.s[1]}%</td></tr>`}).join('')}</table></div></section></div></div>`}
+function skills(h){if(!h.sk?.s)return'<p class="sm dim">No reliable level order was available for this hero.</p>';const n=h.sk.n;const L=h.sk.s.length;
+  return`<h3 style="margin-top:10px">Most common level order</h3><div class="sk" style="grid-template-columns:minmax(110px,1fr) repeat(${L},minmax(20px,28px))">${n.map((x,i)=>`<span>${esc(x)}</span>${[...h.sk.s].map((c,j)=>`<b class="${+c===i+1?'on':''}">${+c===i+1?j+1:''}</b>`).join('')}`).join('')}</div>`}
+
+function vFind(){const types=[['all','All'],['ant','Antiques'],['item','Items'],['part','Parts'],['souv','Souvenirs'],['aug','Augments']];
+  return`<section class="panel"><h2>Look up anything</h2><label for="q">Search by name, stat or effect</label><input id="q" type="search" value="${esc(st.q)}" placeholder="For example: lifesteal, trident, stun"><div class="row"><div class="seg" role="group" aria-label="Type" style="flex-wrap:wrap">${types.map(t=>`<button data-ft="${t[0]}" aria-pressed="${st.ft===t[0]}">${t[1]}</button>`).join('')}</div><button data-act="mine" aria-pressed="${st.mine}">${st.mine?`Only for ${esc(hero().n)}`:'Showing all heroes'}</button></div></section><section class="panel" id="res">${results()}</section>`}
+let openK='';
+function results(){const h=hero(),q=st.q.trim().toLowerCase(),out=[],pl=pool();const ty=id=>I[id].a?'ant':leaf(id)?'part':'item';
+  const hit=(...a)=>!q||q.split(/\s+/).every(w=>a.join(' ').toLowerCase().includes(w));
+  if(st.ft!=='souv'&&st.ft!=='aug')for(const id in I){if(st.ft!=='all'&&ty(id)!==st.ft)continue;if(st.mine&&!pl.some(t=>contains(t,id)))continue;const v=I[id];if(hit(v.n,(v.s||[]).join(' '),v.d||'',v.g||''))out.push({k:'i:'+id,n:v.n,x:`${{ant:'Antique',part:'Part',item:'Item'}[ty(id)]}${v.c?', '+fmt(v.c)+' gold':''}`})}
+  if(st.ft==='all'||st.ft==='souv')for(const id in S){if(st.mine&&!h.so.includes(id)&&!h.fx.includes(id))continue;const v=S[id];if(hit(v.n,v.d,v.tip||'',v.h?H[v.h].n:''))out.push({k:'v:'+id,n:v.n,x:'Souvenir'+(v.h?', '+H[v.h].n:'')})}
+  if(st.ft==='aug'||(st.ft==='all'&&q)){for(const g in GEN)if(hit(GEN[g].n,'augment'))out.push({k:'g:'+g,n:GEN[g].n,x:'Any item'});for(const x in H){if(st.mine&&x!==st.hero||(!q&&x!==st.hero))continue;H[x].ab.forEach((a,i)=>a.g.forEach((g,j)=>{const n=a.n+': '+lab(g.l);if(hit(n,H[x].n))out.push({k:`a:${x}:${i}:${j}`,n,x:H[x].n})}))}}
+  if(q)out.sort((a,b)=>(b.n.toLowerCase().startsWith(q)-a.n.toLowerCase().startsWith(q)));else out.sort((a,b)=>a.n<b.n?-1:1);
+  const lim=80;return out.length?`<p class="sm dim">${out.length} found${out.length>lim?`, showing the first ${lim}. Type to narrow it down`:''}.</p>`+out.slice(0,lim).map(o=>`<details data-d="${esc(o.k)}" ${o.k===openK?'open':''}><summary>${esc(o.n)} <span class="dim">${esc(o.x)}</span></summary><div>${o.k===openK?detail(o.k):''}</div></details>`).join(''):`<p>Nothing matches "${esc(st.q)}". Try a shorter word, or show all heroes.</p>`}
+const ulist=a=>a?.length?`<p class="sm">${a.map(esc).join(' · ')}</p>`:'';
+function tree(id,d=0){const v=I[id];if(!v.p)return'';return v.p.slice(0,4).map((o,i)=>`${i?'<p class="sm dim">or</p>':''}<ul class="tree">${o.map(x=>`<li>${lk('i:'+x,I[x].n)} <span class="dim">${fmt(cost(x))}</span>${d<2&&v.p.length===1?tree(x,d+1):''}</li>`).join('')}${v.r?`<li class="dim">Recipe ${fmt(v.r)}</li>`:''}</ul>`).join('')}
+function detail(k){
+  if(k[0]==='i'){const id=k.slice(2),v=I[id],into=Object.keys(I).filter(t=>(I[t].p||[]).some(o=>o.includes(id)));
+    const best=Object.values(H).filter(h=>h.si[id]).map(h=>({h,l:shrink(h,h.si[id])})).sort((a,b)=>b.l-a.l).slice(0,5);
+    const ow=Object.values(H).filter(h=>h.an.includes(id)).map(h=>h.n);
+    return`${v.g?`<p><strong>Good for:</strong> ${esc(v.g)}</p>`:''}${v.w&&v.w!=='None.'?`<p><strong>Look out:</strong> ${esc(v.w)}</p>`:''}${ulist(v.s)}${v.d?`<p>${esc(v.d)}</p>`:''}${v.cd?`<p class="sm dim">Cooldown ${esc(v.cd)} seconds.</p>`:''}${v.nt?.length?`<p class="sm dim">${v.nt.map(esc).join(' ')}</p>`:''}${v.p?`<p><strong>Made from</strong></p>${tree(id)}`:''}${into.length?`<p><strong>Builds into</strong> ${into.map(t=>lk('i:'+t,I[t].n)+(I[t].a?' <span class="dim">(antique)</span>':'')).join(', ')}</p>`:''}${best.length?`<p class="sm"><strong>Best results on</strong> ${best.map(b=>`${esc(b.h.n)} (${b.h.si[id][1]}% against ${b.h.b}%)`).join(', ')}</p>`:''}${v.a&&ow.length?`<p class="sm dim">Can be built by ${ow.length===31?'every hero':esc(ow.join(', '))}.</p>`:''}`}
+  if(k[0]==='v'){const id=k.slice(2),v=S[id],ow=Object.values(H).filter(h=>h.so.includes(id)||h.fx.includes(id)).map(h=>h.n);const best=Object.values(H).filter(h=>h.ss[id]).map(h=>({h,l:shrink(h,h.ss[id])})).sort((a,b)=>b.l-a.l).slice(0,5);
+    return`<p>${esc(v.d)}</p>${v.tip?`<p><strong>Tip:</strong> ${esc(v.tip)}</p>`:''}${v.ab?.length?`<p><strong>Pairs with</strong> augments on ${esc(v.ab.join(' and '))}.</p>`:''}${ulist(v.s)}${(v.g||[]).map(g=>`<p class="sm">Augment, rare or legendary: ${esc((g.l||g).map(x=>`${x[0]} ${x[1][2]} / ${x[1][3]}${x[2]?'%':''}`).join(', '))}</p>`).join('')}${best.length?`<p class="sm"><strong>First souvenir results:</strong> ${best.map(b=>`${esc(b.h.n)} (${b.h.ss[id][1]}% against ${b.h.b}%)`).join(', ')}</p>`:''}<p class="sm dim">${v.h?`Signature souvenir of ${esc(H[v.h].n)}.`:`Can be offered to ${ow.length>=31?'every hero':esc(ow.join(', '))||'nobody in the current lists'}.`}</p>`}
+  const a=aug(k);return`<div class="scroll"><table><tr><th></th>${RN.map((n,i)=>`<th class="r${i}">${n}</th>`).join('')}</tr>${a.l.map(x=>`<tr><td>${esc(x[0])}</td>${x[1].map(z=>`<td>${esc(z)}${x[2]?'%':''}</td>`).join('')}</tr>`).join('')}</table></div>${a.s?`<p class="sm">Used in ${a.s[0]}% of sampled runs, ${a.s[1]}% won, against ${H[a.hero].b}% for all.</p>`:''}${a.p?`<p class="sm">Needs Aghanim's ${a.p}.</p>`:''}${a.gen?`<p>${esc({amp:'The most consistent augment in the statistics. Put it beside your best augments.',base:'Put it in your most expensive item that is mostly stats, such as Trident or Apex.',active:'Good in items with a strong active.',charge:'Legendary only. Good on a save or an escape.'}[a.gen])}</p>`:''}`}
+
+function vFights(){const m=st.mods.map(n=>D.elites.find(e=>e.n===n)).filter(Boolean).sort((a,b)=>b.p-a.p);
+  return`<section class="panel"><h2>Which elites do you see?</h2><p class="dim sm">Tap the names on screen to get a kill order. The order is judgement, based on what each one does.</p><div class="chips">${D.elites.filter(e=>!e.hard||st.diff>=4).map(e=>`<button class="chip" data-mod="${e.n}" aria-pressed="${st.mods.includes(e.n)}" ${st.mods.includes(e.n)?'style="background:var(--ink);color:var(--bg)"':''}>${e.n}</button>`).join('')}</div>${st.diff<4?'<p class="sm dim">Ten harder ones appear from Puppet King. Change the difficulty on the Shop page to see them.</p>':''}
+  ${m.length?`<ol class="why">${m.map(e=>`<li><strong>${e.n}.</strong> ${esc(e.d)} <span class="dim">${esc(e.w)}.</span></li>`).join('')}</ol><button data-act="mods">Clear</button>`:''}</section>
+  ${[[1,'Act 1 bosses'],[2,'Act 2 bosses'],[3,'Act 3 captains'],[4,'Final boss']].map(([a,n])=>`<section class="panel"><h2>${n}</h2>${D.bosses.filter(b=>b.act===a).map(boss).join('')}</section>`).join('')}
+  <section class="panel"><h2>Rules that catch people out</h2><ul class="why"><li><strong>Roshan kills on touch.</strong> He enters when the timer ends, doubles his speed at 15 seconds, doubles again at 30 and flies at 60. Leave at once.</li><li><strong>Bosses ignore hard control.</strong> Stuns, roots, hexes and silences are for elites and captains.</li><li><strong>Not dying pays.</strong> A stage without deaths gives 10% more gold.</li><li><strong>Half of your gold arrives at the end of the stage.</strong> A quarter comes from kills and a quarter from stars.</li><li><strong>Replacing an augment destroys the old one.</strong> Extract it first if it is rare.</li><li><strong>Eldritch augments and souvenirs</strong> appear from Jester. An augment can cost you ${esc(D.curses.a)}. A souvenir can cost ${esc(D.curses.s)}.</li><li><strong>One team aura is enough.</strong> Agree on who builds Ristul's Devotion, Assault Cuirass, Watcher's Gaze and Arcanist's Armor.</li></ul></section>
+  <section class="panel"><h2>Known bugs</h2><ul class="why"><li>Dark Seer with Stormcrafter's Armor may stay dead after dying backstage.</li><li>Void Spirit's Aether Echoes sometimes leaves no remnants.</li><li>Xin's Flame may not work outside the first souvenir slot.</li><li>Ultimyr Hellchains does not count towards the achievement for all souvenirs.</li></ul><p class="sm dim">Player reports. A patch may have fixed them.</p></section>`}
+
+function cogOrder(){const p=hero().dt==='p'?'Attack':'Spells';return[['Power',3],['Resources',4],['Shop',4],[p,p==='Attack'?4:4],['Resources',8],['Shop',8],[p,8],['Discounts',4],['Power',8],['Fortune',4],['Survival',8],['Discounts',8],['Fortune',8],[p==='Attack'?'Spells':'Attack',8]]}
+function vCogs(){let left=st.cogs;const at={},l=[];
+  for(const[b,to]of cogOrder()){const B=D.blessings.find(x=>x.n===b);for(let i=at[b]||0;i<to;i++){const s=B.s[i];if(left<s[2])break;left-=s[2];at[b]=i+1;l.push([b,s])}if(left<=0)break}
+  const n=st.cogs,cg=n*20+n*(n-1);const g={};l.forEach(([b,s])=>(g[b]??=[]).push(s));
+  return`<section class="panel"><h2>Spend your upgrade points</h2><p>The order below is judgement: steady stats and an extra life first, then a better shop, then your damage branch. It follows ${esc(hero().n)}'s damage type.</p><div class="fields" style="max-width:340px"><label class="w" for="cogs">Points to spend (144 fill every branch)<input id="cogs" data-f="cogs" type="number" min="0" max="144" inputmode="numeric" value="${n}"></label></div><p class="sm dim">Reaching ${n} points costs ${fmt(cg)} Cogs in total. The first point costs 20 and each later one costs 2 more. A new hero costs 100, so unlock the heroes you want before you go deep.</p>${left?`<p class="sm">${left} left over for the next step.</p>`:''}
+  <div class="two">${Object.entries(g).map(([b,s])=>`<div><h3>${b}</h3><ul class="why">${s.map(x=>`<li>${esc(x[0])}: ${esc(x[1])}${x[2]>1?` <span class="dim">${x[2]} points</span>`:''}</li>`).join('')}</ul></div>`).join('')}</div></section>
+  <section class="panel"><h2>Earning Cogs</h2><ul class="why"><li>Each star pays 1. Beating the first and the second form of the final boss pays 16 each.</li><li>Each difficulty step adds 10%, up to 100%, and a first clear adds 100.</li><li>Each party member adds 5%.</li></ul></section>`}
+
+/* ---------- ask ---------- */
+let ctl=null;
+async function doAsk(){const q=$('#askq').value.trim();if(!q||!sample)return;ask={q,a:'Thinking…',busy:true};render();ctl?.abort();ctl=new AbortController();const h=hero();
+  const rel=pool().map(t=>`${I[t].n}: ${(I[t].s||[]).join(', ')}. ${I[t].g||''} ${I[t].w||''} ${h.si[t]?`win ${h.si[t][1]} vs ${h.b}`:''}`).join('\n');
+  const ql=q.toLowerCase(),men=[...Object.values(I),...Object.values(S)].filter(v=>v.n.length>4&&ql.includes(v.n.toLowerCase())).map(v=>`${v.n}: ${(v.s||[]).join(', ')} ${v.d||''}`).join('\n');
+  const run={hero:h.n,plan:h.plan,watch:h.watch,difficulty:D.diffs[st.diff],stage:D.rounds[st.round],gold:st.gold,lives:st.lives,items:st.owned.map(x=>I[x].n),souvenirs:st.souvs.map(x=>S[x].n+': '+S[x].d),augments:st.augs.map(x=>aug(x.k).n+' '+RN[x.r]),team:st.team.map(x=>H[x].n),offers:st.offers.map(evalOffer).map(e=>({name:e.n,cost:e.c,score:Math.round(e.v)})),goldStillToCome:futureGold()};
+  const prompt=`You advise a player of Midway of Madness, a Dota 2 mode with 15 stages, shops between them and a final boss, Cogliacci (65 armor, 35% magic resistance). Use only the data below. If it does not hold the answer, say so plainly. Answer in at most 90 words, plain sentences, no markdown, decision first.\n\nRUN\n${JSON.stringify(run)}\n\nITEMS IN THIS HERO'S POOL\n${rel}\n\nMENTIONED\n${men}\n\nBOSSES\n${D.bosses.map(b=>b.n+': '+b.do.concat(b.watch).join(' ')).join('\n')}\n\nQUESTION\n${q}`;
+  try{const r=await sample(prompt,{signal:ctl.signal,cache:false,onText:({text})=>{ask.a=text;const e=$('#ans');if(e)e.textContent=text}});ask.a=r.text}
+  catch(e){if(e?.code==='not_granted'){sample=null}ask.a=e?.code==='rate_limited'?'Too many questions right now. Try again in a minute.':'No answer came back. Your run is unchanged, so you can ask again.'}
+  ask.busy=false;if(st.tab==='run'){const f=document.activeElement?.id;if(f==='add'||f==='own'||f==='mate'){const e=$('#ans');if(e)e.textContent=ask.a;const b=$('[data-act=ask]');if(b)b.disabled=false}else render()}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(b.id==='undo')return undo();
+  if(d.tab){st.tab=d.tab;save();history.replaceState(null,'','#'+d.tab);render();scrollTo(0,0);return}
+  if(d.round!=null)return set(s=>{s.round=+d.round});
+  if(d.rm){const[a,i]=d.rm.split(':');return set(s=>{s[a].splice(+i,1)})}
+  if(d.make)return set(s=>{const n=need(d.make,s.owned);s.owned=n.bag.concat(d.make);s.gold=Math.max(0,s.gold-n.cost)});
+  if(d.rar){const[u,r]=d.rar.split(':');return set(s=>{s.offers.find(o=>o.u==u).r=+r})}
+  if(d.sale)return set(s=>{const o=s.offers.find(o=>o.u==d.sale);o.sale=!o.sale});
+  if(d.free)return set(s=>{const o=s.offers.find(o=>o.u==d.free);o.free=!o.free});
+  if(d.del)return set(s=>{s.offers=s.offers.filter(o=>o.u!=d.del)});
+  if(d.took)return set(s=>{const o=s.offers.find(o=>o.u==d.took),c=evalOffer(o).c;s.gold=Math.max(0,s.gold-c);s.offers=o.k[0]==='v'?s.offers.filter(x=>x.k[0]!=='v'):s.offers.filter(x=>x.u!==o.u);give(s,o)});
+  if(d.ft)return set(s=>{s.ft=d.ft},1);
+  if(d.mod)return set(s=>{const i=s.mods.indexOf(d.mod);i<0?s.mods.push(d.mod):s.mods.splice(i,1)});
+  if(d.look){openK=d.look;const n=d.look[0]==='i'?I[d.look.slice(2)].n:S[d.look.slice(2)].n;st.tab='find';st.q=n;st.ft='all';st.mine=false;save();render();scrollTo(0,0);return}
+  if(d.act==='clear')return set(s=>{s.offers=[]});
+  if(d.act==='mods')return set(s=>{s.mods=[]});
+  if(d.act==='mine')return set(s=>{s.mine=!s.mine},1);
+  if(d.act==='ask')return doAsk();
+  if(d.act==='jump'){$('#hero').scrollIntoView({block:'center'});$('#hero').focus({preventScroll:true});return}
+  if(d.act==='souv')return set(s=>{hero().so.filter(x=>S[x].h===s.hero).forEach(x=>s.offers.push({u:s.uid++,k:'v:'+x,r:0}))});
+  if(d.act==='reset')return set(s=>{Object.assign(s,{round:0,gold:800,lives:2,owned:[],augs:[],souvs:[],offers:[],mods:[]})});
+});
+document.addEventListener('change',e=>{const f=e.target.dataset?.f;if(!f)return;const v=e.target.value;set(s=>{if(f==='hero'){s.hero=v;s.team=s.team.filter(x=>x!==v);s.augs=s.augs.filter(a=>a.k[0]!=='a'||a.k.split(':')[1]===v);s.offers=s.offers.filter(a=>!/^[av]/.test(a.k[0]))}else s[f]=clamp(Math.round(+v)||0,0,f==='cogs'?144:f==='lives'?9:99999)})});
+document.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;openK='';save();$('#res').innerHTML=results()}if(e.target.id==='askq')ask.q=e.target.value});
+document.addEventListener('keydown',e=>{if(e.target.id==='askq'&&e.key==='Enter')doAsk()});
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.d;if(k&&e.target.open){const b=$('div',e.target);if(!b.innerHTML)b.innerHTML=detail(k)}},true);
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)&&t!==st.tab){st.tab=t;render()}});
+
+async function start(prev){
+  try{const r=await fetch('data.json');if(!r.ok)throw 0;const a=await r.json();for(const x of a){if(x.t==='hero')H[x.id]=x;else if(x.t==='item')I[x.id]=x;else if(x.t==='souv')S[x.id]=x;else D[x.t]=x.v}}
+  catch(e){$('#main').innerHTML='<p>The item data did not load. Reload the page to try again.</p>';return}
+  let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  st=valid(prev?.st||old||{});hist=prev?.hist||[];const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t))st.tab=t;
+  render();
+  try{sample=await window.claude?.use?.('sample')||null;if(sample&&st.tab==='run'&&!$('#askq'))render()}catch(e){}
+}
+window.claude?.hot?.snapshot?.(()=>({st,hist}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

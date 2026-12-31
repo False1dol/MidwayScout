@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Windows, because the app only runs there. Microsoft Edge is already on these machines
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: The page in app is the one that build.py makes
+        run: |
+          python source/build.py
+          if ! git diff --exit-code --stat -- app; then
+            echo "::error::app/index.html or app/guide.html does not match source/page. Run 'python source/build.py' and commit the result."
+            exit 1
+          fi
+
+      - name: Scripts, C# and the small server
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File source/tests/windows.ps1
+
+      - name: The page
+        working-directory: source/tests
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: The download can be made
+        run: python source/package.py

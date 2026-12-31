@@ -1,0 +1,28 @@
+name: Wrong advice
+description: A rating, a price, a text or a recommendation looks wrong
+body:
+  - type: input
+    id: hero
+    attributes:
+      label: Hero and stage
+      placeholder: for example Dark Seer, 2-1
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What does Madsight say, and what would be better?
+      description: Tell us why, too. "This augment does nothing for him, because …" helps a lot more than "wrong".
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Problem report
+      description: Best made while the shop is still open. In the side window, Settings → Make a problem report. It holds no player names.
+      render: text
+  - type: input
+    id: source
+    attributes:
+      label: Where can we check it?
+      description: A patch note, the text in the game, or statistics, if you have any

@@ -1,0 +1,26 @@
+# The line ends each file needs, whatever the settings of your own Git are.
+* text=auto
+
+# build.py looks for exact text across several lines, so the page must keep LF
+*.js    text eol=lf
+*.cjs   text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.json  text eol=lf
+*.svg   text eol=lf
+*.py    text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+
+# Windows reads these as they are
+*.bat   text eol=crlf
+*.ps1   text eol=crlf
+*.cs    text eol=crlf
+*.txt   text eol=crlf
+
+*.png   binary
+*.ico   binary
+
+# build.py makes these two out of source/page: folded in diffs, not counted as a language
+app/index.html  linguist-generated
+app/guide.html  linguist-generated

@@ -1,0 +1,17 @@
+# Madsight writes these while it runs. They are private: the key of your game feed, your settings, the runs you played
+/app/window/
+/app/feed-key.txt
+/app/log.txt
+/app/shop-look.txt
+# pictures of your screen can show the names of other players
+/app/*.png
+
+# the download for players, made by source/package.py
+/dist/
+
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

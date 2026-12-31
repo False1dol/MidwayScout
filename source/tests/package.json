@@ -1,0 +1,14 @@
+{
+  "name": "madsight-tests",
+  "private": true,
+  "description": "Tests and pictures for Madsight. The app itself needs none of this.",
+  "scripts": {
+    "test": "node smoke.cjs && node inject.cjs",
+    "test:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File windows.ps1",
+    "compare": "node compare.cjs",
+    "pictures": "node pictures.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
