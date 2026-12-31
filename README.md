@@ -2,13 +2,13 @@
 
 **Midway Scout** is a Windows overlay and build guide for Dota 2’s *Midway of Madness*. See what to buy first, what to pin for later and how much gold you’ll have left.
 
-**[Download for Windows ↓](https://github.com/False1dol/MidwayScout/archive/refs/heads/main.zip)** · [Releases](https://github.com/False1dol/MidwayScout/releases) · [Player guide](docs/user-guide.md) · [Troubleshooting](docs/troubleshooting.md)
+**[Download for Windows ↓](https://github.com/False1dol/MidwayScout/releases/latest/download/MidwayScout-Windows.zip)** · [Release notes](https://github.com/False1dol/MidwayScout/releases/latest) · [Player guide](docs/user-guide.md) · [Troubleshooting](docs/troubleshooting.md)
 
 [![Buy Aghanim’s Shard, then Point Booster. Pin Kaya and Sange, keep 920 gold and level Surge.](docs/images/buy-order.png)](docs/images/shop.png)
 
 ## Quick start
 
-Right-click **`MidwayScout-main.zip`** and choose **Extract All**. Open the extracted **MidwayScout-main** folder. You can run the app directly without installing developer tools.
+Right-click **`MidwayScout-Windows.zip`** and choose **Extract All**. Open the **MidwayScout** folder. No installer or developer tools needed.
 
 - **Try a sample run** — Double-click `DEMO.html`. Explore seven scenes in your browser without starting Dota or changing your run history.
 - **Play live** — Set Dota 2 to English and **Settings → Video → Display Mode → Borderless Window**. Close Dota, then double-click `START.bat`. It opens the game through Steam and starts the guide.
@@ -17,7 +17,12 @@ Live play needs Microsoft Edge and Windows 11 or Windows 10 version 2004 or newe
 
 > **Before you play** · Midway Scout is an independent fan project. [Valve warns](https://www.dota2.com/newsentry/3677788723152833273) that apps reading client data during play can put your account at risk. Use live mode at your own risk. The demo uses simulated data.
 
-**Using a tagged release?** Extract `MidwayScout-Windows.zip` and open the **MidwayScout** folder. The same two launchers are inside.
+<details>
+<summary><strong>Check your download</strong></summary>
+
+The Windows scripts are unsigned. Download <a href="https://github.com/False1dol/MidwayScout/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> from the same release as your ZIP. In the download folder, open PowerShell and run <code>Get-FileHash .\MidwayScout-Windows.zip -Algorithm SHA256 | Format-List Hash</code>. Compare all 64 characters, ignoring case. If the values differ, discard the ZIP and download both files again from the <a href="https://github.com/False1dol/MidwayScout/releases/latest">release page</a>.
+
+</details>
 
 ## Your first shop
 
@@ -71,9 +76,10 @@ Close the guide and Dota. Copy the <strong>contents</strong> of the new MidwaySc
 
 ## Help and development
 
-- [Report a bug or wrong recommendation](https://github.com/False1dol/MidwayScout/issues/new/choose). **Settings → Make a problem report** collects diagnostic text. Review it before posting. Keep `app\feed-key.txt` and `app\window` private.
-- [Contribute](CONTRIBUTING.md) · [Developer guide](source/README.md) · [Changelog](CHANGELOG.md) · [Report a security issue](SECURITY.md#reporting-a-problem)
+- [Get help](SUPPORT.md) · [Report a bug or wrong recommendation](https://github.com/False1dol/MidwayScout/issues/new/choose). **Settings → Make a problem report** collects diagnostic text. Review it before posting. Keep `app\feed-key.txt` and `app\window` private.
+- [Contribute](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Report a security issue](SECURITY.md#reporting-a-problem)
+- [Developer guide](source/README.md) · [Download the source on main](https://github.com/False1dol/MidwayScout/archive/refs/heads/main.zip) · [Windows tests](https://github.com/False1dol/MidwayScout/actions/workflows/tests.yml)
 
-The code is [MIT licensed](LICENSE). Thanks to [Midway of Madness Plus](https://github.com/umidsodikov/midway-of-madness-plus), [midway-of-madness](https://github.com/JOA0O/midway-of-madness), [dota2.ai](https://github.com/qianhaoq/dota2.ai), [dc-build-brain](https://github.com/madonchik123/dc-build-brain) and [midwaystats.com](https://midwaystats.com/win-rates). See [third-party notices](THIRD_PARTY_NOTICES.md) for sources and licences.
+The project code and documentation are [MIT licensed](LICENSE). Thanks to [Midway of Madness Plus](https://github.com/umidsodikov/midway-of-madness-plus), [midway-of-madness](https://github.com/JOA0O/midway-of-madness), [dota2.ai](https://github.com/qianhaoq/dota2.ai), [dc-build-brain](https://github.com/madonchik123/dc-build-brain) and [midwaystats.com](https://midwaystats.com/win-rates). See [third-party notices](THIRD_PARTY_NOTICES.md) for sources and licences.
 
 Dota 2 and Steam are trademarks of Valve Corporation. Valve owns the Dota artwork, names and game text. Midway Scout is unaffiliated with Valve.

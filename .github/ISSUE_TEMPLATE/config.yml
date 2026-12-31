@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting and support
+    url: https://github.com/False1dol/MidwayScout/blob/main/SUPPORT.md
+    about: Find the player guide, setup help and common fixes.
+  - name: Report a security vulnerability privately
+    url: https://github.com/False1dol/MidwayScout/security/advisories/new
+    about: Keep security findings and sensitive information out of public issues.

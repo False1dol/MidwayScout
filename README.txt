@@ -20,7 +20,9 @@ your history.
 
 PLAY LIVE
 
-Use Windows 10 version 2004 or newer, Microsoft Edge and Dota 2 on Steam.
+Use Windows 11 or Windows 10 version 2004 or newer, Microsoft Edge and
+Dota 2 on Steam. The Windows scripts are unsigned. Review the source and
+check the ZIP against the checksum on the release page before running it.
 Midway Scout is a fan project. Valve warns that software reading client data
 during play may put your account at risk. Use live mode at your own risk.
 https://www.dota2.com/newsentry/3677788723152833273
@@ -44,7 +46,10 @@ NEED HELP?
 - If the guide closes before opening, check app\log.txt for the error.
 - Settings > Make a problem report gives you text to review before sharing.
   Keep app\feed-key.txt, app\window and unedited logs private.
-- Find the illustrated guide and troubleshooting on the GitHub page of Midway Scout.
+- Illustrated guide, troubleshooting and support
+  https://github.com/False1dol/MidwayScout/blob/main/SUPPORT.md
+- Latest Windows download, release notes and SHA256SUMS.txt
+  https://github.com/False1dol/MidwayScout/releases/latest
 
 OPTIONAL AUTOMATIC START
 

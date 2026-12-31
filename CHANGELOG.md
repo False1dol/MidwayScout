@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0
+## 1.1.0 - 2026-12-31
 
 Madsight is now **Midway Scout**. Look for the gold fox on the window and in the field guide.
 
@@ -10,6 +10,7 @@ Madsight is now **Midway Scout**. Look for the gold fox on the window and in the
 - **Spoken advice starts off** on every launch, even after an upgrade. Choose a volume in Settings to enable it for the current session.
 - Search and Settings keep keyboard focus when the game updates. Damage forecasts keep tracking while you browse, and a new match clears the previous advice.
 - The local helper verifies the game feed key in the authentication field and refuses malformed updates.
+- The portable Windows ZIP includes a quick start, licence and third-party notices. Each release includes a separate SHA-256 checksum for the download.
 
 ## 1.0.0
 

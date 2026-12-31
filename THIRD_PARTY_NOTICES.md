@@ -1,7 +1,8 @@
 # Third-party notices
 
-Midway Scout's own code and texts are under the MIT licence in [LICENSE](LICENSE). What is listed here belongs to others and stays
-under their terms. Please keep this file when you pass Midway Scout on.
+Midway Scout's own code and documentation use the MIT licence in [LICENSE](LICENSE). The project was previously called Madsight.
+Keep both the original copyright notice and this file with copies of the app. The sources below retain their own terms.
+The offline catalogue in `app/offline.js` duplicates `app/data.json` and carries the same notices.
 
 The fox (`app/img/x_scout.png`) and carnival backdrop (`app/img/x_midway.png`) were generated for Midway Scout with OpenAI image generation.
 
@@ -37,11 +38,12 @@ Each of them is under these terms:
 > ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 > SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Data under the Apache License 2.0
+## Adapted statistics from dota2.ai
 
 [qianhaoq/dota2.ai](https://github.com/qianhaoq/dota2.ai), © 2026 dota2.ai contributors. Midway Scout uses its public records of boss fights
 to tell which kind of damage each hero deals to bosses. **The data was changed:** only shares per hero and per skill are kept. The notice
-of that project and the licence are at the end of this file.
+of that project and the Apache License 2.0 are at the end of this file. The upstream notice limits the licence to the project's own
+code and documentation. It lists separate terms for underlying game content and third-party data.
 
 ## Figures from other places
 

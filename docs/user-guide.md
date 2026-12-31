@@ -4,7 +4,7 @@
 
 ## Try a shop without starting Dota
 
-1. Extract the ZIP and open **`DEMO.html`**. In the sample shop, Dark Seer has **3,240 gold**.
+1. [Download the Windows ZIP](https://github.com/False1dol/MidwayScout/releases/latest/download/MidwayScout-Windows.zip), extract it and open **`MidwayScout\DEMO.html`**. In the sample shop, Dark Seer has **3,240 gold**.
 2. Follow the two numbered purchases. Aghanim’s Shard costs 1,120 and Point Booster costs 1,200. That leaves **920 gold**. The pin on Kaya and Sange suggests keeping it for a later shop.
 3. Change **Shop** to **Boss** in the **Demo run** menu to see fight tips. Select **Run won** to see how the final build did.
 4. Choose **Exit demo** to browse heroes offline. To play live, close Dota and double-click **`START.bat`** in the extracted folder.

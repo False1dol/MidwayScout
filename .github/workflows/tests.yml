@@ -45,5 +45,22 @@ jobs:
 
       - name: Check the download and open its demo
         run: |
-          python source/package.py
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            python source/package.py --tag "$GITHUB_REF_NAME"
+          else
+            python source/package.py
+          fi
           python source/tests/release.py
+
+      - name: Pass the tested download to the release job
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v7
+        with:
+          name: midway-scout-release
+          path: |
+            dist/MidwayScout-Windows.zip
+            dist/SHA256SUMS.txt
+            dist/notes.md
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

@@ -1,14 +1,14 @@
-"""Makes the download for players: dist/MidwayScout-Windows.zip with only what they need, and dist/notes.md for the release page.
+"""Build the portable Windows ZIP, SHA256SUMS.txt and GitHub release notes in dist/.
 
 Usage: python package.py [--tag v1.1.0]      with a tag it stops when the version in page/set.js is another one
 """
 import argparse
+from datetime import date
 import hashlib
 import os
 import re
 import subprocess
 import sys
-import time
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,31 +36,55 @@ def stop(text):
     sys.exit("STOPPED: " + text)
 
 
-def notes(version, home):
-    """What is new in this version, from CHANGELOG.md, and how to install it."""
+def changes(version):
+    """Use the release date for ZIP timestamps so local rebuilds don't depend on the clock."""
     log = read("CHANGELOG.md").decode("utf-8").replace("\r\n", "\n")
-    part = re.search(rf"^## {re.escape(version)}\b[^\n]*\n(.*?)(?=^## |\Z)", log, re.M | re.S)
-    if not part:
-        stop(f"CHANGELOG.md says nothing about {version}")
-    link = f"Download **{ASSET}** under Assets."
-    if home:
-        link = f"[**Download {ASSET}**](https://github.com/{home}/releases/download/v{version}/{ASSET})"
-    return f"""{link}
+    part = re.search(r"^## (\d+\.\d+\.\d+) - (\d{4}-\d{2}-\d{2})\n(.*?)(?=^## |\Z)", log, re.M | re.S)
+    if not part or part[1] != version or not part[3].strip():
+        stop(f"add a dated entry '## {version} - YYYY-MM-DD' at the top of CHANGELOG.md")
+    try:
+        released = date.fromisoformat(part[2])
+    except ValueError:
+        stop(f"invalid release date in CHANGELOG.md: {part[2]}")
+    return released, part[3].strip()
 
-Right-click the ZIP and choose **Extract All**. Open the extracted **MidwayScout** folder.
 
-- **Try it first** — Open `DEMO.html` to explore a sample shop without Dota, Steam or a setup script.
-- **Play live** — Set Dota 2 to English and **Borderless Window**, close Dota, then double-click `START.bat`. Leave the side window open while you play. Spoken advice starts off on every launch.
+def notes(version, home, highlights, digest):
+    repo = f"https://github.com/{home}"
+    download = f"{repo}/releases/download/v{version}"
+    docs = f"{repo}/blob/v{version}"
+    return f"""## [Download Midway Scout for Windows ↓]({download}/{ASSET})
+
+**Windows 11 or Windows 10 (2004+)** · Microsoft Edge · Portable ZIP · No developer tools needed
+
+Right-click **{ASSET}**, choose **Extract All** and open the **MidwayScout** folder.
+
+- **Try it first** — Double-click `DEMO.html`. Explore seven scenes without Steam, Dota or a setup script.
+- **Play live** — Set Dota 2 to English and **Borderless Window**. Close Dota, then double-click `START.bat`. Leave the guide open while you play. Spoken advice starts muted each time.
+
+Midway Scout is an independent fan project. [Read Valve’s account warning](https://www.dota2.com/newsentry/3677788723152833273) before trying live mode.
+
+[Player guide]({docs}/docs/user-guide.md) · [Troubleshooting]({docs}/docs/troubleshooting.md) · [Get help]({docs}/SUPPORT.md)
+
+![Sample shop with two purchases, a pin and gold remaining](https://raw.githubusercontent.com/{home}/v{version}/docs/images/buy-order.png)
 
 ## What's new in {version}
 
-{part.group(1).strip()}
+{highlights}
 
-## Updating from an earlier version
+## Updating from Madsight or a previous release
 
-Close the side window and Dota. Copy the contents of `MidwayScout` into your existing folder beside `START.bat`. If you move to a new folder, copy `app\\window` to keep your runs and settings. If you used automatic startup and moved the folder, run the new `AUTOSTART.bat` once.
+Close the guide and Dota. Copy the contents of the extracted `MidwayScout` folder into your existing folder beside `START.bat`. Keep `app\\window` for your runs and settings. If you move folders, copy that directory across and run the new `AUTOSTART.bat` once if you use automatic startup.
 
-Midway Scout is a fan project. [Read Valve’s warning](https://www.dota2.com/newsentry/3677788723152833273) before using live mode. See `README.txt` for setup, updates and removal.
+## Verify the download
+
+The Windows scripts are unsigned. In PowerShell, run `Get-FileHash .\\{ASSET} -Algorithm SHA256 | Format-List Hash` in your download folder. The hash should match the value below, ignoring case.
+
+```text
+{digest}  {ASSET}
+```
+
+[SHA256SUMS.txt]({download}/SHA256SUMS.txt) · [MIT licence for the code]({docs}/LICENSE) · [Game content and third-party notices]({docs}/THIRD_PARTY_NOTICES.md)
 """
 
 
@@ -72,6 +96,7 @@ def main():
     if tag and tag != "v" + version:
         stop(f"the tag is {tag}, but source/page/set.js says {version}")
 
+    released, highlights = changes(version)
     subprocess.run([sys.executable, os.path.join(HERE, "build.py")], check=True)
 
     # a script or C# file that the app loads but that is not in the list would only be missed on the player's PC
@@ -90,12 +115,11 @@ def main():
     out = os.path.join(ROOT, "dist")
     os.makedirs(out, exist_ok=True)
     target = os.path.join(out, ASSET)
-    now = time.localtime()[:6]
-    home = os.environ.get("GITHUB_REPOSITORY")  # set while GitHub makes the release: then the text can say where to look
-    release_notes = notes(version, home)
+    timestamp = (released.year, released.month, released.day, 0, 0, 0)
+    home = os.environ.get("GITHUB_REPOSITORY") or "False1dol/MidwayScout"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         def add(name, data):
-            i = zipfile.ZipInfo("MidwayScout/" + name, now)
+            i = zipfile.ZipInfo("MidwayScout/" + name, timestamp)
             i.compress_type = zipfile.ZIP_STORED if name.endswith(".png") else zipfile.ZIP_DEFLATED
             i.external_attr = 0o644 << 16
             z.writestr(i, data)
@@ -103,16 +127,21 @@ def main():
             data = read(src)
             if name.endswith((".bat", ".ps1", ".cs", ".txt")):
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-            if name == "README.txt" and home:
-                data = data.replace(b"the GitHub page of Midway Scout", f"https://github.com/{home}".encode("ascii"))
+            if name == "README.txt":
+                data = data.replace(b"MIDWAY SCOUT\r\n", f"MIDWAY SCOUT {version}\r\n".encode("ascii"), 1)
+                data = data.replace(b"https://github.com/False1dol/MidwayScout", f"https://github.com/{home}".encode("ascii"))
+            if name == "THIRD_PARTY_NOTICES.txt":
+                data = data.replace(b"[LICENSE](LICENSE)", b"LICENSE.txt")
             add(name, data)
         for f in pictures:
             add("app/img/" + f, read("app/img/" + f))
-    with open(os.path.join(out, "notes.md"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(release_notes)
     with open(target, "rb") as f:
-        data = f.read()
-    print(f"made dist/{os.path.basename(target)}: {len(data) / 1e6:.1f} MB, SHA-256 {hashlib.sha256(data).hexdigest()}")
+        digest = hashlib.sha256(f.read()).hexdigest()
+    with open(os.path.join(out, "SHA256SUMS.txt"), "w", encoding="ascii", newline="\n") as f:
+        f.write(f"{digest}  {ASSET}\n")
+    with open(os.path.join(out, "notes.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(notes(version, home, highlights, digest))
+    print(f"made dist/{ASSET}: {os.path.getsize(target) / 1e6:.1f} MB, SHA-256 {digest}")
 
 
 if __name__ == "__main__":

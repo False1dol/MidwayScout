@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use Midway Scout in your work, please cite the version you used."
+type: software
+title: Midway Scout
+authors:
+  - name: Midway Scout contributors
+version: 1.1.0
+date-released: 2026-12-31
+repository-code: "https://github.com/False1dol/MidwayScout"
+url: "https://github.com/False1dol/MidwayScout/releases/tag/v1.1.0"
+license: MIT

@@ -22,13 +22,15 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/download-artifact@v8
         with:
-          python-version: '3.x'
-      - name: Make the download
-        run: python source/package.py --tag "$GITHUB_REF_NAME"
-      - name: Publish it
+          name: midway-scout-release
+          path: dist
+      - name: Check the ZIP and publish the tested files
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/MidwayScout-Windows.zip --verify-tag --title "Midway Scout ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/MidwayScout-Windows.zip dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Midway Scout ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md

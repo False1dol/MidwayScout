@@ -101,4 +101,14 @@ python source/package.py
 python source/tests/release.py
 ```
 
-The package command rebuilds the pages and writes `dist/MidwayScout-Windows.zip` and `dist/notes.md`. Under GitHub Actions, `GITHUB_REPOSITORY` supplies the project and release URLs. The ZIP contains one `MidwayScout` directory with the launchers, README, licence notices and app. The [release checklist](../CONTRIBUTING.md#prepare-a-release) explains version checks and publishing.
+The packager rebuilds the pages and writes three files under `dist/`.
+
+| Output | Purpose |
+| --- | --- |
+| `MidwayScout-Windows.zip` | A single `MidwayScout` folder with the launchers, quick start, licence notices and app |
+| `SHA256SUMS.txt` | SHA-256 of the ZIP, compatible with `sha256sum --check` |
+| `notes.md` | Release page with the versioned download, demo, upgrade instructions and checksum |
+
+`source/package.py` reads the app version from `source/page/set.js` and the release date and notes from `CHANGELOG.md`. The date fixes the ZIP timestamps. It packs an explicit list of files and sorted game images. New runtime files must also appear in the expected list in `source/tests/release.py`. Never include a local Edge profile, feed key, calibration or log.
+
+GitHub Actions sets `GITHUB_REPOSITORY` for the project URLs. The release job publishes the exact ZIP from the Windows test job after verifying its checksum. See the [release checklist](../CONTRIBUTING.md#prepare-a-release) for tagging and verification.

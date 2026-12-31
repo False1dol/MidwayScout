@@ -2,9 +2,20 @@
 
 ## Reporting a problem
 
-Please use **Security → Report a vulnerability** on this project’s GitHub page. If that option is missing, open a public issue requesting a private contact method. Keep the technical details private. Only the latest release receives fixes.
+Report vulnerabilities privately using [Security → Report a vulnerability](https://github.com/False1dol/MidwayScout/security/advisories/new). Include the version, affected component, impact and steps to reproduce with sample data. If the form is unavailable, request a private contact method in an issue without posting details. Only the [latest stable release](https://github.com/False1dol/MidwayScout/releases/latest) receives fixes.
 
 Never post `app/feed-key.txt`, game feed configuration, raw `/state` responses, full logs or the `app/window` profile. Review screenshots and diagnostic reports for names, chat and local paths before sharing them.
+
+## Verify a download
+
+Get `MidwayScout-Windows.zip` and `SHA256SUMS.txt` from the [same GitHub release](https://github.com/False1dol/MidwayScout/releases). In the download folder, run these commands in PowerShell.
+
+```powershell
+Get-FileHash .\MidwayScout-Windows.zip -Algorithm SHA256 | Format-List Hash
+Get-Content .\SHA256SUMS.txt
+```
+
+Compare all 64 characters, ignoring case. If they differ, discard the download. The checksum detects a different or incomplete file. It does not authenticate the publisher. The Windows scripts are unsigned.
 
 ## What runs locally
 
