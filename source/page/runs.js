@@ -2,7 +2,7 @@
 /* ---------- your runs: the whole build of every run you played, kept on this PC, next to the recorded players ---------- */
 // Only for looking back: nothing here changes a rating. One entry for each match, written while you play, so a run that ends early or a restart loses nothing.
 // {m match, h hero, d difficulty, r stage, t time, won, it items, s souvenirs, a [[augment, rarity]], al [[ally, items]], dt deaths, lh last hits, li lives, md 1 for Max damage, ar when the build was last seen}
-const RNK='midway-live-runs';let rnAll_=null,rnKey='',rnAt=0,rn={on:false,id:'',n:12};
+const RNK='midway-live-runs';let rnAll_=null,rnKey='',rnAt=0,rn={id:'',n:12};
 const rnAll=()=>{if(!rnAll_){try{rnAll_=JSON.parse(localStorage.getItem(RNK))}catch(e){}if(!Array.isArray(rnAll_))rnAll_=[];
   // runs from before builds were kept: the newest is still in the page's own memory, others can come once with the data file (old: [{match, st}])
   try{const n=rnAll_.length;for(const q of[JSON.parse(localStorage.getItem(RUN)),...(D.old||[])]){const r=q&&fcAll().find(x=>x.m===q.match&&x.h===q.st.hero),t=q?.st;if(r&&t.owned?.length&&!rnAll_.some(x=>x.m===r.m))rnAll_.push({m:r.m,won:r.won?1:0,end:1,...rnPack(t),t:r.t,lh:r.lhF})}
@@ -37,17 +37,28 @@ function rnList(){const o={};for(const r of fcAll())if(r.m)o[r.m]={m:r.m,h:r.h,d
 const rnDate=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const rnWhy=(q,w)=>q?[`Recorded players who ended with it dealt ${Math.abs(q.v)}% ${q.v<0?'less':'more'} than those without (${q.n} runs).`]:[w||'Too few recorded runs with it on this hero.'];
 function rnAugs(q){const o={};for(const[k,r]of q.a||[]){const p=k.split(':');if(p[0]==='a'&&p[1]!==q.h)continue;try{aug(k)}catch(e){continue}(o[k]??={k,n:0,r:0}).n++;o[k].r=Math.max(o[k].r,r)}return Object.values(o).sort((a,b)=>b.n-a.n||b.r-a.r)}
-function rnOne(q){const b=rnBeat(q.h,q.d,q.res),open=rn.id===q.m,usual=D.fc?.lh?.[q.h];
-  const head=`<button class="rnh" data-run="${esc(q.m)}" aria-expanded="${open}">${img('h_'+q.h,H[q.h].n)}<span><b>${esc(H[q.h].n)}</b><small>${esc(D.diffs?.[q.d]?.[0]||'')} · ${rnDate(q.t)}</small></span><span><b>${q.res?fcNum(q.res):q.won?'Won':'Not won'}</b><small>${q.res?'damage':q.won?'damage not read':esc(stage(q.r))}</small></span><span>${b?`<b>${b.p}%</b><small>of players beaten</small>`:''}</span><span class="rnm">${(q.it||[]).filter(x=>I[x].p||x==='aghanims_shard').sort((x,y)=>cost(y)-cost(x)).slice(0,6).map(x=>iP(x)).join('')}</span></button>`;
+function rnOne(q){const b=rnBeat(q.h,q.d,q.res),open=rn.id===String(q.m),usual=D.fc?.lh?.[q.h];
+  const head=`<button class="rnh" data-run="${esc(q.m)}" aria-expanded="${open}">${img('h_'+q.h,H[q.h].n)}<span><b>${esc(H[q.h].n)}</b><small>${esc(D.diffs?.[q.d]?.[0]||'')} · ${rnDate(q.t)}</small></span><span><b>${q.res?fcNum(q.res):q.won?'Won':'Not won'}</b><small>${q.res?'damage':q.won?'damage not read':esc(stage(q.r))}</small></span><span>${b?`<b>${b.p}%</b><small>of players beaten</small>`:''}</span><span class="rnm">${(q.it||[]).filter(x=>I[x]?.p||x==='aghanims_shard').sort((x,y)=>cost(y)-cost(x)).slice(0,6).map(x=>iP(x)).join('')}</span>${glyph(open?'E70E':'E70D')}</button>`;
   if(!open)return`<div class="rn1">${head}</div>`;
-  const it=(q.it||[]).slice().sort((x,y)=>!!I[y].p-!!I[x].p||cost(y)-cost(x)),A=rnAugs(q),c=x=>q.c?.find(y=>y[0]===x);
+  const it=(q.it||[]).filter(x=>I[x]).sort((x,y)=>!!I[y].p-!!I[x].p||cost(y)-cost(x)),A=rnAugs(q),c=x=>q.c?.find(y=>y[0]===x);
   const facts=[q.res&&q.fo?`Forecast ${fcNum(q.fo)}`:'',b?`The middle ${esc(H[q.h].n)} on this difficulty deals ${fcNum(b.mid)}`:'',q.res&&q.team?`${fcPc(q.res/q.team)}% of your team's damage`:'',q.dt!=null?`${q.dt} ${q.dt===1?'death':'deaths'}${D.safe?.d[q.h]?`, usual on ${esc(H[q.h].n)}: ${Math.round(D.safe.d[q.h])}`:''}`:'',q.lh?`${fmt(q.lh)} last hits${usual?`, usual: ${fmt(Math.round(usual))}`:''}`:''].filter(Boolean);
   return`<div class="rn1 open">${head}<div class="rnb">${facts.length?`<ul class="do">${facts.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${!q.it?'<p class="sm">The build of this run was not kept.</p>':
-    `<h3 class="rh">Items</h3><div class="row">${it.map(x=>{const w=I[x].p?rnWith(q.h,'i',x):null;return`<div class="it" title="${tip(I[x].n,rnWhy(w))}"><span class="p">${iP(x)}</span>${rnPc(w)}</div>`}).join('')}</div>${q.s.length?`<h3 class="rh">Souvenirs</h3><div class="row">${q.s.map(x=>{const w=rnWith(q.h,'s',x);return`<div class="rns"><span class="sv" title="${tip(S[x].n,rnWhy(w))}">${vP(x)}</span>${rnPc(w)}</div>`}).join('')}</div>`:''}${A.length?`<h3 class="rh">Augments</h3><div class="ro6">${A.map(y=>{const a=aug(y.k);return`<div title="${tip(a.n,[RN[y.r]])}"><span class="sk1">${augP(y.k,y.r)}${y.n>1?`<b>${y.n}</b>`:''}</span><span>${esc(a.gen?a.n:lab(a.l).split(', ')[0].replace(/ reduction$/,''))}</span></div>`}).join('')}</div>`:''}
-    ${q.al?.length?`<h3 class="rh">Allies</h3>${q.al.map(([h,l])=>`<div class="rna">${img('h_'+h,H[h].n)}<span><b>${esc(H[h].n)}</b>${c(h)?`<small>${fcNum(c(h)[1])} damage</small>`:''}</span><span class="rnm">${l.map(x=>iP(x)).join('')}</span></div>`).join('')}`:''}`}</div></div>`}
-function runsHtml(){const l=rnList(),d=l.filter(q=>rnBeat(q.h,q.d,q.res)),w=l.filter(q=>q.won).length;if(!l.length)return card('Your runs','<p class="sm">Nothing here yet. Every run you play is kept here, with its whole build.</p>');
-  return`<div class="rns1">${card('Your runs',`<p class="sm">${l.length} ${l.length===1?'run':'runs'}, ${w} won.${d.length>2?` In the middle you dealt more than ${rnMid(d.map(q=>rnBeat(q.h,q.d,q.res).p))}% of recorded players on the same hero and difficulty.`:''} A percentage under a picture compares recorded players with and without it on that hero. Your runs never change a rating.</p>${l.slice(0,rn.n).map(rnOne).join('')}${l.length>rn.n?'<button class="bk mo" data-runs="more">Show more</button>':''}<p class="sm" style="margin-top:14px">Kept only on this PC, the last 200 runs. What the game does not tell, such as some items of allies, can be missing.</p>`)}</div>`}
-function runsOpen(on){rn.on=on;$('#rnb').setAttribute('aria-pressed',on);if(on&&aq.on)shutShop();drawn='';render();scrollTo(0,0)}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='rnb')return runsOpen(!rn.on);if(b.id==='aqb'&&rn.on){rn.on=false;$('#rnb').setAttribute('aria-pressed',false);render();return}
-  if(b.dataset.run){rn.id=rn.id===b.dataset.run?'':b.dataset.run;render()}else if(b.dataset.runs){rn.n+=20;render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rn.on)runsOpen(false)});
+    `<h3 class="rh">Items</h3><div class="row">${it.map(x=>{const w=I[x].p?rnWith(q.h,'i',x):null;return`<div class="it" title="${tip(I[x].n,rnWhy(w))}"><span class="p">${iP(x)}</span>${rnPc(w)}</div>`}).join('')}</div>${q.s?.length?`<h3 class="rh">Souvenirs</h3><div class="row">${q.s.filter(x=>S[x]).map(x=>{const w=rnWith(q.h,'s',x);return`<div class="rns"><span class="sv" title="${tip(S[x].n,rnWhy(w))}">${vP(x)}</span>${rnPc(w)}</div>`}).join('')}</div>`:''}${A.length?`<h3 class="rh">Augments</h3><div class="ro6">${A.map(y=>{const a=aug(y.k);return`<div title="${tip(a.n,[RN[y.r]])}"><span class="sk1">${augP(y.k,y.r)}${y.n>1?`<b>${y.n}</b>`:''}</span><span>${esc(a.gen?a.n:lab(a.l).split(', ')[0].replace(/ reduction$/,''))}</span></div>`}).join('')}</div>`:''}
+    ${q.al?.length?`<h3 class="rh">Allies</h3>${q.al.filter(([h])=>H[h]).map(([h,l])=>`<div class="rna">${img('h_'+h,H[h].n)}<span><b>${esc(H[h].n)}</b>${c(h)?`<small>${fcNum(c(h)[1])} damage</small>`:''}</span><span class="rnm">${l.map(x=>iP(x)).join('')}</span></div>`).join('')}`:''}`}</div></div>`}
+function runsHtml(){
+  const l=rnList(),won=l.filter(q=>q.won).length;
+  if(!l.length)return `<section class="empty card">${glyph('E81C')}<h2>No runs yet</h2>
+    <p>Finish a run to review your items, team and damage here. Your last 200 runs stay on this PC.</p>
+    <button class="action" data-page="lvb">Back to Live</button></section>`;
+  const best=Math.max(...l.map(q=>q.res||0));
+  return `<div class="rns1">
+    <section class="stats card"><div>Runs<b>${l.length}</b></div><div>Wins<b>${won}</b></div><div>Win rate<b>${Math.round(won/l.length*100)}%</b></div><div>Best damage<b>${best?fcNum(best):'—'}</b></div></section>
+    <section class="card"><h2>Run history</h2>${l.slice(0,rn.n).map(rnOne).join('')}
+    ${l.length>rn.n?'<button class="bk mo" data-runs="more">Show more</button>':''}</section>
+    <p class="sm">The last 200 runs stay on this PC. Percentages below items compare players of the same hero with and without that item. Your runs never change a rating.</p></div>`
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b?.dataset.run){rn.id=rn.id===b.dataset.run?'':b.dataset.run;render()}
+  else if(b?.dataset.runs){rn.n+=20;render()}
+});

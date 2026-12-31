@@ -21,6 +21,7 @@
 *.png   binary
 *.ico   binary
 
-# build.py makes these two out of source/page: folded in diffs, not counted as a language
+# build.py makes the pages and offline catalog: folded in diffs, not counted as a language
 app/index.html  linguist-generated
 app/guide.html  linguist-generated
+app/offline.js  linguist-generated

@@ -324,7 +324,7 @@ namespace Midway
             try
             {
                 win = new Window(); win.WindowStyle = WindowStyle.None; win.AllowsTransparency = true; win.Background = System.Windows.Media.Brushes.Transparent; win.Topmost = true; win.ShowInTaskbar = false; win.ShowActivated = false;
-                win.IsHitTestVisible = false; win.ResizeMode = ResizeMode.NoResize; win.Title = "Madsight card"; win.Width = 10; win.Height = 10; win.Opacity = 0;
+                win.IsHitTestVisible = false; win.ResizeMode = ResizeMode.NoResize; win.Title = "Midway Scout card"; win.Width = 10; win.Height = 10; win.Opacity = 0;
                 handle = new WindowInteropHelper(win).EnsureHandle(); Native.SetWindowLong(handle, -20, Native.GetWindowLong(handle, -20) | 0x80000 | 0x20 | 0x80 | 0x8000000); Native.SetWindowDisplayAffinity(handle, 0x11);
                 System.Windows.Threading.DispatcherTimer t = new System.Windows.Threading.DispatcherTimer(); t.Interval = TimeSpan.FromMilliseconds(30); t.Tick += delegate { try { Look(); } catch (Exception) { } }; t.Start();
                 System.Windows.Threading.Dispatcher.Run();
@@ -396,7 +396,7 @@ namespace Midway
             pics[name] = m; return m;
         }
         static SolidColorBrush Ink(byte a, byte r, byte g, byte b) { SolidColorBrush c = new SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b)); c.Freeze(); return c; }
-        static readonly SolidColorBrush White = Ink(255, 246, 241, 250), Soft = Ink(255, 179, 167, 193), Gold = Ink(255, 255, 201, 74), Dull = Ink(255, 230, 217, 168), Line = Ink(60, 160, 170, 185), Edge = Ink(255, 74, 61, 91), Ground = Ink(255, 33, 26, 43), Mute = Ink(255, 143, 132, 160);
+        static readonly SolidColorBrush White = Ink(255, 242, 246, 250), Soft = Ink(255, 168, 188, 205), Gold = Ink(255, 255, 201, 74), Dull = Ink(255, 230, 217, 168), Line = Ink(60, 160, 170, 185), Edge = Ink(255, 60, 83, 105), Ground = Ink(255, 20, 31, 44), Mute = Ink(255, 142, 162, 182);
         static TextBlock Say(string t, double size, SolidColorBrush c, bool strong) { TextBlock l = new TextBlock(); l.Text = t; l.FontSize = size; l.Foreground = c; l.FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal; l.TextWrapping = TextWrapping.Wrap; return l; }
         static Border Picture(string name, double w, double h, double round)
         {
@@ -474,7 +474,7 @@ namespace Midway
         public Overlay()
         {
             win.WindowStyle = WindowStyle.None; win.AllowsTransparency = true; win.Background = System.Windows.Media.Brushes.Transparent; win.Topmost = true;
-            win.ShowInTaskbar = false; win.ShowActivated = false; win.IsHitTestVisible = false; win.ResizeMode = ResizeMode.NoResize; win.Title = "Madsight overlay";
+            win.ShowInTaskbar = false; win.ShowActivated = false; win.IsHitTestVisible = false; win.ResizeMode = ResizeMode.NoResize; win.Title = "Midway Scout overlay";
             win.Width = 200; win.Height = 200; win.Content = canvas;
             handle = new WindowInteropHelper(win).EnsureHandle();
             // layered, click-through, no taskbar entry, never takes the focus
@@ -490,8 +490,8 @@ namespace Midway
             Native.SetWindowPos(handle, new IntPtr(-1), b.Left, b.Top, b.Right - b.Left, b.Bottom - b.Top, 0x10);
         }
         static SolidColorBrush Hue(string c) { SolidColorBrush b = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(c)); b.Freeze(); return b; }
-        static SolidColorBrush Tone(string t) { return t == "good" ? Good : t == "pick" ? Hue("#FFC94A") : t == "warn" ? Bad : t == "dim" ? Hue("#B3A7C1") : Hue("#F6F1FA"); }
-        internal static SolidColorBrush Good { get { return Hue(Blind ? "#56B4E9" : "#6FDC8C"); } }
+        static SolidColorBrush Tone(string t) { return t == "good" ? Good : t == "pick" ? Hue("#FFC94A") : t == "warn" ? Bad : t == "dim" ? Hue("#A8BCCD") : Hue("#F2F6FA"); }
+        internal static SolidColorBrush Good { get { return Hue(Blind ? "#56B4E9" : "#53DAB2"); } }
         internal static SolidColorBrush Bad { get { return Hue(Blind ? "#E8A0C8" : "#FF8672"); } }
         /// signs and numbers, and words, as in the side window
         internal static readonly System.Windows.Media.FontFamily Signs = new System.Windows.Media.FontFamily("Bahnschrift, Segoe UI"), Words = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI");
@@ -515,7 +515,7 @@ namespace Midway
         }
         /// folder with the pictures taken from the game
         public static string Img = "";
-        static readonly SolidColorBrush Night = Hue("#17111F"), Cream = Hue("#FFF6DC"), Ring = Hue("#FFD77A");
+        static readonly SolidColorBrush Night = Hue("#0B111A"), Cream = Hue("#FFF6DC"), Ring = Hue("#FFD77A");
         /// a letter or a number whose middle is exactly in the middle of the box, whatever the font does
         static System.Windows.Shapes.Path Sign(string t, double size, SolidColorBrush c, double w, double h)
         {
@@ -531,7 +531,7 @@ namespace Midway
             for (int i = 3; i >= 0; i--)
             {
                 System.Windows.Shapes.Polygon l = new System.Windows.Shapes.Polygon(); l.Points = p; g.Children.Add(l);
-                if (i == 0) { l.Fill = Hue(Blind ? (t == "S" ? "#E69F00" : t == "A" ? "#56B4E9" : t == "B" ? "#CC79A7" : t == "C" ? "#C9CFD3" : "#857A92") : t == "S" ? "#FFB02E" : t == "A" ? "#6FDC8C" : t == "B" ? "#6BB6FF" : t == "C" ? "#C3B9CD" : "#857A92"); break; }
+                if (i == 0) { l.Fill = Hue(Blind ? (t == "S" ? "#E69F00" : t == "A" ? "#56B4E9" : t == "B" ? "#CC79A7" : t == "C" ? "#C9CFD3" : "#8997AA") : t == "S" ? "#FFB02E" : t == "A" ? "#53DAB2" : t == "B" ? "#6BB6FF" : t == "C" ? "#BBC7D7" : "#8997AA"); break; }
                 l.Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb((byte)(i == 1 ? 95 : i == 2 ? 55 : 28), 0, 0, 0)); l.StrokeThickness = (i * 2.6 - 0.6) * k; l.StrokeLineJoin = PenLineJoin.Round; l.RenderTransform = new TranslateTransform(0, 1.5 * k);
             }
             g.Children.Add(Sign(t, w * 0.775, Night, w, h * 0.78)); return g;
@@ -558,7 +558,7 @@ namespace Midway
         /// a dark plate with round corners, so that a word is readable on any ground
         static Border Plate(double k, UIElement inside)
         {
-            Border b = new Border(); b.CornerRadius = new CornerRadius(8 * k); b.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(238, 33, 26, 43)); b.BorderBrush = Hue("#4A3D5B"); b.BorderThickness = new Thickness(Math.Max(1, k)); b.HorizontalAlignment = HorizontalAlignment.Right; b.Child = inside; return b;
+            Border b = new Border(); b.CornerRadius = new CornerRadius(8 * k); b.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(238, 20, 31, 44)); b.BorderBrush = Hue("#3C5369"); b.BorderThickness = new Thickness(Math.Max(1, k)); b.HorizontalAlignment = HorizontalAlignment.Right; b.Child = inside; return b;
         }
         /// a picture from the game with round corners
         static Border Pic(string name, double w, double h, double k)

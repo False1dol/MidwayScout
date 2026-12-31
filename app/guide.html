@@ -2,18 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Madsight: Midway of Madness reference</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22v%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop stop-color=%22%23b794ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%236d38e8%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22r%22 x1=%221%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop stop-color=%22%23ff7d93%22/%3E%3Cstop offset=%221%22 stop-color=%22%23dc204c%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop stop-color=%22%23ffd566%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ff9f1c%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22i%22 cx=%22.5%22 cy=%22.4%22 r=%22.62%22%3E%3Cstop stop-color=%22%23fff0b0%22/%3E%3Cstop offset=%22.42%22 stop-color=%22%23ffc02e%22/%3E%3Cstop offset=%221%22 stop-color=%22%23f0650f%22/%3E%3C/radialGradient%3E%3CclipPath id=%22c%22%3E%3Cpath d=%22M2.5 42C16 33 48 33 61.5 42 52 62 12 62 2.5 42z%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg stroke=%22%2317111f%22 stroke-width=%222.8%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M34 33C29 12 11 4 5 19c8-3 11 4 6 21z%22 fill=%22url%28%23v%29%22/%3E%3Cpath d=%22M30 33C35 12 53 4 59 19c-8-3-11 4-6 21z%22 fill=%22url%28%23r%29%22/%3E%3Cpath d=%22M19 36C26 22 30 14 32 6c2 8 6 16 13 30z%22 fill=%22url%28%23g%29%22/%3E%3Cpath d=%22M2.5 42C16 33 48 33 61.5 42 52 62 12 62 2.5 42z%22 fill=%22%23fff4d6%22/%3E%3C/g%3E%3Cg clip-path=%22url%28%23c%29%22%3E%3Ccircle cx=%2232%22 cy=%2245.5%22 r=%2212.2%22 fill=%22url%28%23i%29%22 stroke=%22%2317111f%22 stroke-width=%222.8%22/%3E%3Cpath d=%22M32 33.5L37 45.5 32 57.5 27 45.5z%22 fill=%22%2317111f%22/%3E%3C/g%3E%3Cpath d=%22M2.5 42C16 33 48 33 61.5 42%22 fill=%22none%22 stroke=%22%2317111f%22 stroke-width=%224.2%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2237%22 cy=%2241.5%22 r=%221.9%22 fill=%22%23fff%22/%3E%3Cg fill=%22%23ffd77a%22 stroke=%22%2317111f%22 stroke-width=%222.4%22%3E%3Ccircle cx=%225.5%22 cy=%2221%22 r=%224.2%22/%3E%3Ccircle cx=%2258.5%22 cy=%2221%22 r=%224.2%22/%3E%3Ccircle cx=%2232%22 cy=%226.2%22 r=%224.2%22/%3E%3C/g%3E%3C/svg%3E">
-<meta name="claude:search" content="Interactive assistant for Dota 2's Midway of Madness mode. Enter hero, round, gold and shop offers to get ranked advice with reasons. Covers items, antiques, parts, souvenirs, augments, visitors, bosses, elites and Cog upgrades.">
+<title>Midway Scout · Field guide</title>
+<link rel="icon" href="img/x_scout.png">
+<meta name="description" content="Interactive assistant for Dota 2's Midway of Madness mode. Enter hero, round, gold and shop offers to get ranked advice with reasons. Covers items, antiques, parts, souvenirs, augments, visitors, bosses, elites and Cog upgrades.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#e6efe6;--panel:#f7faf4;--sunk:#d8e5da;--ink:#17322c;--dim:#4a625b;--line:#b4c8ba;--red:#b3223c;--onred:#fff;--good:#1c6b45;--mid:#7a5a00;--bad:#9b2b2b;--r0:#55645f;--r1:#23703f;--r2:#2259a8;--r3:#8a5a00;--a1:#d4566e;--a2:#d9a13a;--a3:#3f8f8a;--a4:#8d2338;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10231f;--panel:#193530;--sunk:#0b1a17;--ink:#eef3e6;--dim:#a9c0b5;--line:#34564d;--red:#f28a9c;--onred:#2a0b12;--good:#86d8a6;--mid:#e9c465;--bad:#ff9d94;--r0:#b9c7c0;--r1:#86d8a6;--r2:#93c0ff;--r3:#f2c45c;--a1:#e8788d;--a2:#e2b04e;--a3:#63b8b0;--a4:#c9405c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#10231f;--panel:#193530;--sunk:#0b1a17;--ink:#eef3e6;--dim:#a9c0b5;--line:#34564d;--red:#f28a9c;--onred:#2a0b12;--good:#86d8a6;--mid:#e9c465;--bad:#ff9d94;--r0:#b9c7c0;--r1:#86d8a6;--r2:#93c0ff;--r3:#f2c45c;--a1:#e8788d;--a2:#e2b04e;--a3:#63b8b0;--a4:#c9405c;color-scheme:dark}
+:root{--bg:#0b111a;--panel:#141f2c;--sunk:#0d1621;--ink:#f2f6fa;--dim:#a8bccd;--line:#2c3e51;--red:#ffc45c;--onred:#181511;--good:#53dab2;--mid:#ffc45c;--bad:#ff998b;--r0:#b9c7c0;--r1:#86d8a6;--r2:#93c0ff;--r3:#f2c45c;--a1:#e8788d;--a2:#e2b04e;--a3:#63b8b0;--a4:#c9405c;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
-h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
-h1{font-size:1.35rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-weight:650;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:1.18rem;display:flex;align-items:center;gap:10px}h1 span{color:var(--red);font-size:.9rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
 p{margin:.35rem 0;max-width:68ch}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:.4rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
@@ -27,16 +25,15 @@ input,select{font-size:16px;min-height:44px;width:100%;padding:.4rem .6rem;borde
 header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 0}
 nav{display:flex;flex-wrap:wrap;gap:4px}
 nav button{border-color:transparent;background:none}
-nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav button[aria-current=page]{background:var(--sunk);color:var(--red);border-color:var(--line)}
 header .undo{margin-left:auto}
-/* bunting */
-.bunt{display:flex;overflow-x:auto;border-top:3px solid var(--ink);padding:0 0 6px;margin-bottom:16px;scrollbar-width:thin}
-.bunt button{flex:1 0 62px;min-height:74px;border:0;border-radius:0;padding:6px 2px 24px;font-size:.8rem;line-height:1.15;color:var(--ink);background:color-mix(in srgb,var(--c) 32%,var(--bg));clip-path:polygon(0 0,100% 0,50% 100%);font-weight:700}
-.bunt button span{display:block;max-width:52px;margin:0 auto}
-.bunt button[aria-pressed=true]{background:var(--c);color:#1c1312;min-height:92px}
+/* One row per act in a narrow window. */
+.bunt{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin-bottom:16px}
+.bunt button{border-top:3px solid var(--c);padding:5px 2px;font-size:.8rem;line-height:1.2;font-weight:600}
 .bunt button.done{background:var(--sunk);color:var(--dim)}
-.bunt button.dk[aria-pressed=true]{color:#fff}
-.bunt button:focus-visible{outline-offset:-4px;outline-color:var(--ink)}
+.bunt button[aria-pressed=true]{background:var(--red);color:var(--onred);border-color:var(--red)}
+@media(max-width:1020px){.bunt{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:400px){.bunt button{font-size:.71rem}.bunt{gap:3px}}
 .cols{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr);gap:0}.cols>div:first-child{order:2}}
 .mob{display:none}@media(max-width:820px){.mob{display:block}}
@@ -68,7 +65,7 @@ label input,label select{color:var(--ink);margin-top:2px}
 .seg button{border:0;border-radius:0;font-size:.88rem;padding:.3rem .55rem;background:var(--panel)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .r0{color:var(--r0)}.r1{color:var(--r1)}.r2{color:var(--r2)}.r3{color:var(--r3)}
-.do{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.do{background:var(--sunk);color:var(--ink);border-left:3px solid var(--red);border-radius:12px;padding:12px 16px;margin-bottom:12px}
 .do h2{margin-bottom:.2rem}.do ol,.do ul{margin:.3rem 0;padding-left:1.3rem}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .bar{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden;margin:4px 0}
@@ -88,14 +85,13 @@ summary .dim{float:right;font-size:.88rem;margin-left:8px}
 .link{min-height:0;border:0;background:none;padding:.1rem 0;text-decoration:underline;text-underline-offset:3px;text-align:left}
 footer{color:var(--dim);font-size:.9rem;border-top:1px solid var(--line);padding-top:14px;margin-top:24px}
 footer a{color:inherit}
-.ans{white-space:pre-wrap;max-width:70ch}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-<h1>Midway of Madness guide</h1>
+<h1><img src="img/x_scout.png" width="34" height="34" alt="">Midway Scout <span>Field guide</span></h1>
 <nav id="nav" aria-label="Sections"></nav>
 <button class="undo" id="undo" disabled>Undo</button>
 </header>
@@ -115,7 +111,7 @@ const RN=['Common','Uncommon','Rare','Legendary'],RC=[500,1000,1600,2400];
 const TABS=[['run','Shop'],['build','Build'],['find','Look up'],['fights','Fights'],['cogs','Cogs']];
 const ATTR={str:'Strength',agi:'Agility',int:'Intelligence',uni:'Universal'};
 const KEY='midway-guide-1';
-let D={},H={},I={},S={},USED={},OPT=[],BYKEY={},hist=[],sample=null,ask={q:'',a:'',busy:false};
+let D={},H={},I={},S={},USED={},OPT=[],BYKEY={},hist=[];
 let st={tab:'run',hero:'legion_commander',diff:0,round:0,gold:800,lives:2,owned:[],augs:[],souvs:[],team:[],offers:[],q:'',ft:'all',mine:false,mods:[],cogs:10,uid:1};
 
 /* ---------- data helpers ---------- */
@@ -310,7 +306,7 @@ function wire(id,get,on){const i=$('#'+id),l=$('#'+id+'-l');if(!i)return;let m=[
 
 /* ---------- views ---------- */
 function render(){
-  const act=document.activeElement?.id,y=scrollY,nx=$('.bunt')?.scrollLeft;
+  const act=document.activeElement?.id,y=scrollY;
   $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" id="tab-${k}" ${st.tab===k?'aria-current="page"':''}>${n}</button>`).join('');
   $('#undo').disabled=!hist.length;$('#foot').hidden=false;
   OPT=options();
@@ -318,7 +314,6 @@ function render(){
   wire('add',()=>OPT,k=>set(s=>{s.offers.push({u:s.uid++,k,r:0})}));
   wire('own',()=>OPT.filter(o=>!/^[x]/.test(o.k)),k=>set(s=>give(s,{k,r:1})));
   wire('mate',()=>Object.keys(H).filter(x=>x!==st.hero&&!st.team.includes(x)).map(x=>({k:x,n:H[x].n,x:''})),k=>set(s=>{if(s.team.length<3)s.team.push(k)}));
-  if(nx!=null&&$('.bunt'))$('.bunt').scrollLeft=nx;
   if(act&&$('#'+CSS.escape(act)))$('#'+CSS.escape(act)).focus({preventScroll:true});
   scrollTo(0,y);
 }
@@ -350,7 +345,7 @@ function teamNote(){if(!st.team.length)return'';const a=[st.hero,...st.team],p=a
 
 function vRun(){const r=D.rounds[st.round],h=hero();
   const ev=st.offers.map(evalOffer).sort((a,b)=>b.v-a.v);
-  return `<div class="bunt" role="group" aria-label="Stage of the run">${D.rounds.map((x,i)=>`<button id="rd${i}" data-round="${i}" aria-pressed="${i===st.round}" class="${i<st.round?'done':''} ${x.act===4||x.n==='Encore'?'dk':''}" style="--c:var(--a${x.kind==='final'?4:x.act})" title="${esc(x.n)}"><span>${esc(x.n.replace(' Midway Massacre','').replace('Sideshow','Side show'))}</span></button>`).join('')}</div>
+  return `<div class="bunt" role="group" aria-label="Stage of the run">${D.rounds.map((x,i)=>`<button id="rd${i}" data-round="${i}" aria-pressed="${i===st.round}" class="${i<st.round?'done':''}" style="--c:var(--a${x.kind==='final'?4:x.act})" title="${esc(x.n)}"><span>${esc(x.n.replace(' Midway Massacre','').replace('Sideshow','Side show'))}</span></button>`).join('')}</div>
   <div class="cols"><div>${statePanel()}</div><div>
   ${plan(ev)}
   <section class="panel" aria-label="What are you offered"><h2>What are you offered?</h2>
@@ -358,7 +353,6 @@ function vRun(){const r=D.rounds[st.round],h=hero();
   ${picker('add','Type each shop item, augment, souvenir, life or tome you can choose','For example: maelstrom, hyperstone, amplifier')}
   ${ev.length?ev.map(offerHtml).join('')+`<div class="row"><button data-act="clear">Clear offers</button></div>`:`<p class="dim">Add two or more offers and they are ranked for ${esc(h.n)} with the reason for each. ${st.round===0?'Or load the first choice:':''}</p>${st.round===0?`<div class="row"><button data-act="souv">Compare all four signature souvenirs</button></div>`:''}`}
   </section>
-  ${sample?`<section class="panel"><h2>Ask about this moment</h2><label for="askq">Your question goes to Claude together with your run</label><div class="row"><input id="askq" style="flex:1 1 220px;width:auto" value="${esc(ask.q)}" placeholder="Should I sell my armlet now?"><button class="main" data-act="ask" ${ask.busy?'disabled':''}>Ask</button></div><p class="ans" id="ans" aria-live="polite">${esc(ask.a)}</p></section>`:''}
   <section class="panel"><h2>${esc(r.n)}</h2><ul class="why">${r.todo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
   <p class="sm dim">${r.gold?`About ${fmt(r.gold)} gold per player${r.kind==='side'?' for first place':''}. `:''}${r.sec?`${r.sec} seconds. `:''}${r.max?`Shop items up to ${fmt(r.max)} gold. `:''}${r.rr?`Rerolls start at ${r.rr}.`:''}</p>
   ${r.kind==='boss'?D.bosses.filter(b=>b.act===r.act).map(boss).join(''):''}${r.kind==='final'?D.bosses.filter(b=>b.act===4).map(boss).join(''):''}</section>
@@ -443,17 +437,6 @@ function vCogs(){let left=st.cogs;const at={},l=[];
   <div class="two">${Object.entries(g).map(([b,s])=>`<div><h3>${b}</h3><ul class="why">${s.map(x=>`<li>${esc(x[0])}: ${esc(x[1])}${x[2]>1?` <span class="dim">${x[2]} points</span>`:''}</li>`).join('')}</ul></div>`).join('')}</div></section>
   <section class="panel"><h2>Earning Cogs</h2><ul class="why"><li>Each star pays 1. Beating the first and the second form of the final boss pays 16 each.</li><li>Each difficulty step adds 10%, up to 100%, and a first clear adds 100.</li><li>Each party member adds 5%.</li></ul></section>`}
 
-/* ---------- ask ---------- */
-let ctl=null;
-async function doAsk(){const q=$('#askq').value.trim();if(!q||!sample)return;ask={q,a:'Thinking…',busy:true};render();ctl?.abort();ctl=new AbortController();const h=hero();
-  const rel=pool().map(t=>`${I[t].n}: ${(I[t].s||[]).join(', ')}. ${I[t].g||''} ${I[t].w||''} ${h.si[t]?`win ${h.si[t][1]} vs ${h.b}`:''}`).join('\n');
-  const ql=q.toLowerCase(),men=[...Object.values(I),...Object.values(S)].filter(v=>v.n.length>4&&ql.includes(v.n.toLowerCase())).map(v=>`${v.n}: ${(v.s||[]).join(', ')} ${v.d||''}`).join('\n');
-  const run={hero:h.n,plan:h.plan,watch:h.watch,difficulty:D.diffs[st.diff],stage:D.rounds[st.round],gold:st.gold,lives:st.lives,items:st.owned.map(x=>I[x].n),souvenirs:st.souvs.map(x=>S[x].n+': '+S[x].d),augments:st.augs.map(x=>aug(x.k).n+' '+RN[x.r]),team:st.team.map(x=>H[x].n),offers:st.offers.map(evalOffer).map(e=>({name:e.n,cost:e.c,score:Math.round(e.v)})),goldStillToCome:futureGold()};
-  const prompt=`You advise a player of Midway of Madness, a Dota 2 mode with 15 stages, shops between them and a final boss, Cogliacci (65 armor, 35% magic resistance). Use only the data below. If it does not hold the answer, say so plainly. Answer in at most 90 words, plain sentences, no markdown, decision first.\n\nRUN\n${JSON.stringify(run)}\n\nITEMS IN THIS HERO'S POOL\n${rel}\n\nMENTIONED\n${men}\n\nBOSSES\n${D.bosses.map(b=>b.n+': '+b.do.concat(b.watch).join(' ')).join('\n')}\n\nQUESTION\n${q}`;
-  try{const r=await sample(prompt,{signal:ctl.signal,cache:false,onText:({text})=>{ask.a=text;const e=$('#ans');if(e)e.textContent=text}});ask.a=r.text}
-  catch(e){if(e?.code==='not_granted'){sample=null}ask.a=e?.code==='rate_limited'?'Too many questions right now. Try again in a minute.':'No answer came back. Your run is unchanged, so you can ask again.'}
-  ask.busy=false;if(st.tab==='run'){const f=document.activeElement?.id;if(f==='add'||f==='own'||f==='mate'){const e=$('#ans');if(e)e.textContent=ask.a;const b=$('[data-act=ask]');if(b)b.disabled=false}else render()}}
-
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
   if(b.id==='undo')return undo();
@@ -472,27 +455,40 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   if(d.act==='clear')return set(s=>{s.offers=[]});
   if(d.act==='mods')return set(s=>{s.mods=[]});
   if(d.act==='mine')return set(s=>{s.mine=!s.mine},1);
-  if(d.act==='ask')return doAsk();
   if(d.act==='jump'){$('#hero').scrollIntoView({block:'center'});$('#hero').focus({preventScroll:true});return}
   if(d.act==='souv')return set(s=>{hero().so.filter(x=>S[x].h===s.hero).forEach(x=>s.offers.push({u:s.uid++,k:'v:'+x,r:0}))});
   if(d.act==='reset')return set(s=>{Object.assign(s,{round:0,gold:800,lives:2,owned:[],augs:[],souvs:[],offers:[],mods:[]})});
 });
 document.addEventListener('change',e=>{const f=e.target.dataset?.f;if(!f)return;const v=e.target.value;set(s=>{if(f==='hero'){s.hero=v;s.team=s.team.filter(x=>x!==v);s.augs=s.augs.filter(a=>a.k[0]!=='a'||a.k.split(':')[1]===v);s.offers=s.offers.filter(a=>!/^[av]/.test(a.k[0]))}else s[f]=clamp(Math.round(+v)||0,0,f==='cogs'?144:f==='lives'?9:99999)})});
-document.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;openK='';save();$('#res').innerHTML=results()}if(e.target.id==='askq')ask.q=e.target.value});
-document.addEventListener('keydown',e=>{if(e.target.id==='askq'&&e.key==='Enter')doAsk()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;openK='';save();$('#res').innerHTML=results()}});
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.d;if(k&&e.target.open){const b=$('div',e.target);if(!b.innerHTML)b.innerHTML=detail(k)}},true);
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)&&t!==st.tab){st.tab=t;render()}});
 
-async function start(prev){
-  try{const r=await fetch('data.json');if(!r.ok)throw 0;const a=await r.json();for(const x of a){if(x.t==='hero')H[x.id]=x;else if(x.t==='item')I[x.id]=x;else if(x.t==='souv')S[x.id]=x;else D[x.t]=x.v}}
+// Opening the extracted files directly also works without the helper or the game.
+async function loadCatalog(){
+  if(location.protocol!=='file:'){
+    const response=await fetch('data.json');
+    if(!response.ok)throw Error('Missing catalog');
+    return response.json();
+  }
+  await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.onload=resolve;
+    script.onerror=reject;
+    script.src='offline.js';
+    document.head.append(script);
+  });
+  return window.offlineCatalog;
+}
+
+async function start(){
+  try{const a=await loadCatalog();for(const x of a){if(x.t==='hero')H[x.id]=x;else if(x.t==='item')I[x.id]=x;else if(x.t==='souv')S[x.id]=x;else D[x.t]=x.v}}
   catch(e){$('#main').innerHTML='<p>The item data did not load. Reload the page to try again.</p>';return}
   let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  st=valid(prev?.st||old||{});hist=prev?.hist||[];const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t))st.tab=t;
+  st=valid(old||{});const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t))st.tab=t;
   render();
-  try{sample=await window.claude?.use?.('sample')||null;if(sample&&st.tab==='run'&&!$('#askq'))render()}catch(e){}
 }
-window.claude?.hot?.snapshot?.(()=>({st,hist}));
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+start();
 }
 </script>
 </body>

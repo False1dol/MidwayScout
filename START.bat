@@ -1,5 +1,5 @@
 @echo off
-title Madsight
+title Midway Scout
 if not exist "%~dp0app\midway.ps1" (
   echo Please extract the whole zip file to a folder first, then start START.bat from there.
   pause

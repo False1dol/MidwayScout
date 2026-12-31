@@ -30,7 +30,7 @@ jobs:
         run: |
           python source/build.py
           if ! git diff --exit-code --stat -- app; then
-            echo "::error::app/index.html or app/guide.html does not match source/page. Run 'python source/build.py' and commit the result."
+            echo "::error::The pages or app/offline.js are out of date. Run 'python source/build.py' and commit the result."
             exit 1
           fi
 
@@ -43,5 +43,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
 
-      - name: The download can be made
-        run: python source/package.py
+      - name: Check the download and open its demo
+        run: |
+          python source/package.py
+          python source/tests/release.py

@@ -8,10 +8,18 @@ body:
       placeholder: for example Dark Seer, 2-1
     validations:
       required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which rating mode was selected?
+      options:
+        - Best to win
+        - Max damage
+        - Unsure
   - type: textarea
     id: said
     attributes:
-      label: What does Madsight say, and what would be better?
+      label: What does Midway Scout say, and what would be better?
       description: Tell us why, too. "This augment does nothing for him, because …" helps a lot more than "wrong".
     validations:
       required: true
@@ -19,7 +27,7 @@ body:
     id: report
     attributes:
       label: Problem report
-      description: Best made while the shop is still open. In the side window, Settings → Make a problem report. It holds no player names.
+      description: Use Settings → Make a problem report while the shop is open. Review the text before sharing. Keep your feed key and browser profile private.
       render: text
   - type: input
     id: source

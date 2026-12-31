@@ -8,7 +8,13 @@ const eye=p=>p?.length?`<span class="eye" title="${esc('Drawback: '+penS(p))}">$
 const EFW={2:'helps a lot',1:'helps',0:'about even','-1':'costs you','-2':'costs you a lot'};
 const arw=(n,t='')=>n?`<svg class="aw ${n>0?'up':'dn'}" viewBox="0 0 16 ${Math.abs(n)>1?17:11}" role="img" aria-label="${esc(t||EFW[n])}">${t?`<title>${esc(t)}</title>`:''}${(Math.abs(n)>1?[1,7]:[1]).map(y=>`<path d="${n>0?`M2 ${y+7}L8 ${y+1}l6 6`:`M2 ${y+1}l6 6 6-6`}"/>`).join('')}</svg>`:'';
 const lvN=(x,a,b)=>x>=b?2:x>=a?1:x<=-b?-2:x<=-a?-1:0;
-const legend=()=>`<div class="lg"><span>${['S','A','B','C','D'].map(tb).join('')}</span><p>How good it is for you now, S is best</p><span>${arw(2)}${arw(1)}</span><p>Adds a lot, adds some: damage, or wins in Best to win</p><span>${arw(-1)}${arw(-2)}</span><p>Costs you some, costs you a lot</p><span>${img('x_eldritch','Drawback')}</span><p>Comes with a drawback</p><span><i class="lit"></i></span><p>Gold light: do this now, or it is in the shop now</p></div>`;
+const legend=()=>`<div class="lg">
+  <span>${['S','A','B','C','D'].map(tb).join('')}</span><p>Tier for your build, best to worst</p>
+  <span>${arw(2)}${arw(1)}</span><p>Improves your odds or damage</p>
+  <span>${arw(-1)}${arw(-2)}</span><p>Reduces your odds or damage</p>
+  <span>${img('x_eldritch','Eldritch')}</span><p>Comes with a drawback</p>
+  <span><i class="lit"></i></span><p>Recommended now or in the shop</p>
+</div>`;
 // how much an item or souvenir moves the result against the average one of this hero: measured damage, or win rate in points
 function eff(kind,id){const h=hero();if(cfg.dmg){const m=dmTable(kind,h)[id];if(!m)return null;const x=Math.round(dmNow(m));return{n:lvN(x,2,7),t:`${x<0?'−':'+'}${Math.abs(x)}% damage`}}
   const s=(kind==='i'?h.si:h.ss)?.[id];if(!s)return null;const x=shrink(h,s);return{n:lvN(x,.7,2.2),t:`${x<0?'−':'+'}${Math.abs(x).toFixed(1)}% win rate`}}
@@ -19,89 +25,119 @@ const coin='<i class="coin"></i>';
 const toOf=c=>{if(c.so?.s?.h)return c.so.s.h.id;if(c.so?.s?.wait)return c.so.s.wait;const g=c.gain?.[0],t=g&&I[g]&&!whole(c)?goalOf(g):null;return t&&t!==g?t:null};
 const augsOfC=(c,n)=>(c.augs||[]).filter(()=>!/^[ag]:|^s:/.test(c.id||'')&&c.id!=null).map(a=>({...a,v:a.xv??a.v})).filter(a=>a.k).sort((a,b)=>(b.v||0)-(a.v||0)).slice(0,n);
 // ---- the header
-function barHtml(on){const h=hero(),n=st.round;if(!on)return`<strong class="brand"><img src="${$('link[rel=icon]').href}" alt="">${esc(document.title)}</strong>`;
-  return`<span class="me">${img('h_'+st.hero,h.n)}</span><div class="where"><strong>${esc(stage(n)||D.rounds[n].n)}</strong>${live.watch?'<span>watching</span>':''}<div class="way" title="Your way through the run. The big lights are bosses.">${D.rounds.slice(0,14).map((x,i)=>`<i class="${/boss|final/.test(x.kind)?'boss ':''}${i<n?'past':i===Math.min(n,13)?'cur':''}"></i>`).join('')}</div></div>${whoHtml()}${live.watch&&!st.lk?'':`<div class="life" role="img" aria-label="${st.lives} lives" title="Lives">${'<i></i>'.repeat(clamp(st.lives,0,6))||'<i class="none"></i>'}</div>`}<div class="gold" title="Gold">${coin}${fmt(st.gold)}</div>`}
+function barHtml(){
+  const n=st.round,label=stage(n);
+  const path=D.rounds.slice(0,14).map((x,i)=>`<i class="${/boss|final/.test(x.kind)?'boss ':''}${i<n?'past':i===n?'cur':''}"></i>`).join('');
+  return `<span class="me">${img('h_'+st.hero,hero().n)}</span>
+    <div class="where"><div><strong>${esc(hero().n)}</strong><span>${live.watch?'Watching · ':''}${/^\d-\d/.test(label)?'Stage ':''}${esc(label)}</span></div>
+    <div class="way" title="Your progress through the run. Large markers are bosses.">${path}</div></div>${whoHtml()}
+    <div class="purse">${live.watch&&!st.lk?'':`<div class="life" role="img" aria-label="${st.lives} lives" title="Lives">${'<i></i>'.repeat(clamp(st.lives,0,6))||'<i class="none"></i>'}</div>`}
+    <div class="gold" title="Gold" aria-label="${fmt(st.gold)} gold">${coin}${fmt(st.gold)}</div></div>`
+}
 // ---- the stage: what to do this moment
-function bigCard(c,i,n){const to=toOf(c),a=augsOfC(c,3),e=effC(c),x=c.ex&&c.ex.pay?c.ex:null;
-  return`<article class="bc${i?'':' one'}" title="${tip(`${c.verb} ${c.n}`,[...(c.subs||[]),...c.why])}"><span class="p">${picOf(c)}${tb(tierL(c.v))}${n>1?`<em>${i+1}</em>`:''}${a.length?`<span class="ag">${a.map(y=>`<span class="gm">${augP(y.k,y.r)}${y.v!=null?tb(tierL(y.v)):''}</span>`).join('')}</span>`:''}</span>
-  <div class="ln"><span class="pr">${coin}${c.sure?money(c.price):'?'}</span>${aw(e,'S')}${x?`<span class="xa" title="${tip('Its augment',[exLine(x)])}">${arw(x.ok===2?1:x.ok?0:-1,exLine(x))}</span>`:''}</div>${to?`<div class="to">${ico('n','for')}${iP(to)}</div>`:''}${c.pens?.length?`<p class="pen">${eye(c.pens)}${esc(penS(c.pens))}</p>`:''}${i?'':`<p class="rs">${esc(shortWhy(c).replace(/^Wins (\d+) points more often$/,'+$1% win rate'))}</p>`}</article>`}
+function bigCard(c,i){
+  const to=toOf(c),a=augsOfC(c,3);
+  const augments=a.map(y=>`<span class="gm">${augP(y.k,y.r)}${y.v!=null?tb(tierL(y.v)):''}</span>`).join('');
+  const why=shortWhy(c).replace(/^Wins (\d+) points more often$/,'+$1 pts win rate');
+  return `<article class="bc order" title="${tip(c.verb+' '+c.n,[...(c.subs||[]),...c.why])}">
+    <div class="step"><em>${i+1}</em>${c.verb==='Finish'?'Finish':'Buy'}</div>
+    <span class="p">${picOf(c)}${tb(tierL(c.v))}${a.length?`<span class="ag">${augments}</span>`:''}</span>
+    <div class="info"><b>${esc(c.key==='life'?'Extra life':c.n)}</b>
+    <div class="ln"><span class="pr">${coin}${c.sure?money(c.price):'?'}</span>${aw(effC(c),'S')}</div>
+    ${c.pens?.length?`<p class="pen">${eye(c.pens)}${esc(penS(c.pens))}</p>`:''}
+    <p class="rs">${to?`${ico('n','Builds into')}${esc(I[to].n)}`:esc(why)}</p></div></article>`
+}
 const penS=p=>p.join(', ').replace(/ ?spell amplification/,' spell').replace('attack speed','atk speed');
-const act=(k,p,b,t='',w=[])=>`<article class="bc act" title="${tip(k,w)}"><span class="p">${p}</span><div class="ln"><b>${k}</b>${b}</div>${t}</article>`;
 const stg=(k,verb,side,body)=>`<section class="stg ${k}"><header><h1>${verb}</h1>${side}</header>${body}</section>`;
-function goalRow(x){const paid=clamp(1-x.cost/(cost(x.t)||1),0,1),can=clamp(st.gold/(cost(x.t)||1),0,1-paid);return`<div class="gb" role="img" aria-label="${fmt(x.cost)} gold still needed"><i style="width:${(paid*100).toFixed(1)}%"></i><u style="width:${(can*100).toFixed(1)}%"></u></div>`}
-function shopStage(){const p=adv.plan,B=p.buys,l=B.map((c,i)=>bigCard(c,i,B.length));
-  if(p.pin)l.push(act('Pin',picOf(p.pin)+tb(tierL(p.pin.v))+`<em>${ico('pin')}</em>`,'',p.pin.back<.9?`<p class="rs">${p.pin.back<.05?'Under 5':'About '+pct(p.pin.back)}% to see it again</p>`:'',p.pin.why));
-  if(p.roll)l.push(act('Reroll',`<span class="ph sym">${ico('roll')}</span>`,`<span class="pr">${p.roll==='free'?'free':coin+money(live.shop.rr)}</span>`,(p.odds?`<p class="rs">${pct(p.odds)}% to help your plan</p>`:'')+(p.wantId?`<div class="to">${ico('n','find')}${iP(p.wantId)}</div>`:'')));
-  const left=st.gold-B.reduce((s,c)=>s+(c.sure?c.price:0),0),note=adv.lines.filter(x=>/^Your bag|^Not read/.test(x[1])).map(x=>x[1]).concat(adv.prep?[adv.prep.t]:[]);
-  const verb=B.length?'Buy':p.pin?'Pin it':p.roll?'Reroll':'Save',sv=!B.length&&!p.roll&&p.save&&I[p.save.id];
-  return stg(B.length?'buy':'save',verb,B.length?`<span class="after" title="Gold left after buying">${coin}${fmt(left)} left</span>`:'',(l.length?`<div class="hand">${l.join('')}${restPanel(1)}</div>`:'')+(sv&&!l.length?aimRow(p.save.id):'')+note.map(x=>`<p class="note">${esc(x)}</p>`).join(''))}
+function goalRow(x){
+  const paid=clamp(1-x.cost/(cost(x.t)||1),0,1),can=clamp(st.gold/(cost(x.t)||1),0,1-paid);
+  return `<div class="gb" role="img" aria-label="${fmt(x.cost)} gold still needed"><i style="width:${(paid*100).toFixed(1)}%"></i><u style="width:${(can*100).toFixed(1)}%"></u></div>`
+}
+function shopStage(){
+  const p=adv.plan,B=p.buys,l=B.map(bigCard);
+  if(p.pin){
+    const x=p.pin;
+    l.push(`<article class="bc keep" title="${tip('Pin '+x.n,x.why)}"><div class="step">${ico('pin')}Pin</div>
+      <span class="p">${picOf(x)}${tb(tierL(x.v))}</span>
+      <div class="info"><b>${esc(x.n)}</b><span class="pr">${coin}${money(x.price)}</span>
+      <p class="rs">${x.back<.9?`${x.back<.05?'Under 5':'~'+pct(x.back)}% to return`:'Keep for next shop'}</p></div></article>`)
+  }
+  if(p.roll)l.push(`<article class="bc keep"><div class="step">${ico('roll')}Reroll</div>
+    <span class="p"><span class="ph sym">${ico('roll')}</span></span>
+    <div class="info"><b>${p.wantId?'Find '+esc(I[p.wantId].n):'Refresh shop'}</b>
+    <span class="pr">${p.roll==='free'?'Free':coin+money(live.shop.rr)}</span>${p.odds?`<p class="rs">${pct(p.odds)}% to help your plan</p>`:''}</div></article>`);
+  const left=st.gold-B.reduce((s,c)=>s+c.price,0);
+  const note=adv.lines.filter(x=>/^Your bag|^Not read/.test(x[1])).map(x=>x[1]).concat(adv.prep?[adv.prep.t]:[]);
+  const budget=B.length&&B.every(c=>c.sure)?`<span class="after">${coin}<b>${fmt(left)}</b> after buying</span>`:'';
+  const body=l.length?`<div class="orders" style="--count:${l.length}">${l.join('')}</div>`:p.save&&I[p.save.id]?aimRow(p.save.id):'<p>Nothing in this shop is worth buying.</p>';
+  return stg(B.length?'buy':'save',B.length?'Buy order':p.pin?'Pin for later':p.roll?'Reroll':'Save your gold',budget,body+note.map(x=>`<p class="note">${esc(x)}</p>`).join(''))
+}
 // what you are saving for: its picture, its parts, how far you are
-function aimRow(id){const n=need(id,st.owned),x={t:id,cost:n.cost};return`<div class="aimr"><span class="p" title="${tip(I[id].n,itemScore(id).why)}">${iP(id)}${tb(tierL(finVal(id,hero())))}</span><div><div class="parts">${partsHtml(id)}</div>${goalRow(x)}<p class="rs">${coin}${n.cost<=st.gold?'You can pay for all of it':`${fmt(n.cost-st.gold)} more gold`}</p></div>${aw(eff('i',id),'S')}</div>`}
+function aimRow(id){const n=need(id,st.owned),x={t:id,cost:n.cost};return`<div class="aimr"><span class="p" title="${tip(I[id].n,itemScore(id).why)}">${iP(id)}${tb(tierL(finVal(id,hero())))}</span><div><b>${esc(I[id].n)}</b><div class="parts">${partsHtml(id)}</div>${goalRow(x)}<p class="rs">${coin}${n.cost<=st.gold?'You can pay for all of it':`${fmt(n.cost-st.gold)} more gold`}</p></div>${aw(eff('i',id),'S')}</div>`}
 function souvStage(){const l=adv.why_||[],c=live.choice;
-  return stg('take','Take',`<span class="after">${esc(c.who||'')}</span>`,`<div class="hand sv3">${l.map((e,i)=>{const r=D.pb&&e.id?pbOf(e.id):null,E=e.id&&eff('s',e.id),w=e.id&&D.pb?st.souvs.filter(s=>s!==e.id).map(s=>pbClash(s,e.id)?[-1,s,pbClash(s,e.id)]:pbLink(s,e.id)?[1,s,pbCap(pbLink(s,e.id))]:null).filter(Boolean).sort((a,b)=>a[0]-b[0])[0]:null;
+  return stg('take','Take this souvenir',`<span class="after">${esc(c.who||'')}</span>`,`<div class="hand sv3">${l.map((e,i)=>{const r=D.pb&&e.id?pbOf(e.id):null,E=e.id&&eff('s',e.id),w=e.id&&D.pb?st.souvs.filter(s=>s!==e.id).map(s=>pbClash(s,e.id)?[-1,s,pbClash(s,e.id)]:pbLink(s,e.id)?[1,s,pbCap(pbLink(s,e.id))]:null).filter(Boolean).sort((a,b)=>a[0]-b[0])[0]:null;
     return`<article class="bc vc${i?'':' one'}" title="${tip(e.n,e.why)}"><span class="p">${e.id?vP(e.id):st.souvs.length?vP(st.souvs[st.souvs.length-1]):`<span class="ph sym">${ico('l')}</span>`}${tb(souvT(e.v))}</span><div class="sb"><b>${esc(e.n)}</b>${r&&!i?`<p class="rs">${esc(r[4].match(/^.*?[.!?](?=\s|$)/)?.[0]||r[4])}</p>`:''}${e.pen?`<p class="pen">${eye([e.pen])}${esc(e.pen)}</p>`:''}<div class="ln">${aw(E,i?souvT(e.v):'S')}${w?`<span class="to${w[0]<0?' no':''}" title="${tip((w[0]<0?'Works against ':'Works with ')+S[w[1]].n,[w[2]])}">${ico(w[0]<0?'x':'h',w[0]<0?'against':'with')}${vP(w[1])}</span>`:e.id?withP(e).replace('>+ ',`>${ico('h','with')}`):''}</div></div></article>`}).join('')}</div>`)}
-function visitStage(){const[a,b,c]=adv.lines;return stg('take',adv.lines.length>1&&/^Leave/.test(b?.[1]||'')?'Leave':'Take',`<span class="after">${esc(a?.[1]||'')}</span>`,`<p class="say">${adv.give?iP(adv.give):''}${esc(b?.[1]||'')}</p>${c?`<p class="note">${esc(c[1])}</p>`:''}`)}
+function visitStage(){const[a,b,c]=adv.lines;return stg('take',adv.lines.length>1&&/^Leave/.test(b?.[1]||'')?'Leave':/^Your choice/.test(b?.[1]||'')?'Your choice':'Take',`<span class="after">${esc(a?.[1]||'')}</span>`,`<p class="say">${adv.give?iP(adv.give):''}${esc(b?.[1]||'')}</p>${c?`<p class="note">${esc(c[1])}</p>`:''}`)}
 const TY={magic:['mag','Mostly magic'],physical:['d','Mostly hits'],both:['boss','Magic and hits']};
 function bossStage(){const b=live.boss,q=bossPrep(),t=q?.known&&q.l[0]===b?TY[q.t]:null;return stg('boss',esc(b.n),t?`<span class="after">${ico(t[0])}${t[1]}</span>`:'',`<ul class="do">${b.do.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}${b.watch.slice(0,1).map(x=>`<li class="w">${arw(-1,'Watch out')}${esc(x)}</li>`).join('')}</ul>`)}
-function restStage(){const l=planAll()||[];if(!l.length)return'';const x=l[0],can=x.cost<=st.gold;return stg('next',can?'Next shop: finish it':'Next',`<span class="after">${x.odds?`${pct(x.odds)}% chance in the next shop`:''}</span>`,aimRow(x.t))}
-const skTile=()=>adv.sk&&abIdx(adv.sk)>=0?`<div class="lvl" title="Level up ${esc(adv.sk)}">${img('a_'+st.hero+'_'+abIdx(adv.sk),adv.sk)}<b>${ico('l')}Level up</b></div>`:'';
-function stageHtml(known){const s=adv.mode==='shop'&&adv.plan?shopStage():adv.mode==='choice'?live.choice?.souv?souvStage():visitStage():live.boss?bossStage():known?restStage():'';const k=skTile();return s||k?`<div class="top${k?' hask':''}">${s}${k}</div>`:''}
+function restStage(){const l=planAll()||[];if(!l.length)return'';const x=l[0],can=x.cost<=st.gold;return stg('next',can?'Finish next shop':'Next item',`<span class="after">${x.odds?`${pct(x.odds)}% chance in the next shop`:''}</span>`,aimRow(x.t))}
+const skTile=()=>adv.sk&&abIdx(adv.sk)>=0?`<div class="lvl" title="Level up ${esc(adv.sk)}">${img('a_'+st.hero+'_'+abIdx(adv.sk),adv.sk)}<div><small>${ico('l')}Level up</small><b>${esc(adv.sk)}</b></div></div>`:'';
+function stageHtml(known){const s=adv.mode==='shop'&&adv.plan?shopStage():adv.mode==='choice'?live.choice?.souv?souvStage():visitStage():live.boss?bossStage():known?restStage():'';const k=skTile();return s||k?`<div class="top">${s}${k}</div>`:''}
 // ---- the panels under it
-const pan=(t,b,c='',side='')=>b?`<section class="pan ${c}"><h2>${t}${side?`<span>${side}</span>`:''}</h2>${b}</section>`:'';
-// the rest of this shop: beside the cards while there is room, else in a row of its own. What doesn't fit is under Build
-const sideRoom=n=>(Math.min(innerWidth,1436)-108)/(cfg.zoom||1)-32-(skTile()?124:0)-81-152*n;
-function shopRest(){const p=adv.plan;if(adv.mode!=='shop'||!p)return null;const n=p.buys.length+!!p.pin+!!p.roll,slim=innerWidth<=820,r=sideRoom(n),near=n>0&&n<4&&(slim||r>=258),w=!near?8:slim?4:clamp(Math.floor((r+12)/102),3,8),on=[...p.buys,...(p.pin?[p.pin]:[])];
-  return{near,w,n:near?w*2:8,l:(adv.all||[]).filter((e,i,a)=>!on.some(b=>b.key===e.key||b.n===e.n&&b.price===e.price)&&a.findIndex(z=>z.n===e.n&&z.price===e.price)===i)}}
-function restPanel(side){const q=shopRest();if(!q||!!side!==q.near||!q.l.length)return'';
-  return pan('Also here',`<div class="rail2" style="--w:${q.w}">${q.l.slice(0,q.n).map(c=>{const a=augsOfC(c,1)[0];return`<div class="st1${c.sure&&c.price<=st.gold?'':' far'}" title="${tip(`${c.verb} ${c.n}`,[...(c.subs||[]),...c.why])}"><span class="p">${picOf(c)}${tb(tierL(c.v))}${a?`<span class="ag">${augP(a.k,a.r)}</span>`:''}${eye(c.pens)}</span><span class="ln"><span class="pr">${c.sure?money(c.price):'?'}</span>${aw(effC(c),tierL(c.v))}</span></div>`}).join('')}</div>`,'also')}
+const pan=(t,b,c='',side='')=>b?`<section class="pan ${c}"><h2>${panelIcon(c)}${t}${side?`<span>${side}</span>`:''}</h2>${b}</section>`:'';
+// Extra shop offers stay reachable in Build even if the window is short.
+function shopRest(){
+  const p=adv.plan;
+  if(adv.mode!=='shop'||!p)return null;
+  const on=p.buys.concat(p.pin?[p.pin]:[]);
+  const l=(adv.all||[]).filter((e,i,a)=>!on.some(b=>b.key===e.key||b.n===e.n&&b.price===e.price)&&a.findIndex(z=>z.n===e.n&&z.price===e.price)===i);
+  return {l,n:8}
+}
+function restPanel(){
+  const q=shopRest();
+  if(!q?.l.length)return'';
+  return pan('Also in this shop',`<div class="rail2">${q.l.slice(0,q.n).map(c=>{
+    const a=augsOfC(c,1)[0];
+    return `<div class="st1${c.sure&&c.price<=st.gold?'':' far'}" title="${tip(c.verb+' '+c.n,[...(c.subs||[]),...c.why])}">
+      <span class="p">${picOf(c)}${tb(tierL(c.v))}${a?`<span class="ag">${augP(a.k,a.r)}</span>`:''}${eye(c.pens)}</span>
+      <span class="ln"><span class="pr">${c.sure?money(c.price):'?'}</span>${aw(effC(c),tierL(c.v))}</span></div>`
+  }).join('')}</div>`,'also')
+}
 const soldNow=()=>adv.mode==='shop'?adv.all||[]:[];
 function planPanel(skip){const l=(planAll()||[]).filter(x=>x.t!==skip&&!(adv.plan?.buys||[]).some(c=>c.gain?.includes(x.t))),now_=soldNow();if(!l.length)return'';
-  return pan('Plan',l.map(x=>{const hot=now_.some(c=>c.gain?.some(g=>g===x.t||x.miss.includes(g)));return`<div class="pl2" title="${tip(I[x.t].n,[x.miss.length?'Still needed: '+listMiss(x.miss):'Only the recipe is missing',x.odds?`About ${pct(x.odds)}% chance that the next shop sells something for it. Estimated from the shop rules in the game files.`:'',...itemScore(x.t).why])}"><span class="p${hot?' lit':''}">${iP(x.t)}${tb(tierL(x.v))}</span><div class="mid"><div class="parts">${partsHtml(x.t)}</div>${goalRow(x)}</div><div class="num"><span class="pr">${coin}${fmt(x.cost)}</span><small>${x.by<=st.round?'now':'by '+esc(stage(x.by))}</small></div>${aw(eff('i',x.t),'S')||'<i></i>'}</div>`}).join(''),'plan')}
+  return pan('Item plan',l.map(x=>{const hot=now_.some(c=>c.gain?.some(g=>g===x.t||x.miss.includes(g)));return`<div class="pl2" title="${tip(I[x.t].n,[x.miss.length?'Still needed: '+listMiss(x.miss):'Only the recipe is missing',x.odds?`About ${pct(x.odds)}% chance that the next shop sells something for it. Estimated from the shop rules in the game files.`:'',...itemScore(x.t).why])}"><span class="p${hot?' lit':''}">${iP(x.t)}${tb(tierL(x.v))}</span><div class="mid"><b>${esc(I[x.t].n)}</b><div class="parts">${partsHtml(x.t)}</div>${goalRow(x)}</div><div class="num"><span class="pr">${coin}${fmt(x.cost)}</span><small>${x.by<=st.round?'now':'by '+esc(stage(x.by))}</small></div>${aw(eff('i',x.t),'S')||'<i></i>'}</div>`}).join(''),'plan','<button class="inline" data-page="aqb">All items '+glyph('E76C')+'</button>')}
 const augPic=k=>{const a=aug(k),q=k.split(':');return a.souv?vP(a.souv):q[0]==='a'?img('a_'+q[1]+'_'+q[2],a.ab):augP(k,2)},augIc=k=>{const a=aug(k);return k[0]==='g'?'':`<i class="gl">${ico(lineK((a.l[0]?.[0]||'').toLowerCase()),a.l[0]?.[0]||'')}</i>`};
-function feedPanel(){const l=st.souvs.filter(x=>S[x]);if(!l.length)return'';const qm=s=>s===st.sg?'<em class="qm" title="Assumed from your mouse, not seen on the screen yet">?</em>':'',m=D.pb?pbMain():l[0],P=D.pb?pwAll(m):[],now_=soldNow(),off=adv.mode==='choice'&&live.choice?.souv||[],
+function feedPanel(){const l=st.souvs.filter(x=>S[x]);if(!l.length)return'';const qm=s=>s===st.sg?'<em class="qm" title="Assumed from your mouse, not seen on the screen yet">?</em>':'',m=D.pb?pbMain()||l[0]:l[0],P=D.pb?pwAll(m):[],now_=soldNow(),off=adv.mode==='choice'&&live.choice?.souv||[],
   hot=y=>!y.has&&(y.i?now_.some(c=>c.gain?.includes(y.i)||c.id===y.i):y.a?now_.some(c=>c.id===y.a||(c.augs||[]).some(a=>a.k===y.a)):now_.some(c=>c.id==='v:'+y.s)||off.some(c=>c.id===y.s)),
   pic=y=>`<span class="fd${y.has?' has':''}${hot(y)?' lit':''}" title="${tip(y.i?I[y.i].n:y.s?S[y.s].n:aug(y.a).n,hot(y)?['On offer right now']:[])}">${y.i?iP(y.i):y.s?vP(y.s):augPic(y.a)+augIc(y.a)}${y.has?okM:''}</span>`;
   const side=l.filter(x=>x!==m),e=eff('s',m),rows=P.filter(x=>!x.amp).slice(0,4),amp=P.find(x=>x.amp);
-  return pan('Your build',`<div class="eng"><div class="core"><button class="corep" data-bf="s:${m}" aria-pressed="${mine().f==='s:'+m}" title="${tip(S[m].n,[D.pb&&pbOf(m)?pbOf(m)[5]:S[m].d,mine().f==='s:'+m?'Everything is rated for this souvenir. Click to let the guide choose again':'Click to build around it: everything is then rated for this souvenir'])}">${vP(m)}<i>${ico('pin')}</i></button><b>${esc(S[m].n)}${qm(m)}</b>${aw(e)}${side.length?`<div class="side">${side.map(s=>{const c=D.pb&&pbClash(m,s),k=D.pb&&(pbLink(m,s)||pbEng(m,s));return`<button data-pbl="${s}" title="${tip(S[s].n,[c||(typeof k==='string'?pbCap(k):''),'Click to see what feeds it'])}">${vP(s)}${qm(s)}${c?arw(-1,'Works against it'):k?arw(1,'Works with it'):''}</button>`}).join('')}</div>`:''}</div>
-  <div class="feeds">${rows.length?'<h3>Sets it off</h3>':''}${rows.map(x=>`<div class="fr" title="${tip(x.ab||'Sets it off',[x.t])}">${x.ab?`<span class="fd k">${img('a_'+st.hero+'_'+x.i,x.ab)}</span>${ico('h')}`:''}${x.p.slice(0,4).map(pic).join('')}</div>`).join('')}${amp?`<h3>Makes it stronger</h3><div class="fr">${amp.p.slice(0,4).map(pic).join('')}</div>`:''}</div></div>`,'eng1')}
+  return pan('Souvenir synergies',`<div class="eng"><div class="core"><button class="corep" data-bf="s:${m}" aria-pressed="${mine().f==='s:'+m}" title="${tip(S[m].n,[D.pb&&pbOf(m)?pbOf(m)[5]:S[m].d,mine().f==='s:'+m?'Everything is rated for this souvenir. Click to let the guide choose again':'Click to build around it: everything is then rated for this souvenir'])}">${vP(m)}<i>${ico('pin')}</i></button><b>${esc(S[m].n)}${qm(m)}</b>${aw(e)}${side.length?`<div class="side">${side.map(s=>{const c=D.pb&&pbClash(m,s),k=D.pb&&(pbLink(m,s)||pbEng(m,s));return`<button data-pbl="${s}" title="${tip(S[s].n,[c||(typeof k==='string'?pbCap(k):''),'Click to see what feeds it'])}">${vP(s)}${qm(s)}${c?arw(-1,'Works against it'):k?arw(1,'Works with it'):''}</button>`}).join('')}</div>`:''}</div>
+  <div class="feeds">${rows.length?'<h3>Sets it off</h3>':''}${rows.map(x=>`<div class="fr" title="${tip(x.ab||'Sets it off',[x.t])}">${x.ab?`<span class="fd k">${img('a_'+st.hero+'_'+x.i,x.ab)}</span>${ico('h')}`:''}${x.p.slice(0,4).map(pic).join('')}</div>`).join('')}${amp?`<h3>Makes it stronger</h3><div class="fr">${amp.p.slice(0,4).map(pic).join('')}</div>`:''}</div></div>`,'eng1','<button class="inline" data-page="blb">Build '+glyph('E76C')+'</button>')}
 function lookPanel(){const s=allSouv().filter(x=>x.T<'B'||x.T==='S').slice(0,6),a=augBest().filter(x=>x.T<'C'||x.T==='S').slice(0,6),off=soldNow();
   return pan('Look for',(s.length||a.length)?`<div class="lkg">${a.length?`<div class="look">${a.map(x=>`<span class="fd${off.some(c=>c.id===x.k||(c.augs||[]).some(y=>y.k===x.k))?' lit':''}" title="${tip(aug(x.k).n,x.why)}">${augPic(x.k)}${augIc(x.k)}${tb(x.T)}</span>`).join('')}</div>`:''}${s.length?`<div class="look">${s.map(x=>`<span class="fd r" title="${tip(S[x.x].n,x.q.why)}">${vP(x.x)}${tb(x.T)}</span>`).join('')}</div>`:''}</div>`:'','lk')}
 // your items and their sockets: a full light is an augment, an empty ring is room for one
 function sockPanel(){const bag=hosts().map(x=>({x,n:sockN(x),v:Math.max(keepVal(x),grows(x)!==x?70:0)})).filter(q=>q.n>1||augsOn(q.x).length).sort((a,b)=>b.v-a.v).slice(0,5);
   return pan('Sockets',bag.length?`<div class="sok">${bag.map(q=>{const a=augsOn(q.x).slice(0,q.n);return`<div title="${tip(I[q.x].n,[`${a.length} of ${q.n} sockets filled, as far as seen.`,...a.map(y=>aug(y.k).n)])}">${iP(q.x)}<span>${Array.from({length:q.n},(_,i)=>`<i${i<a.length?' class="on"':''}></i>`).join('')}</span></div>`}).join('')}</div>`:'','opt')}
 function bossPanel(){if(live.boss&&adv.mode!=='shop')return'';const b=bossPrep();if(!b)return'';const t=TY[b.t];return pan(b.known?esc(b.l[0].n):'Boss',`<div class="ft">${b.known||b.t!=='both'?`<span class="ty" title="${t[1]}">${ico(t[0],t[1])}</span>`:''}<b class="cnt">${b.k?`In ${b.k} ${b.k>1?'stages':'stage'}`:'Next'}</b>${b.items.map(x=>`<span class="fd" title="${tip(I[x.x].n,['Guards you against this boss'])}">${iP(x.x)}${x.has?okM:''}</span>`).join('')}${b.items.length?'':st.lives<2?`<span class="life" title="With no lives left, each death costs 30% of your max health."><i></i>Get a life first</span>`:''}</div>`,'bs')}
-function teamPanel(){if(!st.team.length)return'';return pan('Team',`<div class="ft">${st.team.map(a=>{const q=pairFit(st.hero,a.h);return`<span class="al" title="${tip(H[a.h]?.n||a.h,[Math.abs(q)>=.4?`You win about ${Math.abs(q).toFixed(1)} points ${q>0?'more':'less'} often together than your separate strength says.`:'You two neither help nor hurt each other much.',...(a.it||[]).map(x=>I[x].n)])}">${img('h_'+a.h,H[a.h]?.n||a.h)}${arw(lvN(q,.4,1.6),q>0?'Fits you':'Fits you badly')}</span>`}).join('')}</div>`,'tm')}
-function castPanel(){if(!D.fc)return'';const c=fcTick(),l=c.last;if(!l||c.shut)return'';const m=D.fc.mid[st.hero][0]*1000,top=Math.max(l.hi,m)*1.08,X=v=>(clamp(v/top,0,1)*100).toFixed(1)+'%',big=n=>n>=1e6?(n/1e6).toFixed(2)+'m':Math.round(n/1000)+'k';
+function teamPanel(){if(!st.team.length)return'';return pan('Your team',`<div class="ft">${st.team.map(a=>{const q=pairFit(st.hero,a.h);return`<span class="al" title="${tip(H[a.h]?.n||a.h,[Math.abs(q)>=.4?`You win about ${Math.abs(q).toFixed(1)} points ${q>0?'more':'less'} often together than your separate strength says.`:'You two neither help nor hurt each other much.',...(a.it||[]).map(x=>I[x].n)])}">${img('h_'+a.h,H[a.h]?.n||a.h)}${arw(lvN(q,.4,1.6),q>0?'Fits you':'Fits you badly')}</span>`}).join('')}</div>`,'tm')}
+function castPanel(){if(!D.fc)return'';const c=fcCur(),l=c.last;if(!l||c.shut)return'';const m=D.fc.mid[st.hero][0]*1000,top=Math.max(l.hi,m)*1.08,X=v=>(clamp(v/top,0,1)*100).toFixed(1)+'%',big=n=>n>=1e6?(n/1e6).toFixed(2)+'m':Math.round(n/1000)+'k';
   return pan('Damage forecast',`<div class="ft fcx1"><b class="big">${big(l.md)}</b><div class="fcb" role="img" aria-label="Likely between ${fcNum(l.lo)} and ${fcNum(l.hi)}. The middle run deals ${fcNum(m)}." title="Likely ${fcNum(l.lo)} to ${fcNum(l.hi)}. The thin line is the middle run, ${fcNum(m)}."><i style="left:${X(l.lo)};width:calc(${X(l.hi)} - ${X(l.lo)})"></i><b style="left:${X(l.md)}"></b><u style="left:${X(m)}"></u></div></div>`,'fcp')}
-function liveHtml(known){const s=stageHtml(known),rest=!adv.plan&&adv.mode!=='choice'&&!live.boss&&known;return`<div class="live${st.souvs.length?'':' new'}">${s}${restPanel()}${known?`<div class="two"><div class="col">${planPanel(rest?planAll()?.[0]?.t:'')}${st.souvs.length?lookPanel():''}</div><div class="col">${st.souvs.length?feedPanel():lookPanel()}${sockPanel()}</div></div><div class="foot">${bossPanel()}${teamPanel()}${castPanel()}</div>`:''}</div>`}
-// ---- everything behind it, for when there is time to read
-function buildHtml(h,r){const q=shopRest();restShop=q?q.l.slice(q.n):[];return`<div class="grid"><div class="col">${pbHtml()}${pbOffer()}${exHtml()}${aimHtml()}${fcHtml()}${dmHtml()}${augHtml()}</div><div class="col">${bdHtml()}${cmHtml()}${sockHtml()}${bossHtml()}${teamHtml()}${safeHtml()}${D.pb?'':svHtml()}${souvHtml()}</div></div>${moreHtml(h,r)}`}
-// the live page never scrolls on a second screen: what matters least goes first. The room that is left makes the stage larger
-const FIT=['.opt','.foot','.lk','.live>.also'];let fitT=0;
-function fitPage(){const L=$('.live'),l=FIT.map(q=>$(q)).filter(Boolean),d=document.documentElement,wide=[...document.querySelectorAll('.hand,.sb')],over=()=>d.scrollHeight>innerHeight+2||wide.some(e=>e.scrollWidth>e.clientWidth+1),gone=[];if(!L)return;const P=$('.live .plan'),K=$('.live .lk'),g=K?.querySelector('.lkg'),big=(e,p)=>e?.style.setProperty('--p',p),wish=(n,p)=>{big(K,p);g.className='lkg n'+n};L.style.setProperty('--z',1);big(P,1);big(K,1);if(g)g.className='lkg';for(const e of l)e.hidden=false;if(innerWidth<=820)return;
-  for(const e of l){if(!over())break;e.hidden=true;gone.push(e)}for(const e of gone){e.hidden=false;if(over())e.hidden=true}
-  for(const z of[1.5,1.35,1.2,1.1,1,.9,.8,.7]){L.style.setProperty('--z',z);if(!over())break}
-  // then the plan and the wish list take what is still empty: six in a line, or four when that makes them larger
-  if(P&&!over())for(const p of[1.7,1.55,1.4,1.3,1.2,1.1,1]){big(P,p);if(!over())break}
-  if(g&&!K.hidden){const fits=()=>!over()&&g.scrollWidth<=g.clientWidth+1;for(const[n,p]of[[6,1.8],[4,1.8],[6,1.6],[4,1.6],[6,1.4],[4,1.4],[6,1.2],[4,1.2],[6,1.1],[6,1],[4,1],[6,.9],[6,.8],[6,.7],[6,.6]]){wish(n,p);if(fits())break}}}
-const fitSoon=()=>{cancelAnimationFrame(fitT);fitT=requestAnimationFrame(fitPage)};let sizeT=0;addEventListener('resize',()=>{clearTimeout(sizeT);sizeT=setTimeout(()=>{render();fitPage()},40)});document.addEventListener('load',e=>e.target.tagName==='IMG'&&e.target.closest?.('.live')&&fitSoon(),true);
-let drawn='',barD='',pg='live',momK='',touched=0;
-const pageNow=()=>aq.on?'aqb':rn.on?'rnb':pb.on&&D.pb?'pbb':pg==='build'?'blb':'lvb';
-function goLive(){if(aq.on)shutShop();if(rn.on)runsOpen(false);if(pb.on)pbOpen(false);pg='live';drawn='';render()}
-document.addEventListener('pointerdown',()=>touched=now(),true);document.addEventListener('keydown',()=>touched=now(),true);
-document.addEventListener('click',e=>{const b=e.target.closest('#rail button');if(!b)return;if(b.id===pageNow()){e.stopImmediatePropagation();scrollTo(0,0);return}if(b.id==='lvb'){goLive();scrollTo(0,0)}else if(b.id==='blb'){goLive();pg='build';drawn='';render();scrollTo(0,0)}else if(b.id!=='gear')pg='live'},true);
-function render(){const h=hero();if(!h||!D.rounds)return;const r=D.rounds[st.round],on=(live.on||live.shop||live.choice)&&!(live.screen&&!live.known),stt=status(),bad=stt.filter(x=>x[0]!=='good'),known=!live.screen||live.known,post=/POST_GAME/.test(live.phase);
-  // hands off: a new shop, choice or boss brings the live page back, unless you clicked something in the last 20 seconds
-  const mk=on?live.shop?'s'+st.round:live.choice?'c'+(live.choice.who||'')+st.round:live.boss?'b'+live.boss.n:'f':'',fresh=mk!==momK;momK=mk;
-  if(fresh&&mk&&mk!=='f'&&now()-touched>20000){if(setOpen){setOpen=false;drawSet()}if(pageNow()!=='lvb')return goLive()}
-  const bh=barHtml(on);if(bh!==barD){barD=bh;$('#hd').innerHTML=bh}
-  let html;const alerts=bad.map(([c,t])=>`<p class="${c} st">${esc(t)}</p>`).join('');
-  if(on)html=alerts+(post&&recapHtml()?`<div class="grid"><div class="col">${recapHtml()}</div><div class="col">${picksHtml()}</div></div>`:pg==='build'&&known?buildHtml(h,r):liveHtml(known));
-  else{const[,t]=bad[0]||stt[0],cut=t.indexOf('. '),a=cut>0?t.slice(0,cut+1):t,b=cut>0?t.slice(cut+2):'',re=recapHtml(),pk=picksHtml();
-    html=`<div class="wait"><div class="arch" aria-hidden="true">${'<i></i>'.repeat(15)}</div><h1>${esc(a)}</h1>${b?`<p class="sm">${esc(b)}</p>`:''}${live.on?whoHtml():''}${net.ok&&(checks().some(x=>x[0]==='no')||!net.s)?`<ul class="cks">${checkHtml()}</ul>`:legend()}</div>${re?`<div class="grid"><div class="col">${re}</div><div class="col">${pk}</div></div>`:`<div class="more">${pk}</div>`}<p class="sm ctr">${esc(ageText())} <a href="guide.html" target="_blank" rel="noopener">Look something up</a></p>`}
-  if(aq.on)html=bazaarHtml();else if(rn.on)html=runsHtml();else if(pb.on&&D.pb)html=pbookHtml();
-  const pn=pageNow();document.querySelectorAll('#rail button').forEach(b=>b.id!=='gear'&&b.setAttribute('aria-pressed',b.id===pn));
-  fcAsk();
-  if(html!==drawn){drawn=html;const y=scrollY,M=$('#main');const fw=document.activeElement?.dataset?.w,sc=/^(aqs|pbq)$/.test(document.activeElement?.id)?document.activeElement.selectionStart:null,fi=fw?[...document.querySelectorAll('[data-w]')].indexOf(document.activeElement):-1;M.classList.toggle('enter',fresh);M.innerHTML=html;if(sc!=null){const q=$('#aqs')||$('#pbq');q?.focus({preventScroll:true});q?.setSelectionRange(sc,sc)}if(fi>=0)document.querySelectorAll('[data-w]')[fi]?.focus({preventScroll:true});
-    fitPage();scrollTo(0,y)}
+// The main decision stays in view. Each supporting panel can move below
+// the disclosure when space runs out, and remains available in the same order.
+function liveHtml(known){
+  const rest=!adv.plan&&adv.mode!=='choice'&&!live.boss&&known;
+  const plan=planPanel(rest?planAll()?.[0]?.t:'');
+  const feed=feedPanel();
+  const pair=(a,b)=>a&&b?`<div class="two">${a}${b}</div>`:a||b;
+  const extra=pair(feed?lookPanel():'',sockPanel());
+  const foot=bossPanel()+teamPanel()+castPanel();
+  return `<div class="live">
+    ${stageHtml(known)}${restPanel()}
+    ${known?pair(plan,feed||lookPanel()):''}
+    ${foot?`<div class="foot">${foot}</div>`:''}
+    ${extra?`<div class="extras">${extra}</div>`:''}
+    <button id="moreRun" class="inline" hidden></button>
+  </div>`
 }
+// ---- everything behind it, for when there is time to read
+function buildHtml(h,r){const q=shopRest();restShop=q?q.l:[];return`<div class="grid"><div class="col">${pbHtml()}${pbOffer()}${exHtml()}${aimHtml()}${fcHtml()}${dmHtml()}${augHtml()}</div><div class="col">${bdHtml()}${cmHtml()}${sockHtml()}${bossHtml()}${teamHtml()}${safeHtml()}${D.pb?'':svHtml()}${souvHtml()}</div></div>${moreHtml(h,r)}`}

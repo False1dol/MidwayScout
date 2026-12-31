@@ -1,5 +1,5 @@
 @echo off
-title Madsight: start by itself
+title Midway Scout: start by itself
 if not exist "%~dp0app\auto.ps1" (
   echo Please extract the whole zip file to a folder first, then start AUTOSTART.bat from there.
   pause

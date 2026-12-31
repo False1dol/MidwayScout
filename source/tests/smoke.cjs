@@ -11,9 +11,25 @@ const fs=require('fs'),path=require('path'),launch=require('./browser.cjs'),F=re
     const f=APP+(u.pathname==='/'?'/index.html':u.pathname);if(!fs.existsSync(f)){missing.add(u.pathname);return r.fulfill({status:404})}return r.fulfill({path:f})});
   await p.goto('http://localhost:41873/');await p.waitForFunction(()=>window.__live?.adv?.mode==='shop',null,{timeout:15000}).catch(()=>bad.push('the made-up shop was not recognised'));
   await p.waitForTimeout(1500);need(/^O\t/.test(advice)&&/\nM\t/.test(advice),'no advice for the overlay');need(await p.$('.stg.buy,.stg.save'),'no advice on the live page');
-  await p.click('#gear');await p.waitForTimeout(300);const h=await p.$$eval('#set h3',l=>l.map(e=>e.textContent));need(h.length===3,'settings are incomplete: '+h);await p.click('#shut');
+  need(!/^S\t/m.test(advice),'speech was sent on first launch');
+  await p.click('#gear');
+  need(await p.isVisible('[data-k="voice"][data-v="0"][aria-pressed=true]'),'speech is on by default');
+  await p.click('[data-k="voice"][data-v="0.35"]');
+  await p.waitForFunction(()=>/^S\t\d+\t0\.35\t/m.test(__live.adviceText()),null,{timeout:5000});
+  await p.click('[data-k="voice"][data-v="0"]');
+  need(await p.evaluate(()=>!/^S\t/m.test(__live.adviceText())),'mute still emits speech');
+  await p.click('[data-k="voice"][data-v="1"]');
+  need(await p.evaluate(()=>!('voice' in JSON.parse(localStorage.getItem('midway-live-settings')))),
+    'volume was saved for the next session');
+  const h=await p.$$eval('#set h3',l=>l.map(e=>e.textContent));need(h.length===3,'settings are incomplete: '+h);await p.click('#shut');
+  // Simulate a profile saved by a previous version with speech enabled.
+  await p.evaluate(()=>localStorage.setItem('midway-live-settings',JSON.stringify({voice:1,zoom:1.2,cb:1})));
+  await p.reload();
+  await p.waitForFunction(()=>window.__live?.adv?.mode==='shop');
+  need(await p.evaluate(()=>__live.cfg.voice===0&&__live.cfg.cb===1&&__live.cfg.zoom===1.2&&!/^S\t/m.test(__live.adviceText())),
+    'legacy speech preference or display settings were restored incorrectly');
   for(const i of['blb','aqb','pbb','rnb','lvb']){await p.click('#'+i);await p.waitForTimeout(400);need((await p.$eval('#main',e=>e.innerText.trim().length))>20,'page '+i+' is empty')}
   await p.goto('http://localhost:41873/guide.html');await p.waitForTimeout(800);need(await p.$('#nav button'),'the reference page is empty');
   for(const m of missing)bad.push('missing file: '+m);await b.close();
-  console.log(bad.length?'FAILED\n  '+bad.join('\n  '):'smoke: every page opens, advice comes out, no errors, nothing missing');process.exit(bad.length?1:0)
+  console.log(bad.length?'FAILED\n  '+bad.join('\n  '):'smoke: pages and overlay ready, speech starts off on clean and upgraded profiles');process.exit(bad.length?1:0)
 })().catch(e=>{console.error(e);process.exit(1)});

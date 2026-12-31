@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Most problems have a quick answer in **docs/troubleshooting.md**, and *Settings → Setup check* in the side window tells you what is missing.
+        For live mode, check **Settings → Setup check** first. For the demo, extract the entire ZIP and open `DEMO.html`.
+        Never share your game feed key or browser profile. Report security issues privately.
   - type: textarea
     id: what
     attributes:
@@ -18,11 +19,14 @@ body:
     attributes:
       label: Problem report
       description: |
-        In the side window: Settings → Make a problem report, then paste it here. It holds no player names.
-        If the side window does not open, paste the last lines of `app\log.txt`. Take out your Windows user name if it is in there.
+        Use Settings → Make a problem report. Review the text before posting it.
+        If the app never opens, paste only the relevant error from `app\log.txt` and remove any personal paths.
       render: text
-    validations:
-      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Midway Scout version
+      description: Find the version near the bottom of Settings or on the release page.
   - type: input
     id: screen
     attributes:
@@ -35,6 +39,9 @@ body:
       options:
         - START.bat
         - AUTOSTART.bat
+        - DEMO.html
+        - app/index.html
+        - app/guide.html
   - type: textarea
     id: picture
     attributes:

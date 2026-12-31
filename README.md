@@ -1,106 +1,79 @@
-<p align="center"><img src="source/page/icon.svg" width="140" alt="The icon of Madsight: an eye under a jester's cap"></p>
+![Midway Scout · Dota 2 · Midway of Madness](docs/images/banner.png)
 
-<h1 align="center">Madsight</h1>
+**Midway Scout** is a Windows overlay and build guide for Dota 2’s *Midway of Madness*. See what to buy first, what to pin for later and how much gold you’ll have left.
 
-<p align="center">
-  <b>A live overlay and build guide for Dota 2's Midway of Madness.</b><br>
-  It reads your shop and lights up what to buy, what to pin and when to reroll.
-</p>
+**[Download for Windows ↓](https://github.com/False1dol/MidwayScout/archive/refs/heads/main.zip)** · [Releases](https://github.com/False1dol/MidwayScout/releases) · [Player guide](docs/user-guide.md) · [Troubleshooting](docs/troubleshooting.md)
 
-<p align="center">
-  <a href="../../releases/latest"><b>⬇ Download for Windows</b></a> &nbsp;·&nbsp;
-  <a href="docs/user-guide.md">User guide</a> &nbsp;·&nbsp;
-  <a href="docs/troubleshooting.md">Something not working?</a>
-</p>
+[![Buy Aghanim’s Shard, then Point Booster. Pin Kaya and Sange, keep 920 gold and level Surge.](docs/images/buy-order.png)](docs/images/shop.png)
 
-![A shop with the overlay: the two best buys glow and are numbered 1 and 2, an item to pin glows, good items carry an S or an A, and a card at the mouse shows what the item under it leads to](docs/images/overlay.png)
+## Quick start
 
-<p align="center"><sub>The shop in this picture is a mock-up, because the overlay keeps itself out of screenshots. The lights, the letters and the card at the mouse are drawn by Madsight.</sub></p>
+Right-click **`MidwayScout-main.zip`** and choose **Extract All**. Open the extracted **MidwayScout-main** folder. You can run the app directly without installing developer tools.
 
-## What it does
+- **Try a sample run** — Double-click `DEMO.html`. Explore seven scenes in your browser without starting Dota or changing your run history.
+- **Play live** — Set Dota 2 to English and **Settings → Video → Display Mode → Borderless Window**. Close Dota, then double-click `START.bat`. It opens the game through Steam and starts the guide.
 
-- **In the shop** the best buys glow, numbered in the order to buy them. Good alternatives carry an S or an A. Rest your mouse on an item to see what it leads to and how much gold you would have left.
-- **At a souvenir or a visitor** it shows which one to take, and why.
-- **Before a boss** it tells you what the boss does and what to do about it.
-- **During the run** it plans your next items, shows how your build fits together and forecasts your damage.
-- **After the run** you see how your build compares with recorded players of the same hero.
+Live play needs Microsoft Edge and Windows 11 or Windows 10 version 2004 or newer. One monitor is enough. **Spoken advice starts muted** on every launch. Choose a volume in **Settings → Spoken advice** for the current session.
 
-The advice fits *your* run: your hero, items, augments, souvenirs, gold, lives and team. One switch changes what everything is rated by: the best chance to win, or the most damage.
+> **Before you play** · Midway Scout is an independent fan project. [Valve warns](https://www.dota2.com/newsentry/3677788723152833273) that apps reading client data during play can put your account at risk. Use live mode at your own risk. The demo uses simulated data.
 
-<table>
-  <tr>
-    <td width="50%"><a href="docs/images/shop.png"><img src="docs/images/shop.png" alt="The side window in a shop: what to buy, the plan, and your build"></a></td>
-    <td width="50%"><a href="docs/images/souvenir.png"><img src="docs/images/souvenir.png" alt="The side window at a souvenir: which one to take and why"></a></td>
-  </tr>
-  <tr>
-    <td><a href="docs/images/build.png"><img src="docs/images/build.png" alt="The Build page: how to play your souvenir and what goes with it"></a></td>
-    <td><a href="docs/images/items.png"><img src="docs/images/items.png" alt="The Items page: a tier list for your hero"></a></td>
-  </tr>
-</table>
+**Using a tagged release?** Extract `MidwayScout-Windows.zip` and open the **MidwayScout** folder. The same two launchers are inside.
 
-## Install
+## Your first shop
 
-There is nothing to install, you only extract a folder.
+Start a *Midway of Madness* run. **Standby** is normal in the menu. When the first shop opens, follow the **numbered gold highlights** in Dota. A glowing pin marks something worth keeping for the next shop. Hover over an offer to see its cost, strengths and possible upgrades.
 
-1. **[Download](../../releases/latest)** the file `Madsight-….zip`.
-2. **Unblock it.** Right-click the zip, choose **Properties**, tick **Unblock** at the bottom and press OK. Otherwise Windows may stop the scripts inside. If there is no such box, skip this step.
-3. **Extract it** to a folder of its own, for example `C:\Madsight`. Not into `Program Files`, and better not into a folder that OneDrive syncs.
-4. **Set up Dota once:** in Settings → Video set Display Mode to **Borderless Window**. The game must be in **English**.
-5. **Close Dota, then double-click `START.bat`.** It opens Dota together with Madsight.
+[![The overlay numbers two purchases, highlights a pin and shows a card for Kaya under the pointer.](docs/images/overlay.png)](docs/images/overlay.png)
 
-Start a run of Midway of Madness. At the first shop the best buy lights up. To stop, close the side window.
+*The real overlay is shown on a simulated shop. Midway Scout keeps its own marks out of screen captures so it can read the game.*
 
-> The green **Code** button → **Download ZIP** works too. You then get the source code along with it.
+The side window explains each pick. Switch between **Best to win** and **Max damage** to see how the plan changes. Open **More run details** in a short window, or scroll in a narrow one. Close the side window to stop the helper.
 
-### Let it start by itself
+## From the first pick to the final boss
 
-Double-click `AUTOSTART.bat` once. From then on Madsight opens whenever Dota does. For this Dota needs one launch option: in Steam right-click Dota 2, choose Properties → General and add `-gamestateintegration`. Double-click `AUTOSTART.bat` again to switch it off.
+| [Plan a hero](docs/user-guide.md#before-a-run) | [Choose a souvenir](docs/user-guide.md#souvenirs) |
+| --- | --- |
+| [![Hero pairings, setup check and overlay key](docs/images/waiting.png)](docs/images/waiting.png) | [![Three souvenir choices with the recommended pick highlighted](docs/images/souvenir.png)](docs/images/souvenir.png) |
+| **[Prepare for a boss](docs/user-guide.md#live)** | **[Review your run](docs/user-guide.md#your-runs)** |
+| [![Boss tactics and items to look for](docs/images/boss.png)](docs/images/boss.png) | [![Damage forecast compared with the result and finished items](docs/images/result.png)](docs/images/result.png) |
 
-### What you need
+You can browse all 31 heroes before a match, follow a player while spectating and review up to 200 runs on this PC. Ratings use data from **26 December 2026**. Shop prices come from the game as you play. [How the ratings work](docs/user-guide.md#where-the-ratings-come-from)
 
-- Windows 11, or Windows 10 version 2004 or newer
-- Dota 2 on Steam, in English
-- Microsoft Edge for the side window. It is part of Windows
+## Setup and updates
 
-A second screen is nice for the side window, but you can play with the overlay alone.
+<details>
+<summary><strong>The guide opened, but I see no advice</strong></summary>
 
-## Can I get banned for using it?
+Open <strong>Settings → Setup check</strong>. If the top bar says <strong>Offline</strong> or <strong>Demo</strong>, close Dota and start <code>START.bat</code> from the extracted folder. If you are already in a run, check that the game is in English and Borderless Window mode. See the <a href="docs/troubleshooting.md">troubleshooting guide</a> for Windows warnings and missing text recognition.
+</details>
 
-**Nobody can promise you that you will not.** This is what we know:
+<details>
+<summary><strong>Start automatically with Dota</strong></summary>
 
-- Madsight takes its information from Dota's official game feed (Game State Integration) and from the picture on your screen, which it reads with the text recognition of Windows.
-- It does not read or change the memory of the game, and it never clicks or types for you.
-- Valve has not said what it thinks of tools like this one. In 2023, after a ban wave against cheats that read hidden data from the game, [Valve wrote](https://www.dota2.com/newsentry/3677788723152833273): *"If you are running any application that reads data from the Dota client as you're playing games, your account can be permanently banned from playing Dota."*
+In Steam, right-click Dota 2 and open <strong>Properties → General → Launch Options</strong>. Add <code>-gamestateintegration</code> alongside any existing options. Double-click <code>AUTOSTART.bat</code> once. Run it again to switch automatic startup off.
+</details>
 
-Decide for yourself. You use Madsight at your own risk.
+<details>
+<summary><strong>Upgrade from Madsight or an earlier release</strong></summary>
 
-## What it does to your PC
+Close the guide and Dota. Copy the <strong>contents</strong> of the new MidwayScout folder into the folder that already contains <code>START.bat</code>. Keep <code>app\window</code> for your settings and run history. If you move to a new folder, copy that directory across while the guide is closed and rerun <code>AUTOSTART.bat</code> once if you use automatic startup.
+</details>
 
-- **It sends nothing over the internet**, and its page can only be opened from your own PC. The side window is a window of Microsoft Edge, which follows your Edge and Windows privacy settings.
-- **It is all plain text.** Windows compiles the few C# files each time it starts, so what you can read here is what runs.
-- **It adds two small files to Dota's folder** that switch on the game feed: `gamestate_integration_midway_live_guide.cfg` and `gamestate_integration_midway_live_map.cfg` in `dota 2 beta\game\dota\cfg\gamestate_integration`.
-- **Everything else stays in its own folder:** your settings and past runs in `app\window`, the key of the game feed, and a short log. Only `AUTOSTART.bat` adds something outside of it, one shortcut in your Startup folder.
+<details>
+<summary><strong>What runs on my PC? How do I remove it?</strong></summary>
 
-**To remove it,** close the side window, double-click `REMOVE.bat` and delete the folder.
+<p>The helper uses Dota’s Game State Integration feed and Windows text recognition. It runs locally, leaves purchases to you and never reads game memory or sends input to Dota. The Edge window follows your browser’s privacy settings.</p>
 
-**To update it,** close the side window and extract the new version over the old folder. Your settings and runs stay. If you prefer a new folder, copy `app\window` from the old one.
+<p>Live setup writes two game feed files in Dota’s configuration folder. The local key, log, shop calibration and Edge profile stay under <code>app</code>. Optional automatic startup adds a Windows Startup shortcut. See <a href="SECURITY.md">security and privacy</a> for details.</p>
 
-## Good to know
+<p>Close the guide and back up <code>app\window</code> if you want to keep your runs. Run <code>REMOVE.bat</code>, review the list of files it will delete and confirm. Then delete the extracted folder. Remove the Steam launch option if you added it only for this tool.</p>
+</details>
 
-- The ratings are from December 26, 2026. Madsight tells you when Dota was updated since then. Prices are always read live.
-- It works while you **watch** a game too: select a hero, and the advice is written as if you played that hero.
-- A voice says the most important advice out loud. You can turn it down or off under Settings.
+## Help and development
 
-More in the [user guide](docs/user-guide.md).
+- [Report a bug or wrong recommendation](https://github.com/False1dol/MidwayScout/issues/new/choose). **Settings → Make a problem report** collects diagnostic text. Review it before posting. Keep `app\feed-key.txt` and `app\window` private.
+- [Contribute](CONTRIBUTING.md) · [Developer guide](source/README.md) · [Changelog](CHANGELOG.md) · [Report a security issue](SECURITY.md#reporting-a-problem)
 
-## Help out
+The code is [MIT licensed](LICENSE). Thanks to [Midway of Madness Plus](https://github.com/umidsodikov/midway-of-madness-plus), [midway-of-madness](https://github.com/JOA0O/midway-of-madness), [dota2.ai](https://github.com/qianhaoq/dota2.ai), [dc-build-brain](https://github.com/madonchik123/dc-build-brain) and [midwaystats.com](https://midwaystats.com/win-rates). See [third-party notices](THIRD_PARTY_NOTICES.md) for sources and licences.
 
-Found wrong advice, or something that does not work? [Open an issue](../../issues/new/choose). *Settings → Make a problem report* in the side window gives you a text to paste, without any player names.
-
-Want to change something? [CONTRIBUTING.md](CONTRIBUTING.md) shows how the code is laid out, how to build it and how to test it without starting the game.
-
-## Credits and licence
-
-The code is under the [MIT licence](LICENSE). The ratings build on the work of others, above all [Midway of Madness Plus](https://github.com/umidsodikov/midway-of-madness-plus), [midway-of-madness](https://github.com/JOA0O/midway-of-madness), [dota2.ai](https://github.com/qianhaoq/dota2.ai), [dc-build-brain](https://github.com/madonchik123/dc-build-brain) and [midwaystats.com](https://midwaystats.com/win-rates). The full list with all licences is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Pictures, names and texts from Dota 2 belong to Valve Corporation and are not covered by the MIT licence. Madsight is a fan project. It is not affiliated with, endorsed by or sponsored by Valve. Dota 2 and Steam are trademarks of Valve Corporation.
+Dota 2 and Steam are trademarks of Valve Corporation. Valve owns the Dota artwork, names and game text. Midway Scout is unaffiliated with Valve.

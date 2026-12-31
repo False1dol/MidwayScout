@@ -26,7 +26,7 @@ $lines = @([IO.File]::ReadAllLines((Join-Path $app 'midway.ps1')) | Where-Object
 try { foreach ($l in $lines) { Invoke-Expression $l }; Check "compiles ($($lines.Count) steps)" ($lines.Count -ge 3 -and [bool]('Midway.Overlay' -as [type]) -and [bool]('Midway.Gate' -as [type])) } catch { Check 'compiles' $false $_.Exception.Message; exit 1 }
 
 Write-Host 'Local server'
-$dir = Join-Path ([IO.Path]::GetTempPath()) ('madsight-test-' + [guid]::NewGuid().ToString('N')); foreach ($d in 'img', 'window') { [void](New-Item -ItemType Directory -Path (Join-Path $dir $d)) }
+$dir = Join-Path ([IO.Path]::GetTempPath()) ('midway-scout-test-' + [guid]::NewGuid().ToString('N')); foreach ($d in 'img', 'window') { [void](New-Item -ItemType Directory -Path (Join-Path $dir $d)) }
 $key = [guid]::NewGuid().ToString('N')
 try {
     foreach ($f in 'index.html', 'guide.html', 'data.json', 'midway.ps1', 'Server.cs', 'img\i_blink.png') { Copy-Item -LiteralPath (Join-Path $app $f) -Destination (Join-Path $dir $f) }
@@ -41,7 +41,7 @@ try {
         } catch { $r = $_.Exception.GetBaseException().Response; if (-not $r) { return @{ Code = 0; Type = ''; Text = $_.Exception.Message } } }
         $t = (New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd(); $o = @{ Code = [int]$r.StatusCode; Type = $r.ContentType; Text = $t }; $r.Close(); return $o
     }
-    $r = Ask '/'; Check 'gives the page' ($r.Code -eq 200 -and $r.Text -match '<title>Madsight</title>') $r.Code
+    $r = Ask '/'; Check 'gives the page' ($r.Code -eq 200 -and $r.Text -match '<title>Midway Scout</title>') $r.Code
     $r = Ask '/data.json'; Check 'gives the data' ($r.Code -eq 200 -and $r.Text[0] -eq '[') $r.Code
     $r = Ask '/guide.html'; Check 'gives the reference page' ($r.Code -eq 200) $r.Code
     $r = Ask '/img/i_blink.png'; Check 'gives a picture' ($r.Code -eq 200 -and $r.Type -eq 'image/png') $r.Code
@@ -52,6 +52,12 @@ try {
     $feed = '{"map":{"matchid":"1"},"player":{"gold":321},"auth":{"token":"KEY"}}'
     $r = Ask '/gsi' $feed; Check 'refuses a game feed without the key' ($r.Code -eq 403) $r.Code
     $r = Ask '/gsi' $feed.Replace('KEY', $key); $s = Ask '/state'; Check 'takes the game feed with the key, and never repeats the key' ($r.Code -eq 200 -and $s.Text -match '"gold":321' -and $s.Text -notmatch $key) "$($r.Code)"
+    $other = '{"auth":{"token":"wrong"},"comment":"KEY"}'
+    foreach ($path in '/gsi', '/map') {
+        $r = Ask $path $other.Replace('KEY', $key); Check "requires the auth token in its own field: $path" ($r.Code -eq 403) $r.Code
+    }
+    $r = Ask '/gsi' ($feed.Replace('KEY', $key) + 'broken')
+    $s = Ask '/state'; Check 'bad input leaves the last good feed readable' ($r.Code -eq 403 -and $s.Text -match '"gold":321') $r.Code
     $map = '{"map":{"matchid":"7"},"minimap":{"o1":{"image":"minimap_herocircle_self","name":"PlayerName","unitname":"npc_dota_hero_axe","visionrange":1800,"xpos":-123,"ypos":456}},"auth":{"token":"KEY"}}'
     $r = Ask '/map' $map; Check 'refuses a map feed without the key' ($r.Code -eq 403) $r.Code
     $r = Ask '/map' $map.Replace('KEY', $key); $s = Ask '/state'; Check 'keeps heroes from the map feed, no player names and no positions' ($r.Code -eq 200 -and $s.Text -match '\["axe",1,1\]' -and $s.Text -notmatch 'PlayerName|xpos|-123') $s.Text

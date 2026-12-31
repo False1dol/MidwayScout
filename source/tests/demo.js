@@ -1,4 +1,4 @@
-/* Preview only: plays a scripted run into the real page, in place of the game. Nothing in here is part of the app. */
+/* Preview only: plays a scripted run into the real page, in place of the game. Also bundled for the optional demo window. */
 {
 // a memory of its own in place of the browser's storage, so that every visit starts the same. The runs in it are samples
 const DAY=864e5,NOW=Date.now(),run=(m,ago,h,d,r,won,it,s,a,al,dt,lh,li)=>({m,h,d,r,t:NOW-ago*DAY,won,end:1,it,s,a:a.map(([k,q])=>['a:'+h+':'+k,q]),al,dt,lh,li,md:1}),
@@ -10,7 +10,9 @@ const DAY=864e5,NOW=Date.now(),run=(m,ago,h,d,r,won,it,s,a,al,dt,lh,li)=>({m,h,d
  CASTS=[cast('401',5.1,'mars',1,14,812000,768420,2960000,1320),cast('403',2.9,'dark_seer',2,14,884000,941380,3310000,1540),cast('404',1.1,'sniper',2,14,1190000,1254760,3520000,1810)],
  mem=new Map([['midway-live-settings','{"dmg":0}'],['midway-live-shop','1'],['midway-live-runs',JSON.stringify(RUNS)],['midway-live-forecast',JSON.stringify(CASTS)]]),
  store={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>void mem.set(k,String(v)),removeItem:k=>void mem.delete(k),clear:()=>mem.clear(),key:i=>[...mem.keys()][i]??null,get length(){return mem.size}};
-try{Object.defineProperty(self,'localStorage',{value:store,configurable:true})}catch(e){}
+self.demoStore=store;
+const interactive=new URLSearchParams(location.search).has('demo');
+if(!interactive)Object.defineProperty(self,'localStorage',{value:store,configurable:true});
 const mk=(W,H,dx,dy,rows)=>({w:W,h:H,ws:rows.flatMap(([t,x,y,h],i)=>{let cx=x;return t.split(' ').map(w=>{const ww=w.length*h*.62,r=[i,w,Math.round(cx+dx),Math.round(y-h/2+dy),Math.round(ww),Math.round(h)];cx+=ww+h*.4;return r})})});
 const shop1=mk(1764,992,187,51,[["SHIVA'S GUARD",67,47,18],['KAYA AND SANGE',345,47,18],["AGHANIM'S SCEPTER",600,47,18],['PERSEVERANCE',904,47,18],['AUGMENTS',1210,44,13],
 ['TOTAL: 4,500',75,165,14],['TOTAL: 3,000',353,165,14],['TOTAL: 3,450',631,165,14],['TOTAL: 1,400',910,165,14],
@@ -35,23 +37,17 @@ const SC=[
  {id:'second',n:'Next souvenir',g:gsi(900,['bloodstone','kaya_and_sange','ultimate_scepter','boots'],{level:14,ab:[['vacuum',4],['ion_shell',4],['surge',4],['wall_of_replica',2]],shard:1}),o:pick('CRUMPY',['EXPLOSIVE BOOTS','KEEN BEACON','TRAMPLE CLAWS'],'LOSE 5% MOVE SPEED'),st:{...base,round:9,lives:2,souvs:['frostbite_skull'],augs:[{k:'a:dark_seer:2:0',r:1,on:'bloodstone'},{k:'a:dark_seer:3:2',r:1,on:'kaya'},{k:'a:dark_seer:2:1',r:2,on:'ultimate_scepter'}]}},
  {id:'end',n:'Run won',end:1,g:gsi(1180,['bloodstone','kaya_and_sange','ultimate_scepter','shivas_guard','octarine_core','dc_boots_of_bearing'],{level:25,ab:[['vacuum',4],['ion_shell',4],['surge',4],['wall_of_replica',3]],shard:1}),o:fight(['STAGE 4: FINALE',880,-20,20]),st:{...base,round:14,lives:2,team:T4,souvs:['frostbite_skull','deploy_turrets'],augs:[{k:'a:dark_seer:2:0',r:1,on:'bloodstone'},{k:'a:dark_seer:3:2',r:1,on:'kaya_and_sange'},{k:'a:dark_seer:2:1',r:2,on:'ultimate_scepter'},{k:'a:dark_seer:1:0',r:1,on:'shivas_guard'}],plan0:['kaya_and_sange','ultimate_scepter','shivas_guard','radiance'],log:{2:{a:[{n:'bloodstone',x:['bloodstone']}],g:['bloodstone']},5:{a:[{n:'kaya_and_sange',x:['kaya_and_sange']},{n:'ultimate_scepter',x:['staff_of_wizardry','point_booster']}],g:['kaya_and_sange','staff_of_wizardry']},7:{a:[{n:'ultimate_scepter',x:['ultimate_scepter']},{n:'radiance',x:['radiance']}],g:['ultimate_scepter']},10:{a:[{n:'shivas_guard',x:['shivas_guard']},{n:'dc_boots_of_bearing',x:['dc_boots_of_bearing']}],g:['shivas_guard','dc_boots_of_bearing']},12:{a:[{n:'octarine_core',x:['octarine_core']}],g:['octarine_core']}}}}];
 let cur=null,n=0,k=0;const real=self.fetch.bind(self),J=x=>new Response(JSON.stringify(x));
-self.fetch=(u,o)=>{u=String(u);if(u.startsWith('advice'))return Promise.resolve(new Response(''));if(u==='log')return Promise.resolve(new Response('Preview, no log'));if(!u.startsWith('state'))return real(u,o);
+// Only the browser tests need a ticking feed. The demo tab just steps between snapshots.
+if(!interactive)self.fetch=(u,o)=>{u=String(u);if(u.startsWith('advice'))return Promise.resolve(new Response(''));if(u==='log')return Promise.resolve(new Response('Preview, no log'));if(!u.startsWith('state'))return real(u,o);
  return new Promise(r=>setTimeout(()=>{const s=cur||SC[0];n++;r(J({n,gsi:s.g,gsiAge:s.g?0:999,ocr:s.o||null,ocrAge:0,ocrStamp:n,sys:{cfg:'ok',ocr:'ok',dota:1,game:'2026-12-23'}}))},n<4?30:500))};
 const COPY=x=>JSON.parse(JSON.stringify(x));
-self.scene=id=>{const s=SC.find(x=>x.id===id),L=self.__live;if(!s||!L)return;cur=s;L.setT?.(0);
+self.scene=id=>{const s=SC.find(x=>x.id===id),L=self.__live;if(!s||!L)return;cur=s;
  Object.assign(L.live,{shop:null,choice:null,boss:null,bossAt:0,shopAt:0,choiceAt:0,on:!!s.g,phase:'',match:s.g?'501':L.live.match,told:false,guess:null});
  Object.assign(L.st,{log:{},plan0:null,won:false,fc:undefined},COPY(s.st),{bd:{},owned:[]});if(s.id==='start')Object.assign(L.st,{hero:'dark_seer',round:0,souvs:[],team:[]});
  const all=L.fcAll(),at=all.findIndex(r=>r.m==='501');if(at>=0)all.splice(at,1);
  const S=g=>L.step({n:++n,gsi:g,gsiAge:g?0:999,ocr:s.o||null,ocrAge:0,ocrStamp:++n,sys:{cfg:'ok',ocr:'ok',dota:1,game:'2026-12-23'}});L.dmReset();S(s.g);Object.assign(L.st,COPY(s.st));S(s.g);L.dmReset();
  // the end of the run: the forecast is closed, then the number from the result page is known
  if(s.end){const g=COPY(s.g);g.map.game_state='DOTA_GAMERULES_STATE_POST_GAME';g.map.win_team='radiant';cur={...s,g};S(g);const r=L.fcAll().find(r=>r.m==='501');if(r){r.won=true;r.res=Math.round(r.md*1.083/10)*10+7;r.team=Math.round(r.res*3.42)}S(g);L.render()}
- L.goLive?.();return s.id};
+ return s.id};
 self.SCENES=SC.map(({id,n})=>({id,n}));self.DEMO={shop1,pick,fight,gsi,T3};
-// the page around the preview asks for a moment; the preview tells it how high it is and when somebody clicks in it
-if(parent!==self){const say=x=>parent.postMessage({midway:1,...x},'*');
- addEventListener('message',e=>{if(e.source!==parent||!e.data?.midway)return;if(e.data.scene)scene(String(e.data.scene))});
- addEventListener('pointerdown',()=>say({touch:1}),true);addEventListener('keydown',()=>say({touch:1}),true);
- const wait=setInterval(()=>{if(!self.__live)return;clearInterval(wait);say({ready:1});const B=document.querySelector('.body');new ResizeObserver(()=>say({h:Math.ceil(B.getBoundingClientRect().bottom+scrollY)+62})).observe(B)},30)}
-// the reference page is not part of the preview
-addEventListener('click',e=>{if(e.target.closest?.('a[href^="guide.html"]'))e.preventDefault()},true);
 }

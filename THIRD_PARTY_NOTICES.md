@@ -1,27 +1,27 @@
 # Third-party notices
 
-Madsight's own code and texts are under the MIT licence in [LICENSE](LICENSE). What is listed here belongs to others and stays
-under their terms. Please keep this file when you pass Madsight on.
+Midway Scout's own code and texts are under the MIT licence in [LICENSE](LICENSE). What is listed here belongs to others and stays
+under their terms. Please keep this file when you pass Midway Scout on.
+
+The fox (`app/img/x_scout.png`) and carnival backdrop (`app/img/x_midway.png`) were generated for Midway Scout with OpenAI image generation.
 
 ## Dota 2
 
-The pictures in `app/img` and `docs/images`, and the names, descriptions and numbers of heroes, items, skills, souvenirs, augments,
+The Dota artwork in `app/img` and `docs/images`, and the names, descriptions and numbers of heroes, items, skills, souvenirs, augments,
 bosses and visitors in `app/data.json` come from Dota 2. They are © Valve Corporation, all rights reserved. **The MIT licence of this
 project does not cover them.**
 
-Dota, Dota 2, Steam and Valve are trademarks of Valve Corporation. Madsight is a fan project. It is not affiliated with, endorsed by
+Dota, Dota 2, Steam and Valve are trademarks of Valve Corporation. Midway Scout is a fan project. It is not affiliated with, endorsed by
 or sponsored by Valve.
 
 The game files were read with the help of [SteamTracking/GameTracking-Dota2](https://github.com/SteamTracking/GameTracking-Dota2).
 
 ## Data under the MIT licence
 
-| Project | Copyright | What Madsight uses |
-| --- | --- | --- |
-| [umidsodikov/midway-of-madness-plus](https://github.com/umidsodikov/midway-of-madness-plus) | © 2026 Umid Sodikov | Recorded runs: damage and deaths per player, held items, souvenirs and augments, big damage combos. How the shop is laid out on the screen |
-| [JOA0O/midway-of-madness](https://github.com/JOA0O/midway-of-madness) | © 2026 JOA0O | Numbers per hero for visitors, single souvenirs and pairs of souvenirs. That project took them from a count of three million runs by thewondercow on Bilibili (BV1YJCiz7EKX) |
-| [MicaDota2/cosmicchaos](https://github.com/MicaDota2/cosmicchaos) | © 2026 MicaDota2 | Rules of the shop and of sockets, checked against the game files |
-| [odota/dotaconstants](https://github.com/odota/dotaconstants) | © 2017 The OpenDota Project | Base stats of heroes |
+- [umidsodikov/midway-of-madness-plus](https://github.com/umidsodikov/midway-of-madness-plus), © 2026 Umid Sodikov. Recorded runs: damage and deaths per player, held items, souvenirs and augments, big damage combos. How the shop is laid out on the screen.
+- [JOA0O/midway-of-madness](https://github.com/JOA0O/midway-of-madness), © 2026 JOA0O. Numbers per hero for visitors, single souvenirs and pairs of souvenirs. That project took them from a count of three million runs by thewondercow on Bilibili (BV1YJCiz7EKX).
+- [MicaDota2/cosmicchaos](https://github.com/MicaDota2/cosmicchaos), © 2026 MicaDota2. Rules of the shop and of sockets, checked against the game files.
+- [odota/dotaconstants](https://github.com/odota/dotaconstants), © 2017 The OpenDota Project. Base stats of heroes.
 
 Each of them is under these terms:
 
@@ -39,7 +39,7 @@ Each of them is under these terms:
 
 ## Data under the Apache License 2.0
 
-[qianhaoq/dota2.ai](https://github.com/qianhaoq/dota2.ai), © 2026 dota2.ai contributors. Madsight uses its public records of boss fights
+[qianhaoq/dota2.ai](https://github.com/qianhaoq/dota2.ai), © 2026 dota2.ai contributors. Midway Scout uses its public records of boss fights
 to tell which kind of damage each hero deals to bosses. **The data was changed:** only shares per hero and per skill are kept. The notice
 of that project and the licence are at the end of this file.
 
@@ -47,7 +47,7 @@ of that project and the licence are at the end of this file.
 
 These state no licence. Only figures and facts from them are used, no code and no texts. All were read in December 2026.
 
-| Source | What Madsight uses |
+| Source | What Midway Scout uses |
 | --- | --- |
 | [midwaystats.com](https://midwaystats.com/win-rates) | Win rates of heroes, items, souvenirs and augments |
 | [dotacounterpick.com](https://dotacounterpick.com/midway-of-madness) | How much late items, souvenirs and augments change the chance to win |

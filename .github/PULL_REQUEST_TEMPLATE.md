@@ -1,10 +1,13 @@
-**What does this change, and why?**
+## What changes for the player?
 
+Describe the problem, the change and how to reproduce it. For interface changes, include a screenshot from the simulated run.
 
+## Checks
 
-**Checked**
+- [ ] Rebuilt the pages with `python source/build.py` and included changed outputs in `app`.
+- [ ] Ran `npm.cmd test --prefix source/tests` and `npm.cmd run test:windows --prefix source/tests`.
+- [ ] For changes to recommendations, checked `compare.cjs` against a baseline and explained any differences.
+- [ ] For visible changes, refreshed the screenshots, player guide and `README.txt`.
+- [ ] For packaging changes, ran `python source/package.py` and `python source/tests/release.py`.
 
-- [ ] `python source/build.py` was run, and the changed files in `app` are part of this
-- [ ] `npm test` and `npm run test:windows` pass (in `source/tests`)
-- [ ] If the advice changes: what `node compare.cjs` says about it
-- [ ] If players see something new: `docs/user-guide.md` and `README.txt` tell them about it
+Mention any checks you could not run. Please keep feed keys, player names, logs and browser profiles private.

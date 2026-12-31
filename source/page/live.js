@@ -1,3 +1,6 @@
+// Demo sessions use their own memory even when opened from the live window.
+const localStorage=self.demoStore||(()=>{try{return window.localStorage}catch{return null}})();
+const fileMode=location.protocol==='file:';
 /* ---------- following the run ---------- */
 let live={on:false,who:'',watch:false,per:{},ab:[],level:0,slots:0,alive:true,shop:null,shopAt:0,choice:null,choiceAt:0,rawKey:'',rawN:0,stageSeen:0,lastShopEnd:0,items:{},paused:false,match:'',phase:'',liveKnown:false,boss:null},R0=null,net={ok:false,s:null},adv={lines:[],marks:[],mode:'wait'},seenN=0;
 const now=()=>Date.now(),RUN='midway-live-run';
@@ -6,7 +9,12 @@ function saveRun(){try{localStorage.setItem(RUN,JSON.stringify({match:live.match
 // Dota's own box can cover a card for a while: cards of the same offer that were read before stay
 function keepCards(c,o){if(!c||!o?.souv||c.who!==o.who)return c;const key=x=>x.id||x.t;if(!c.souv)return c.who==='Crumpy'&&c.cards.every(x=>/Souvenir Augment/.test(x.t)&&o.souv.some(y=>!y.id&&Math.abs(y.x-x.x)<.1))?o:c;
   if(!c.souv.some(x=>o.souv.some(y=>key(y)===key(x))))return c;const old=o.souv.filter(y=>!c.souv.some(x=>key(x)===key(y)||Math.abs(x.x-y.x)<.15)),all=c.souv.concat(old).sort((a,b)=>a.x-b.x);return all.length>3?c:{...c,souv:all}}
-function newRun(id,heroId){const d=st.diff;st={...st,bd:{},round:0,won:false,gold:0,lives:2,full:null,owned:[],augs:[],souvs:[],team:[],plan:[],plan0:null,log:{},diff:d};live.seen={};if(H[heroId])st.hero=heroId;live.match=id;live.stageSeen=0;live.shop=null;live.shopAt=0;live.lastShopEnd=0;live.choice=null;st.sg=null;live.svMiss=0;live.items={};live.per={};live.who='';live.known=false;live.hudId=null;live.alV={};live.lvK={};live.lvOk=false;live.extra=[]}
+function newRun(id,heroId){const d=st.diff;
+  // A recent boss, purchase, or voice cue belongs to the previous match.
+  Object.assign(live,{boss:null,bossAt:0,offer:null,mp:null,last:null,page:'',rawKey:'',rawN:0,svLast:null,
+    alive:true,hand:null,lifeGold:null,augGold:null,map:null,mapH:[],held:[],dead:[],newB:[],ownB:[]});
+  pb.live=null;vcSaid.clear();vcPage=vcT='';vcAt=0;
+  st={hero:st.hero,bd:{},round:0,won:false,gold:0,lives:2,full:null,owned:[],augs:[],souvs:[],team:[],plan:[],plan0:null,log:{},diff:d};live.seen={};if(H[heroId])st.hero=heroId;live.match=id;live.stageSeen=0;live.shop=null;live.shopAt=0;live.lastShopEnd=0;live.choice=null;st.sg=null;live.svMiss=0;live.items={};live.per={};live.who='';live.known=false;live.hudId=null;live.alV={};live.lvK={};live.lvOk=false;live.extra=[]}
 // While you watch a game the feed lists every player (team2.player0 and so on). Take the one you are looking at and treat them as you.
 function watched(g){const hs=[];for(const t in g?.hero||{})if(/^team\d+$/.test(t))for(const p in g.hero[t]||{}){const h=g.hero[t][p];if(/^player\d+$/.test(p)&&h?.name&&H[h.name.replace('npc_dota_hero_','')])hs.push({t,p,k:t+p,h})}
   if(!hs.length)return null;const pick=hs.find(x=>x.h.selected_unit)||hs.find(x=>x.k===live.who)||hs[0],at=n=>g[n]?.[pick.t]?.[pick.p]||{};
@@ -153,11 +161,12 @@ function adviceText(){const ar=live.ar||16/9,f=n=>n.toFixed(4),X=x=>f(.5+x/ar);c
   adv.marks.filter(m=>isFinite(m.x+m.y)).forEach(m=>s.push(['M',X(m.x),f(m.y),f(m.w/ar),f(m.h),m.tone,m.label].join('\t')));if(cfg.letters)(adv.badges||[]).filter(b=>isFinite(b[0]+b[1])).forEach(([x,y,t])=>s.push(['B',X(x),f(y),t].join('\t')));if(cfg.letters)(adv.gems||[]).slice(0,5).filter(b=>isFinite(b[0]+b[1])).forEach(([x,y,t])=>s.push(['G',X(x),f(y),t].join('\t')));
   (adv.pics||[]).forEach(([x,y,id])=>s.push(['I',X(x),f(y),'i_'+id].join('\t')));
   live.panel=say.length||adv.sk&&cfg.skill?.02+.042*say.length+(adv.sk&&cfg.skill?.055:0):0;const hv=hoverRows();if(hv)s.push(hv);return s.join('\n')}
-const abIdx=n=>hero().ab.findIndex(a=>nk(a.n)===nk(n)||nk(a.n).startsWith(nk(n))||nk(n).startsWith(nk(a.n)));
+const abIdx=(n,h=hero())=>h.ab.findIndex(a=>nk(a.n)===nk(n)||nk(a.n).startsWith(nk(n))||nk(n).startsWith(nk(a.n)));
 const souvT=v=>tierL(v); // items, augments and souvenirs share one scale
 
 /* ---------- the side window ---------- */
-function status(){const s=net.s,y=s?.sys||{},o=[];if(!net.ok)return[['bad','The helper is not running. Start START.bat again.']];
+function status(){const s=net.s,y=s?.sys||{},o=[];if(fileMode&&!demoMode)return[['mid','Offline guide. Open START.bat for live advice in Dota 2.']];
+  if(!net.ok)return[['bad','Helper disconnected. Open START.bat to reconnect to Dota 2.']];
   if(y.note)o.push(['bad',y.note]);
   if(y.option==='restart'&&s.gsiAge>30)o.push(['bad','Dota was already open without its game feed. Close Dota, then start START.bat again. It opens Dota the right way.']);
   if(y.cfg!=='ok')o.push(['mid','Dota was not found through Steam, so gold and items cannot be read. Shop prices are still read from the screen.']);
@@ -169,7 +178,7 @@ function status(){const s=net.s,y=s?.sys||{},o=[];if(!net.ok)return[['bad','The 
 const tip=(n,w)=>esc([n,...(w||[]).map(x=>noWin(typeof x==='string'?x:x.t||''))].filter(Boolean).join('\n'));
 const el=(n,a,b)=>`<${n} ${a}>${b==null?'':`${b}</${n}>`}`;
 // items, souvenirs, heroes and the life have a sharper picture, b_ in front of the name. Where there is none the small one steps in, and the missing one is not asked for again
-const noBig=new Set(),img=(f,n,c='')=>el('img',`src="img/${/^([hiv]_|x_life$)/.test(f)&&!noBig.has(f)?'b_':''}${f}.png" alt="${esc(n)}" class="${c}" decoding="sync"`);
+const noBig=new Set(),img=(f,n,c='')=>el('img',`src="img/${/^([hiv]_|x_life$)/.test(f)&&!noBig.has(f)?'b_':''}${f}.png" alt="${esc(n)}" class="${c}"${f.startsWith('i_')?` data-item="${esc(f.slice(2))}"`:''} decoding="sync"`);
 const iP=(id,c)=>img('i_'+id,I[id]?.n||id,c),vP=(id,c)=>img('v_'+id,S[id]?.n||id,c);
 function augP(k,r,c=''){const p=k.split(':');return p[0]==='a'?img('a_'+p[1]+'_'+p[2],aug(k).n.split(':')[0],c+' q'+r):p[0]==='s'?vP(p[1],c+' q'+r):img('x_'+['common','uncommon','rare','legendary'][r],aug(k).n,c+' q'+r)}
 const RI_={w:['Clears waves','M2 9c2-5 5-5 7 0s5 5 7 0M2 15c2-5 5-5 7 0s5 5 7 0'],b:['Hurts bosses','M9 2a6 6 0 0 0-4 10v3h8v-3A6 6 0 0 0 9 2ZM7 9v.1M11 9v.1'],t:['Helps the team','M9 3v12M3 9h12']};
@@ -189,14 +198,27 @@ document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS')moreOpen=
 
 /* ---------- loop ---------- */
 function step(s){net.s=s;const gj=s.gsiAge<60?s.gsi:null;if(gj)onGsi(gj);else live.on=false;onMap(s.map,s.mapAge);
-  if(s.ocr&&s.ocrAge<3){const k=JSON.stringify(s.ocr).length+':'+s.n;if(s.ocrStamp!==live.oStamp||s.ocrStamp==null){live.oStamp=s.ocrStamp;onOcr(s.ocr)}}
-  if(live.shop&&now()-live.shopAt>6000)live.shop=null;if(live.choice&&now()-live.choiceAt>9000)live.choice=null;if(!live.shop&&!live.choice)live.interest='';
-  if(live.shop&&!shopSeen){shopSeen=1;try{localStorage.setItem('midway-live-shop','1')}catch(e){}}advise();runSnap();saveRun();render();tickSet();return adviceText()}
+  if(s.ocr&&s.ocrAge<3){if(s.ocrStamp!==live.oStamp||s.ocrStamp==null){live.oStamp=s.ocrStamp;onOcr(s.ocr)}}
+  if(live.boss&&now()-live.bossAt>30000)live.boss=null;if(live.shop&&now()-live.shopAt>6000)live.shop=null;if(live.choice&&now()-live.choiceAt>9000)live.choice=null;if(!live.shop&&!live.choice)live.interest='';
+  if(live.shop&&!shopSeen){shopSeen=1;try{localStorage.setItem('midway-live-shop','1')}catch(e){}}advise();
+  // Forecasting and saving must keep running even while browsing the reference pages.
+  if(D.fc&&(live.on||live.shop)&&(!live.screen||live.known))fcTick();
+  runSnap();saveRun();render();tickSet();return adviceText()}
 async function loop(){let sent='',at=0;for(;;){try{const r=await fetch('state?seen='+seenN);if(!r.ok)throw 0;const s=await r.json();net.ok=true;seenN=s.n;let a='';try{a=step(s)}catch(e){console.error(e.stack||e)}if(a!==sent||now()-at>4000){await fetch('advice',{method:'POST',body:a});sent=a;at=now()}}
-  catch(e){net.ok=false;render();tickSet();await new Promise(r=>setTimeout(r,1500))}}}
-(async()=>{const a=await(await fetch('data.json')).json();for(const x of a){if(x.t==='hero')H[x.id]=x;else if(x.t==='item')I[x.id]=x;else if(x.t==='souv')S[x.id]=x;else D[x.t]=x.v}for(const h in D.more||{})H[h].it.push(...D.more[h]);
+  catch(e){
+    net.ok=false;
+    // Never recommend a purchase after losing the connection to the shop.
+    live.on=false;live.shop=live.choice=live.boss=null;live.interest='';advise();
+    render();tickSet();await new Promise(r=>setTimeout(r,1500))}}}
+(async()=>{let a;
+  try{a=await loadCatalog();if(!Array.isArray(a))throw Error('Missing catalog')}
+  catch{$('#main').innerHTML='<p class="st bad">Could not load the hero and item data. Extract the entire folder, then reopen Midway Scout.</p>';return}
+  for(const x of a){if(x.t==='hero')H[x.id]=x;else if(x.t==='item')I[x.id]=x;else if(x.t==='souv')S[x.id]=x;else D[x.t]=x.v}for(const h in D.more||{})H[h].it.push(...D.more[h]);
   NI=Object.keys(I).sort((a,b)=>I[a].c-I[b].c).map(k=>[nk(I[k].n),k]).filter(x=>!x[1].startsWith('recipe_'));NH=Object.keys(H).map(k=>[nk(H[k].n),k]);NS=Object.keys(S).map(k=>[nk(S[k].n),'v:'+k]);
-  try{const o=JSON.parse(localStorage.getItem(RUN));if(o&&H[o.st.hero]){st={...st,...o.st};live.match=o.match}}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem(RUN));if(o&&H[o.st.hero]&&D.rounds[o.st.round]&&['owned','souvs','augs','team'].every(k=>Array.isArray(o.st[k]))){st={...st,...o.st};live.match=o.match}}catch(e){}
   loadCfg();if(D.fc)rnAll();
   window.__live={rrMark,decide,still,seat,readChoice,pwAll,pwHtml,pwFloor,pwItem,pwAug,pwSouv,pwWhy,candidates,cmAll,cmBest,cmHave,cmAug,cmItem,cmSouv,cmHtml,pbHtml,pbOffer,pbookHtml,pbOf,pbOpen,pbPool,pb,safeNeed,safeVal,safeOf,safeHtml,lsWho,onMap,step,bdSee,bdPull,bdFocus,bdAug,bdItems,bdItem,bdSet,bdSouv,bdPlan,styItem,stySkill,stySouv,SB:()=>SB,aug,augBest,abTy,fcModel,fcRead,fcParse,fcBias,fcNear,fcAll,svRoad,svDmg,svBest,svHtml,svItem,svAug,svLine,cfg,dmReset,dmTable,report,checks,onGsi,onOcr,advise,adviceText,render,get st(){return st},get live(){return live},get adv(){return adv},toLines,readShop,itemScore,finVal,souvScore,planAll,chance,bare,nextBoss,bossPrep,bossVal,teamNeed,teamHas,teamVal,itemTeam,souvTeam,augTeam,teamCtx,teamFit,bestPicks,pairFit,trait,shortWhy,decide,bestSets,pair,setVal,solo,poolS,SETS,S:()=>S,augScore,tierL,pool,H:()=>H,I:()=>I};
-  render();loop()})();
+  if(demoMode){startDemo();return}
+  render();
+  if(!fileMode)loop()
+})();

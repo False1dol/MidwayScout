@@ -1,4 +1,4 @@
-# Madsight. Starts everything: Dota's game feed, the screen reader, the side window and the overlay.
+# Midway Scout. Starts everything: Dota's game feed, the screen reader, the side window and the overlay.
 # It only reads: the official game feed and pictures of the screen. It never sends input to the game.
 # Before version 1.0 this was called Midway live guide. The names that other copies must agree on have stayed: the two files
 # in Dota's folder, the locks that keep two copies from running at once, and what the side window saves.
@@ -7,12 +7,12 @@ $ErrorActionPreference = 'Stop'
 $app = Split-Path -Parent $MyInvocation.MyCommand.Path
 $log = Join-Path $app 'log.txt'
 function Say([string]$t) { Write-Host $t; if ($Remove) { return }; try { Add-Content -LiteralPath $log -Value ("{0:HH:mm:ss} {1}" -f (Get-Date), $t) -Encoding UTF8 } catch { } }
-if (-not $Remove) { try { Set-Content -LiteralPath $log -Value ("Started {0:yyyy-MM-dd HH:mm}, Windows {1}, PowerShell {2}" -f (Get-Date), [Environment]::OSVersion.Version, $PSVersionTable.PSVersion) -Encoding UTF8 } catch { } }
 
 $first = $false
 $mutex = New-Object System.Threading.Mutex($true, 'MidwayLiveGuide', [ref]$first)
-if (-not $first) { if ($Remove) { Say 'Madsight is still running. Close its side window first, then start REMOVE.bat again.' } else { Say 'Madsight is already running.' }; Start-Sleep -Seconds 3; exit 0 }
+if (-not $first) { if ($Remove) { Say 'Midway Scout is still running. Close its side window first, then start REMOVE.bat again.' } else { Say 'Midway Scout is already running.' }; Start-Sleep -Seconds 3; exit 0 }
 
+if (-not $Remove) { try { Set-Content -LiteralPath $log -Value ("Started {0:yyyy-MM-dd HH:mm}, Windows {1}, PowerShell {2}" -f (Get-Date), [Environment]::OSVersion.Version, $PSVersionTable.PSVersion) -Encoding UTF8 } catch { } }
 $sys = @{ cfg = 'no'; option = 'unknown'; ocr = 'starting'; black = $false; dota = $false; note = ''; game = '' }
 function Send-Sys { [Midway.Server]::SetSys(($sys | ConvertTo-Json -Compress)) }
 
@@ -34,7 +34,7 @@ if ($Remove) {
     $list = @(); $steam = Find-Steam; $dota = $null
     if ($steam) { $dota = Find-Dota $steam }
     if ($dota) { foreach ($n in 'guide', 'map') { $list += Join-Path $dota "cfg\gamestate_integration\gamestate_integration_midway_live_$n.cfg" } }
-    foreach ($n in 'Madsight', 'Midway live guide') { $list += Join-Path ([Environment]::GetFolderPath('Startup')) "$n.lnk" }
+    foreach ($n in 'Midway Scout', 'Madsight', 'Midway live guide') { $list += Join-Path ([Environment]::GetFolderPath('Startup')) "$n.lnk" }
     foreach ($n in 'window', 'feed-key.txt', 'shop-look.txt', 'log.txt') { $list += Join-Path $app $n }
     $list = @($list | Where-Object { Test-Path -LiteralPath $_ })
     if (-not $dota) { Write-Host 'Dota was not found through Steam, so its folder was not checked.' }
@@ -50,14 +50,15 @@ if ($Remove) {
 
 try {
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Xaml, System.Runtime.WindowsRuntime
-    Add-Type -Path (Join-Path $app 'Server.cs')
+    Add-Type -Path (Join-Path $app 'Server.cs') -ReferencedAssemblies System, System.Core, System.Web.Extensions
     Add-Type -Path (Join-Path $app 'Win.cs'), (Join-Path $app 'Gate.cs') -ReferencedAssemblies System, System.Core, PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Xaml
     [void][Midway.Native]::SetProcessDPIAware()
 
     # --- the page and the receiver for the game feed ---
     $port = 41873
     $keyFile = Join-Path $app 'feed-key.txt'
-    if (Test-Path -LiteralPath $keyFile) { $key = ([IO.File]::ReadAllText($keyFile)).Trim() } else { $key = [guid]::NewGuid().ToString('N'); [IO.File]::WriteAllText($keyFile, $key) }
+    $key = if (Test-Path -LiteralPath $keyFile) { ([IO.File]::ReadAllText($keyFile)).Trim() }
+    if ($key -notmatch '^[0-9a-f]{32}$') { $key = [guid]::NewGuid().ToString('N'); [IO.File]::WriteAllText($keyFile, $key) }
     [Midway.Server]::Start($app, $port, $key)
     Send-Sys
 

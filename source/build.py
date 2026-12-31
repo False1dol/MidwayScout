@@ -4,7 +4,6 @@ HERE=os.path.dirname(os.path.abspath(__file__)); P=os.path.join(HERE,'page','');
 _open=open
 def open(f,mode='r'): return _open(f,mode,encoding='utf-8',newline='')
 import re
-from urllib.parse import quote
 s=open(P+'site-index.html').read()
 css=s[s.index('<style>')+7:s.index('</style>')]
 a=s.index('/* ---------- data helpers'); b=s.index('/* ---------- state ----------')
@@ -48,28 +47,44 @@ rp("  return{v:clamp(s,2,99),why:w};\n}\nfunction listMiss","  const pf=self?0:p
 helpers=helpers.replace("const tw=st.team.length&&teamWhy(","const tw=st.team.length&&!cfg.dmg&&teamWhy(")
 syn=open(P+'meta.js').read()+open(P+'syn.js').read()+open(P+'dmg.js').read()+open(P+'sv.js').read()+open(P+'boss.js').read()+open(P+'sock.js').read()+open(P+'ex.js').read()+open(P+'cmb.js').read()+open(P+'build.js').read()
 brain=syn+open(P+'brain.js').read()+open(P+'plan.js').read()+open(P+'team.js').read()+open(P+'safe.js').read(); live=open(P+'live.js').read().replace('\n/* ---------- loop ---------- */',open(P+'hover.js').read()+open(P+'ui2.js').read()+open(P+'set.js').read()+open(P+'fc.js').read()+open(P+'map.js').read()+open(P+'runs.js').read()+open(P+'pb.js').read()+open(P+'path.js').read()+'\n/* ---------- loop ---------- */')
-view=open(P+'view.css').read();live=live.replace('/*VIEW*/',open(P+'view.js').read()+open(P+'stage.js').read()+open(P+'bazaar.js').read())
+view=open(P+'view.css').read()+open(P+'shell.css').read();live=live.replace('/*VIEW*/',open(P+'view.js').read()+open(P+'stage.js').read()+open(P+'bazaar.js').read()+open(P+'shell.js').read())
 def nav(i,n,d):return f'<button id="{i}" aria-pressed="false" title="{n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg><span>{n}</span></button>'
-rail=nav('lvb','Live','M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12')+nav('blb','Build','M12 3l8 4.5-8 4.5-8-4.5L12 3ZM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.500')+nav('aqb','Items','M5 8h14l-1 12H6L5 8ZM9 8V6.500a3 3 0 0 1 6 0V8')+nav('pbb','Souvenirs','M12 3l2.600 5.600 6.100.7-4.500 4.200 1.200 6L12 16.500 6.600 19.500l1.200-6L3.300 9.300l6.100-.7L12 3Z')+nav('rnb','Your runs','M4 20V10M10 20V4M16 20v-7M21 20H3')+nav('gear','Settings','M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5')
-# the window's icon. page/icon.svg is its only drawing: app/madsight.ico and the pictures in docs are made from it by tests/pictures.cjs
-icon='data:image/svg+xml,'+quote(re.sub(r'>\s+<','><',open(P+'icon.svg').read().strip()),safe="/:=' ")
+rail=nav('lvb','Live','M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12')+nav('blb','Build','M12 3l8 4.5-8 4.5-8-4.5L12 3ZM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.500')+nav('aqb','Items','M5 8h14l-1 12H6L5 8ZM9 8V6.500a3 3 0 0 1 6 0V8')+nav('pbb','Souvenirs','M12 3l2.600 5.600 6.100.7-4.500 4.200 1.200 6L12 16.500 6.600 19.500l1.200-6L3.300 9.300l6.100-.7L12 3Z')+nav('rnb','Runs','M4 20V10M10 20V4M16 20v-7M21 20H3')
+icon='img/x_scout.png'
+for asset in (icon, 'img/x_midway.png'):
+    if not os.path.isfile(APP+asset):
+        raise FileNotFoundError(asset)
+# Edge blocks fetch() from file URLs. Ship a classic script for opening either page
+# directly. The live server continues to read data.json and never serves this copy.
+open(APP+'offline.js','w').write('window.offlineCatalog='+open(APP+'data.json').read().strip()+';\n')
+demo=open(HERE+'/tests/demo.js').read()
+catalog=open(P+'catalog.js').read()
 html=f'''<!DOCTYPE html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Madsight</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#120c19"><link rel="icon" href="{icon}">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Midway Scout</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b111a"><link rel="icon" href="{icon}">
 <style>
-{view}</style></head><body><div class="app"><nav id="rail" aria-label="Pages">{rail}</nav>
-<div class="body"><header id="bar"><div id="hd"></div><div class="rateby"><div id="md" class="seg" role="group" aria-label="What to rate by"><button data-m="0" aria-pressed="true">Best to win</button><button data-m="1" aria-pressed="false">Max damage</button></div><select id="aim" aria-label="Rate damage against" hidden></select></div></header><main id="main"><p>Starting…</p></main></div>
-<section id="set" aria-label="Settings" hidden></section></div>
+{view}</style></head><body><div class="app">
+<header class="mast"><div class="mast-in">
+<button class="brand" data-page="lvb" aria-label="Midway Scout home"><img src="{icon}" alt=""><span>Midway <b>Scout</b></span></button>
+<nav id="rail" aria-label="Pages">{rail}</nav>
+<div class="tools"><span id="signal" role="status"></span>
+<button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="set" aria-expanded="false"><span class="glyph" aria-hidden="true">&#xE713;</span></button></div>
+</div></header>
+<div id="preview" hidden></div>
+<div class="body"><header id="bar" hidden><div id="hd"></div><div class="rateby"><div id="md" class="seg" role="group" aria-label="What to rate by"><button data-m="0" aria-pressed="true">Best to win</button><button data-m="1" aria-pressed="false">Max damage</button></div><select id="aim" aria-label="Rate damage against" hidden></select></div></header><main id="main"><p>Starting…</p></main></div>
+<dialog id="set" aria-label="Settings"></dialog></div>
 <script>
-{head}{helpers}{nw}
+const demoMode=new URLSearchParams(location.search).has('demo');
+if(demoMode){demo}
+{head}{catalog}{helpers}{nw}
 {vp}
 {brain}{live}}}
 </script></body></html>'''
 # all modules share one scope: a second function of the same name would silently replace the first
 _n=re.findall(r'(?:^|[;}\n])\s*(?:async )?function ([A-Za-z_$][\w$]*)\(',html);_d=sorted({x for x in _n if _n.count(x)>1});assert not _d,('defined twice',_d)
 open(APP+'index.html','w').write(html)
-g=s.replace('RC=[250,500,800,1200]','RC=[500,1000,1600,2400]')
+g=s.replace('/*CATALOG*/', catalog).replace('RC=[250,500,800,1200]','RC=[500,1000,1600,2400]')
 g=re.sub(r'<link[^>]*fonts[^>]*>\n?','',g)
 _t='</title>\n';assert g.count(_t)==1;g=g.replace(_t,f'</title>\n<link rel="icon" href="{icon}">\n')
 open(APP+'guide.html','w').write(g)
 
-print('built app/index.html and app/guide.html')
+print('built app/index.html, app/guide.html and app/offline.js')

@@ -1,8 +1,9 @@
-// Makes every picture of ours again: app/madsight.ico from page/icon.svg, and docs/images from the made-up run in demo.js. No game is needed and
+// Makes every picture of ours again: app/madsight.ico from app/img/x_scout.png, and docs/images from the made-up run in demo.js. No game is needed and
 // nobody's name can be in them. First build.py, then:   node pictures.cjs [ico] [screens] [overlay] [social]      nothing named means all
 const fs=require('fs'),os=require('os'),path=require('path'),{execFileSync}=require('child_process'),launch=require('./browser.cjs');
+const {pathToFileURL}=require('node:url');
 const ROOT=path.join(__dirname,'../..'),APP=path.join(ROOT,'app'),DOCS=path.join(ROOT,'docs/images'),want=process.argv.slice(2),on=x=>!want.length||want.includes(x);
-const uri=(f,t)=>`data:image/${t};base64,`+fs.readFileSync(f).toString('base64'),SVG=uri(path.join(__dirname,'../page/icon.svg'),'svg+xml'),img=n=>uri(path.join(APP,'img',n+'.png'),'png');
+const uri=(f,t)=>`data:image/${t};base64,`+fs.readFileSync(f).toString('base64'),LOGO=uri(path.join(APP,'img/x_scout.png'),'png'),img=n=>uri(path.join(APP,'img',n+'.png'),'png');
 const kb=f=>`${path.relative(ROOT,f)} ${Math.round(fs.statSync(f).size/1024)} KB`,wait=(p,n)=>p.waitForTimeout(n);
 
 // the real page with the made-up run in place of the game
@@ -15,7 +16,7 @@ const scene=async(p,s)=>{await p.evaluate(s=>scene(s),s);await wait(p,900)};
 
 // ---- the Windows icon: one PNG for each size, in the usual container
 async function ico(b){const sizes=[16,20,24,32,40,48,64,128,256],p=await b.newPage(),png=[];
-  for(const s of sizes){await p.setViewportSize({width:s,height:s});await p.setContent(`<body style="margin:0;background:transparent"><img src="${SVG}" width="${s}" height="${s}" style="display:block">`);png.push(await p.screenshot({omitBackground:true}))}
+  for(const s of sizes){await p.setViewportSize({width:s,height:s});await p.setContent(`<body style="margin:0;background:transparent"><img src="${LOGO}" width="${s}" height="${s}" style="display:block">`);png.push(await p.screenshot({omitBackground:true}))}
   const h=Buffer.alloc(6+16*sizes.length);h.writeUInt16LE(1,2);h.writeUInt16LE(sizes.length,4);let at=h.length;
   sizes.forEach((s,i)=>{const o=6+16*i;h[o]=h[o+1]=s%256;h.writeUInt16LE(1,o+4);h.writeUInt16LE(32,o+6);h.writeUInt32LE(png[i].length,o+8);h.writeUInt32LE(at,o+12);at+=png[i].length});
   const f=path.join(APP,'madsight.ico');fs.writeFileSync(f,Buffer.concat([h,...png]));await p.close();console.log(kb(f))}
@@ -23,8 +24,30 @@ async function ico(b){const sizes=[16,20,24,32,40,48,64,128,256],p=await b.newPa
 // ---- the side window
 async function screens(b){const p=await live(b),shot=async n=>{const f=path.join(DOCS,n+'.png');await p.screenshot({path:f});console.log(kb(f))};
   for(const[s,n]of[['start','waiting'],['souvenir','souvenir'],['boss','boss'],['end','result'],['shop','shop']]){await scene(p,s);await shot(n)}
+  // A readable preview of the real buying decision at the top of the README.
+  const order=path.join(DOCS,'buy-order.png');
+  await p.locator('.live>.top').screenshot({path:order});
+  console.log(kb(order));
   for(const[id,n]of[['blb','build'],['aqb','items'],['pbb','souvenirs'],['rnb','runs']]){await p.click('#'+id);await wait(p,600);await shot(n)}
-  await p.click('#lvb');await p.click('#gear');await wait(p,500);await shot('settings');await p.close()}
+  await p.click('#lvb');await p.click('#gear');await wait(p,500);await shot('settings');await p.close();
+  const preview=await b.newPage({viewport:{width:1100,height:940}});
+  preview.on('pageerror',e=>{throw e});
+  await preview.goto(pathToFileURL(path.join(ROOT,'DEMO.html')).href);
+  await preview.waitForSelector('.stg.buy');
+  async function capture(name){
+    await preview.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));
+    await preview.waitForTimeout(200); // let the navigation highlight settle
+    const f=path.join(DOCS,name+'.png');
+    await preview.screenshot({path:f});console.log(kb(f))
+  }
+  await capture('demo');
+  await preview.click('#exitDemo');
+  await preview.waitForSelector('.welcome');
+  await preview.click('#blb');
+  await preview.waitForSelector('.targets');
+  await capture('hero-guide');
+  await preview.close()
+}
 
 // ---- the overlay. The game's shop is only drawn in its place here, the lights, pennants and the card at the mouse come from the overlay itself
 const W=1920,H=1080;
@@ -54,7 +77,7 @@ function shopHtml(lines,ids,rows,over,card,at){
   ${[...Array(26)].map((_,i)=>`<i class="bulb" style="left:${i*76+10}px;top:${26+Math.sin(i/2.1)*15}px;width:13px;height:13px;opacity:${.35+.5*(i%3)/2}"></i>`).join('')}
   <div class="board"></div><div class="foot"></div>${roll?box(roll,'rr'):''}${o}<img src="${over}" style="left:0;top:0;width:${W}px;height:${H}px"><img src="${card}" style="left:${at.x-16}px;top:${at.y-16}px">
   <svg class="mouse" style="left:${at.mx}px;top:${at.my}px" width="26" height="36" viewBox="0 0 13 18"><path d="M1 1v14l3.500-3 2.500 5 2-1-2.500-5H11z" fill="#fff" stroke="#111"/></svg>`}
-async function overlay(b){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'madsight-')),f=n=>path.join(tmp,n);
+async function overlay(b){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'midway-scout-')),f=n=>path.join(tmp,n);
   try{const p=await live(b);
     // in the game the shop stands a little lower than in demo.js: Gate.cs knows where its names are
     await p.evaluate(()=>{const o=DEMO.shop1;for(const w of o.ws)w[3]+=17*o.h/1080});await scene(p,'shop');
@@ -67,11 +90,30 @@ async function overlay(b){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'madsig
     const o=path.join(DOCS,'overlay.png');await q.screenshot({path:o,clip:{x:180,y:56,width:1740,height:860}});await q.close();console.log(kb(o))
   }finally{fs.rmSync(tmp,{recursive:true,force:true})}}
 
-// ---- the picture that Discord and others show with a link: Settings, Social preview on GitHub
-async function social(b){const p=await b.newPage({viewport:{width:1280,height:640}}),shot=uri(path.join(DOCS,'shop.png'),'png');
-  await p.setContent(`<style>body{margin:0;width:1280px;height:640px;overflow:hidden;position:relative;background:radial-gradient(circle at 24% 38%,#42286b 0,transparent 46%),#120c19;color:#f6f1fa;font-family:Bahnschrift,"Segoe UI",sans-serif}body>*{position:absolute}
-  .s{left:640px;top:58px;width:860px;border-radius:14px;border:2px solid #4a3568;box-shadow:0 24px 90px #000;transform:perspective(1800px) rotateY(-9deg);transform-origin:0 50%}h1{left:64px;top:300px;margin:0;font-size:104px;line-height:1;font-weight:700}p{left:68px;top:424px;margin:0;width:540px;font-size:31px;line-height:1.35;color:#c9bdd8}b{color:#ffc94a;font-weight:600}</style>
-  <img class="s" src="${shot}"><img src="${SVG}" width="232" height="232" style="left:58px;top:52px"><h1>Madsight</h1><p>Live overlay and build guide for Dota&nbsp;2's <b>Midway of Madness</b></p>`);await wait(p,300);
-  const f=path.join(DOCS,'social-preview.png');await p.screenshot({path:f});await p.close();console.log(kb(f))}
+// Render the README masthead and the GitHub social card from the same art and shop.
+async function social(b){
+  const p=await b.newPage();
+  const art=img('x_midway'),order=uri(path.join(DOCS,'buy-order.png'),'png');
+  for(const [name,height] of [['banner',320],['social-preview',640]]){
+    const card=name==='social-preview';
+    await p.setViewportSize({width:1280,height});
+    await p.setContent(`<!doctype html><meta charset="utf-8"><style>
+      *{box-sizing:border-box}
+      body{margin:0;background:#0b111a;color:#f4f8ff;font:normal 24px/1.35 "Segoe UI",sans-serif}
+      header{height:${card?428:320}px;display:flex;align-items:center;gap:25px;padding:0 56px;
+        background:${card?'linear-gradient(transparent 70%,#0b111a),':''}linear-gradient(90deg,#081421e6,#0716278c 39%,transparent 68%),url("${art}") center 12%/cover}
+      .mark{width:132px;filter:drop-shadow(0 5px 18px #051120)}
+      h1{font:750 79px/1.12 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-3.6px;margin:0 0 11px}
+      b{color:#ffc45c;font-weight:inherit}
+      p{margin:0 0 0 4px;color:#c0d6e3;font-weight:650;font-size:19px;letter-spacing:3.2px;text-transform:uppercase}
+      i{font-style:normal;color:#53dab2;padding:0 3px}
+      .order{display:block;width:1140px;margin:-34px auto 0}
+    </style><header><img class="mark" src="${LOGO}"><div><h1>Midway <b>Scout</b></h1><p>Dota 2 <i>·</i> Midway of Madness</p></div></header>
+    ${card?`<img class="order" src="${order}">`:''}`);
+    const f=path.join(DOCS,name+'.png');
+    await p.screenshot({path:f});console.log(kb(f))
+  }
+  await p.close()
+}
 
 (async()=>{fs.mkdirSync(DOCS,{recursive:true});const b=await launch();try{const jobs=[];if(on('ico'))jobs.push(ico(b));if(on('screens'))jobs.push(screens(b));if(on('overlay'))jobs.push(overlay(b));await Promise.all(jobs);if(on('social'))await social(b)}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

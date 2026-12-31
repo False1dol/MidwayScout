@@ -2,6 +2,8 @@
 // from the screen, to the side window. C# 5, because Windows PowerShell 5.1 compiles it.
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Web.Script.Serialization;
 using System.Net;
 using System.Text;
 using System.Threading;
@@ -77,6 +79,45 @@ namespace Midway
             Event = Rx("CHAT_MESSAGE_(ITEM_PURCHASE|HERO_KILL)[\\\\\", ]+value[\\\\\": ]+(\\d+)[\\\\\", ]+playerid1[\\\\\": ]+(-?\\d+)[^}]*?[\\\\\"]time[\\\\\": ]+([\\d.]*\\d)"), MatchId = Rx("\"matchid\"\\s*:\\s*\"([0-9]+)\"");
         static System.Text.RegularExpressions.Regex Rx(string s) { return new System.Text.RegularExpressions.Regex(s, System.Text.RegularExpressions.RegexOptions.Compiled); }
         static string Text(string one, string key) { System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(one, "\"" + key + "\"\\s*:\\s*\"([a-z0-9_]*)\""); return m.Groups[1].Value; }
+        // Check the field provided by the game before accepting a snapshot.
+        // Bad JSON must leave the last good state intact for the side window.
+        static bool ReadFeed(string body, bool mapFeed, out string snapshot)
+        {
+            snapshot = null;
+            try
+            {
+                JavaScriptSerializer json = new JavaScriptSerializer();
+                var feed = json.DeserializeObject(body) as Dictionary<string, object>;
+                object auth, key;
+                if (feed == null || !feed.TryGetValue("auth", out auth)) return false;
+                var fields = auth as Dictionary<string, object>;
+                if (fields == null || !fields.TryGetValue("token", out key) || !token.Equals(key)) return false;
+                feed.Remove("auth");
+                snapshot = mapFeed ? Small(body) : json.Serialize(feed).Replace(token, "");
+                return true;
+            }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
+        }
+
+        // ContentLength64 can be unknown for a chunked request.
+        static string ReadBody(HttpListenerRequest request)
+        {
+            const int limit = 2000000;
+            if (request.ContentLength64 > limit) return null;
+            using (var bytes = new MemoryStream())
+            {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = request.InputStream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    if (bytes.Length + count > limit) return null;
+                    bytes.Write(buffer, 0, count);
+                }
+                return Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length);
+            }
+        }
+
         static void Handle(HttpListenerContext c)
         {
             try
@@ -87,20 +128,21 @@ namespace Midway
                 if (!string.Equals(q.UserHostName, me, StringComparison.OrdinalIgnoreCase) || !IPAddress.IsLoopback(q.RemoteEndPoint.Address) || (from != null && from != "http://" + me)) { Send(c, 403, "text/plain", "no"); return; }
                 if (q.HttpMethod == "POST")
                 {
-                    if (q.ContentLength64 > 2000000) { Send(c, 413, "text/plain", "too large"); return; }
-                    string body; using (StreamReader r = new StreamReader(q.InputStream, Encoding.UTF8)) body = r.ReadToEnd();
-                    if (path == "/gsi")
+                    string body = ReadBody(q);
+                    if (body == null) { Send(c, 413, "text/plain", "too large"); return; }
+                    if (path == "/gsi" || path == "/map")
                     {
-                        if (body.IndexOf(token, StringComparison.Ordinal) < 0) { Send(c, 403, "text/plain", "no"); return; }
-                        body = body.Replace(token, "");
-                        lock (Gate) { gsi = body.Trim().StartsWith("{") ? body : "null"; gsiAt = DateTime.UtcNow; n++; Monitor.PulseAll(Gate); }
-                        Send(c, 200, "text/plain", "ok"); return;
-                    }
-                    if (path == "/map")
-                    {
-                        if (body.IndexOf(token, StringComparison.Ordinal) < 0) { Send(c, 403, "text/plain", "no"); return; }
-                        string m = Small(body);
-                        lock (Gate) { mapAt = DateTime.UtcNow; if (m != map) { map = m; n++; Monitor.PulseAll(Gate); } }
+                        string snapshot;
+                        if (!ReadFeed(body, path == "/map", out snapshot)) { Send(c, 403, "text/plain", "no"); return; }
+                        lock (Gate)
+                        {
+                            if (path == "/gsi") { gsi = snapshot; gsiAt = DateTime.UtcNow; n++; Monitor.PulseAll(Gate); }
+                            else
+                            {
+                                mapAt = DateTime.UtcNow;
+                                if (snapshot != map) { map = snapshot; n++; Monitor.PulseAll(Gate); }
+                            }
+                        }
                         Send(c, 200, "text/plain", "ok"); return;
                     }
                     if (path == "/advice" && from != null) { bool other; lock (Gate) { other = advice != body; advice = body; adviceAt = DateTime.UtcNow; } if (other) Bell.Set(); Send(c, 200, "text/plain", "ok"); return; }

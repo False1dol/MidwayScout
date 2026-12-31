@@ -1,6 +1,6 @@
 
 /* ---------- the antiques shop: every antique, its parts, and what each part can become ---------- */
-let aq={on:false,tab:'tier',id:'',hero:'',back:[],q:''},UP=null,GENV=null;
+let aq={tab:'tier',id:'',hero:'',back:[],q:''},UP=null,GENV=null;
 const isRec=x=>x.startsWith('recipe_');
 // part -> the items made directly from it
 function ups(id){if(!UP){UP={};for(const t in I)for(const o of I[t].p||[])for(const x of new Set(o))(UP[x]??=new Set()).add(t)}return[...UP[id]||[]]}
@@ -29,7 +29,7 @@ function inShop(){const s=new Set(),p=adv.mode==='shop'&&live.shop;if(p)for(cons
 let sells=new Set();
 // one picture you can press. The gold stone marks an antique, the tick a part you hold, the gold light one the open shop sells
 function ware(id,o={}){if(isRec(id))return`<span class="rec">Recipe<span class="pr">${fmt(cost(id))}</span></span>`;const v=I[id],has=(o.has??st.owned.includes(id)),t=!o.plain&&inPool(id)?tierL(val(id)):'';
-  return`<button class="wa${o.big?' big':''}${o.sel?' sel':''}${o.dim?' dimd':''}" data-w="${id}" title="${tip(v.n,[fmt(cost(id))+' gold',sells.has(id)?'In the shop right now.':'',v.g])}"><span class="p${sells.has(id)?' lit':''}">${iP(id)}${t?tb(t):''}${v.a?'<i class="anq"></i>':''}${has?okM:''}</span>${o.name?`<span class="wn">${esc(v.n)}</span>`:''}${o.pr!=null?`<span class="pr">${o.pr}</span>`:''}</button>`}
+  return`<button aria-label="${esc(v.n)}" class="wa${o.big?' big':''}${o.sel?' sel':''}${o.dim?' dimd':''}" data-w="${id}" title="${tip(v.n,[fmt(cost(id))+' gold',sells.has(id)?'In the shop right now.':'',v.g])}"><span class="p${sells.has(id)?' lit':''}">${iP(id)}${t?tb(t):''}${v.a?'<i class="anq"></i>':''}${has?okM:''}</span>${o.name?`<span class="wn">${esc(v.n)}</span>`:''}${o.pr!=null?`<span class="pr">${o.pr}</span>`:''}</button>`}
 // the recipe that is closest with what you hold
 function bestWay(id,bag){return I[id].p.map(o=>{let b=bag,c=0;for(const x of o){const r=need(x,b);c+=r.cost;b=r.bag}return{o,c}}).sort((a,b)=>a.c-b.c)[0].o}
 function treeHtml(id,bag,top){if(!I[id].p)return'';const o=bestWay(id,bag.l);let own=I[id].r;
@@ -65,18 +65,32 @@ function detailHtml(id){const v=I[id],n=need(id,st.owned),can=offered(id),bag={l
 function bazaarHtml(){const keep=[st.hero,st.owned,st.souvs,st.team,st.augs],own=aq.hero&&aq.hero!==st.hero,all=aq.hero==='*';
   try{if(own){if(!all)st.hero=aq.hero;st.owned=[];st.souvs=[];st.team=[];st.augs=[]}
     sells=own?new Set():inShop();const l=Object.keys(I).filter(x=>I[x].a&&inPool(x)&&aq.tab==='ant').sort((a,b)=>need(b,st.owned).used/cost(b)-need(a,st.owned).used/cost(a)||byWorth(a,b));if(!I[aq.id])aq.id=(!own&&(st.plan||[]).find(x=>I[x]&&inPool(x)&&(I[x].a||aq.tab==='tier')))||l[0]||Object.keys(I).filter(x=>I[x].p&&inPool(x)).sort((a,b)=>val(b)-val(a))[0];
-    return`<div class="bz"><div class="bh">${all?'':img('h_'+st.hero,hero().n)}${tabs()}<select id="aqh" aria-label="Hero"><option value="*"${all?' selected':''}>All heroes</option>${Object.keys(H).sort((a,b)=>H[a].n<H[b].n?-1:1).map(h=>`<option value="${h}"${h===st.hero&&!all?' selected':''}>${esc(H[h].n)}</option>`).join('')}</select><input id="aqs" type="search" placeholder="Find an item" aria-label="Find an item" autocomplete="off" spellcheck="false" value="${esc(aq.q)}"><span class="key"><i class="anq"></i> antique${live.shop?'<i class="lit"></i> in the shop now':''}</span>${aq.back.length?'<button class="bk" data-back="1">Back</button>':''}</div><div class="bg${aq.tab==='tier'?' tr1':''}"><div class="col">${aq.q&&nk(aq.q)?findHtml():aq.tab==='tier'?tierHtml():shelfHtml()}</div><div class="col dt">${detailHtml(aq.id)}</div></div></div>`}
+    return`<div class="bz"><div class="bh">${all?'':img('h_'+st.hero,hero().n)}${tabs()}<select id="aqh" aria-label="Hero"><option value="*"${all?' selected':''}>All heroes</option>${Object.keys(H).sort((a,b)=>H[a].n<H[b].n?-1:1).map(h=>`<option value="${h}"${h===st.hero&&!all?' selected':''}>${esc(H[h].n)}</option>`).join('')}</select><input id="aqs" type="search" placeholder="Search items or BKB" aria-label="Find an item" autocomplete="off" spellcheck="false" value="${esc(aq.q)}"><span class="key"><i class="anq"></i> antique${!own&&live.shop?'<i class="lit"></i> in the shop now':''}</span>${aq.back.length?'<button class="bk" data-back="1">Back</button>':''}</div><div class="bg${aq.tab==='tier'?' tr1':''}"><div class="col">${aq.q&&nk(aq.q)?findHtml():aq.tab==='tier'?tierHtml():shelfHtml()}</div><div class="col dt">${detailHtml(aq.id)}</div></div></div>`}
   finally{[st.hero,st.owned,st.souvs,st.team,st.augs]=keep}}
-function openShop(id){if(id&&aq.on&&id!==aq.id)aq.back.push(aq.id);aq.on=true;if(id)aq.id=id;else aq.back=[];$('#aqb').setAttribute('aria-pressed',true);render();const d=$('.dt');if(d)d.scrollTop=0;if(!id)scrollTo(0,0);else if(innerWidth<=900)$('.dt .card')?.scrollIntoView()}
-function shutShop(){aq={on:false,q:'',tab:aq.tab,id:'',hero:'',back:[],all:aq.all};$('#aqb').setAttribute('aria-pressed',false);render();scrollTo(0,0)}
-document.addEventListener('click',e=>{const b=e.target.closest('button');
-  if(b?.id==='aqb')return aq.on?shutShop():openShop();
-  if(b?.dataset.tab){if(aq.tab!==b.dataset.tab||aq.q){aq.q='';aq.tab=b.dataset.tab;render();scrollTo(0,0)}return}
-  if(b?.dataset.back){aq.id=aq.back.pop();return render()}
-  if(b?.dataset.all){aq.all=!aq.all;return render()}
-  if(b?.dataset.w)return openShop(b.dataset.w);
-  // any item picture in the guide opens that item here
-  const m=!aq.on&&!b?.dataset.run&&e.target.tagName==='IMG'&&/\/?i_([\w]+)\.png/.exec(e.target.getAttribute('src')||'');if(m&&I[m[1]])openShop(m[1])});
-document.addEventListener('change',e=>{if(e.target.id==='aqh'){aq.hero=e.target.value===st.hero?'':e.target.value;aq.id='';aq.back=[];render()}});
+function openShop(id){
+  if(page==='aqb'&&id!==aq.id)aq.back.push(aq.id);
+  aq.id=id;
+  if(page!=='aqb')showPage('aqb');else render();
+  const detail=$('.dt');
+  if(detail){
+    detail.scrollTop=0;
+    $('.dt .card')?.scrollIntoView({block:'nearest'})
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b?.dataset.tab){
+    if(aq.tab!==b.dataset.tab||aq.q){aq.q='';aq.tab=b.dataset.tab;aq.id='';aq.back=[];render();scrollTo(0,0)}
+  }else if(b?.dataset.back){
+    aq.id=aq.back.pop();render();$('.dt').scrollTop=0
+  }else if(b?.dataset.all){aq.all=!aq.all;render()}
+  else if(b?.dataset.w)openShop(b.dataset.w);
+  else if(!b&&e.target.dataset.item)openShop(e.target.dataset.item)
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('img[role=button]')&&['Enter',' '].includes(e.key)){
+    e.preventDefault();e.target.click()
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='aqh'){aq.hero=e.target.value===st.hero?'':e.target.value;aq.id='';aq.back=[];render();$('.dt').scrollTop=0}});
 document.addEventListener('input',e=>{if(e.target.id==='aqs'){aq.q=e.target.value;render()}});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!aq.on)return;if(aq.q){aq.q='';render()}else shutShop()});
