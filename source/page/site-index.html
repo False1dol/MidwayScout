@@ -148,7 +148,7 @@ function fit(id,h){ // rough fit for items without statistics
   const a={str:'strength',agi:'agility',int:'intelligence'}[h.attr];if(a&&tx.includes(a))s+=4;
   if(/all attributes/.test(tx))s+=3;return s;
 }
-function finVal(id,h){const s=h.si[id];return s?clamp(48+s[0]*.32+shrink(h,s)*2.2,25,97):clamp(38+fit(id,h),20,58)}
+function finVal0(id,h){const s=h.si[id];return s?clamp(48+s[0]*.32+shrink(h,s)*2.2,25,97):clamp(38+fit(id,h),20,58)}
 function targets(id,h){return pool(h).filter(t=>contains(t,id)).map(t=>({t,v:finVal(t,h)})).sort((a,b)=>b.v-a.v)}
 const BOOTS=['boots','power_treads','phase_boots','arcane_boots','dc_tranquil_boots','tranquil_boots','guardian_greaves','dc_boots_of_bearing','boots_of_bearing','dc_force_boots','treads_of_ermacor','berserkers_sabatons','slippers_of_the_abyss'];
 const hasBoots=()=>st.owned.some(x=>BOOTS.includes(x));
@@ -160,6 +160,7 @@ function itemScore(id){
   const ts=targets(id,h),self=ts.find(x=>x.t===id);
   const later=ts.filter(x=>x.t!==id);
   if(self){s=self.v;if(h.si[id])w.push(why(statTxt(h,h.si[id]),'stats'));else w.push(why(`In ${h.n}'s item pool, but not among the ten most common buys.`,'stats'))}
+  if(self&&st.souvs.length){const record=comboEvidence('i:'+id);if(record)w.push(why(record,'stats'))}
   if(later.length){
     let best=null;
     for(const x of later){
@@ -206,7 +207,7 @@ function aug(k){const p=k.split(':');
 const lab=l=>[...new Set(l.map(x=>x[0]))].slice(0,3).join(', ');
 const nz=x=>{const n=parseFloat(x);return !(n===0)};
 const vals=(l,r)=>l.map(x=>`${x[0]} ${/^[-+]/.test(x[1][r])?'':'+'}${x[1][r]}${x[2]?'%':''}`).join(', ');
-function augScore(k,r){
+function augScore0(k,r){
   const a=aug(k),h=hero(),w=[];let s;
   const dead=a.l.every(x=>!nz(x[1][r]));
   if(dead){const f=[0,1,2,3].find(q=>a.l.some(x=>nz(x[1][q])));return{v:3,why:[why(`Does nothing at ${RN[r].toLowerCase()} rarity${f!=null?`. It starts to work at ${RN[f].toLowerCase()}`:''}.`,'game')]}}
@@ -227,11 +228,11 @@ function augScore(k,r){
     const same=st.augs.filter(x=>x.k.startsWith('a:'+a.hero)&&aug(x.k).ab===a.ab).length;
     if(same){s+=Math.min(12,same*4);w.push(why(`You already have ${same} for ${a.ab}. Stacking one skill also makes the shop offer more for it.`,'game'))}
     if(a.p){const id=a.p==='Shard'?'aghanims_shard':'ultimate_scepter';if(!st.owned.includes(id)){s=Math.min(s,16);w.unshift(why(`Needs Aghanim's ${a.p}, which you do not own.`,'game'))}}
-    if(st.round===0&&r===0)s+=2;
+    if(st.round===0&&r===0&&!a.p)s+=2;
   }
   return{v:clamp(s,2,99),why:w};
 }
-function souvScore(id){
+function souvScore0(id){
   const h=hero(),v=S[id],w=[],d=(v.d||'').toLowerCase();let s=42;const q=h.ss[id];
   const mine=h.so.includes(id),flex=h.fx.includes(id);
   if(!mine&&!flex)return{v:3,why:[why(`Not in ${h.n}'s souvenir pool.`,'game')]};
@@ -261,7 +262,7 @@ function evalOffer(o){
   else if(o.k.startsWith('x:')){const id=o.k.slice(2);r=serviceScore(id);c=id==='life'?LIFE():500;n=id==='life'?'Extra life':"Aghanim's Tome";kind='Service'}
   else{r=augScore(o.k,o.r);c=RC[o.r];n=aug(o.k).n;kind='Augment'}
   if(o.free)c=0;else if(o.sale)c=Math.round(c*.8);
-  let v=r.v;const w=r.why.slice();const max=D.rounds[st.round].max;
+  let v=r.v;const w=r.why.slice();if(o.k.startsWith('i:')){const reason=comboReason(o.k);if(reason)w.unshift(why(reason+'.','tip'))}const max=D.rounds[st.round].max;
   if(c>st.gold){v=Math.min(v,v*.75);w.unshift(why(`Costs ${fmt(c)} and you have ${fmt(st.gold)}. ${v>45?'Pin it if you can pay next round.':'Let it go.'}`,'game'))}
   if(o.sale)w.push(why('20% off, so it costs less than building it from full-price parts.','game'));if(o.sale)v=Math.min(99,v+4);
   return{o,v,c,n,kind,why:w,can:c<=st.gold};
@@ -269,6 +270,33 @@ function evalOffer(o){
 const verdict=(e)=>!e.can&&e.v>45?['Pin it','mid']:e.v>=70?['Take it','good']:e.v>=54?['Good','good']:e.v>=38?['Only if nothing better','mid']:['Skip','bad'];
 
 /* ---------- state ---------- */
+/*COMBOS*/
+const cfg={dmg:0};
+function finVal(id,h){
+  const v=finVal0(id,h);
+  if(h!==hero()||!st.souvs.length||st.owned.includes(id))return v;
+  const q=comboState().score('i:'+id);
+  return exampleRating('i:'+id,clamp(v+q.v+(q.result?.points||0),2,99))
+}
+function augScore(k,r){
+  const b=augScore0(k,r);
+  if(b.v<=16||!st.souvs.length)return b;
+  const q=comboState().score(k),reason=comboReason(k),record=comboEvidence(k);
+  if(reason)b.why.unshift(why(reason+'.','tip'));
+  if(record)b.why.push(why(record,'stats'));
+  b.v=exampleRating(k,clamp(b.v+q.v+(q.result?.points||0)*.7,2,99));
+  return b
+}
+function souvScore(id){
+  const b=souvScore0(id);
+  if(b.v<=3)return b;
+  if(st.souvs.includes(id))return {v:3,why:[why('You already hold this souvenir.','game')]};
+  const offer=comboOffer(id),pairs=comboHeld().map(s=>({s,...pair0(id,s)})).filter(x=>x.v);
+  const clash=pairs.some(x=>x.v<0);
+  const v=clash?-22:Math.min(30,pairs.reduce((t,x)=>t+x.v*6,0))+offer.v;
+  const info=pairs.sort((a,b)=>a.v-b.v).map(x=>why(S[x.s].n+'. '+x.t,'tip'));
+  return {v:comboRating(b.v,v,clash),why:[...info,...offer.why,...b.why]}
+}
 const snap=()=>JSON.stringify(st);
 function set(fn,keep){const b=snap();fn(st);if(snap()!==b&&!keep){hist.push(b);if(hist.length>60)hist.shift()}save();render()}
 function save(){try{localStorage.setItem(KEY,snap())}catch(e){}}
@@ -343,7 +371,8 @@ function teamNote(){if(!st.team.length)return'';const a=[st.hero,...st.team],p=a
   return`<p class="sm">${esc(t)}</p>`}
 
 function vRun(){const r=D.rounds[st.round],h=hero();
-  const ev=st.offers.map(evalOffer).sort((a,b)=>b.v-a.v);
+  const value=e=>e.v+examplePriority({v:e.v,gain:e.o.k[0]==='i'?[e.o.k.slice(2)]:[],augs:[e.o]});
+  const ev=st.offers.map(evalOffer).sort((a,b)=>value(b)-value(a));
   return `<div class="bunt" role="group" aria-label="Stage of the run">${D.rounds.map((x,i)=>`<button id="rd${i}" data-round="${i}" aria-pressed="${i===st.round}" class="${i<st.round?'done':''}" style="--c:var(--a${x.kind==='final'?4:x.act})" title="${esc(x.n)}"><span>${esc(x.n.replace(' Midway Massacre','').replace('Sideshow','Side show'))}</span></button>`).join('')}</div>
   <div class="cols"><div>${statePanel()}</div><div>
   ${plan(ev)}
@@ -369,7 +398,7 @@ function plan(ev){const h=hero();if(!ev.length)return'';let g=st.gold;const souv
     else if(rr&&g>=rr+800)li.push(`You still have ${fmt(g)}. Reroll and look for ${esc(nextWant())}.`);
     if(st.lives<=1&&!ev.some(e=>e.o.k==='x:life')&&g>=LIFE()&&st.round>=3)li.push(`Buy an extra life for ${LIFE()}. You are low.`)}
   return`<section class="do" aria-live="polite"><h2>Do this</h2><ol>${li.map(x=>`<li>${x}</li>`).join('')}</ol></section>`}
-function nextWant(){const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
+function nextWant(){const want=exampleWant();if(want)return want.name;const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
   return b?`${I[b.n.miss[0]].n} for ${I[b.t].n}`:`a part of ${I[Object.keys(h.si)[0]].n}`}
 function offerHtml(e){const v=verdict(e),a=e.kind==='Augment';
   return`<article class="offer"><div class="top"><h3>${esc(e.n)}</h3><span class="verdict ${v[1]}">${v[0]}</span><span class="dim sm">${e.kind}${e.c?`, ${fmt(e.c)} gold`:', free'}</span></div>
@@ -381,6 +410,28 @@ function visitorsNow(){const n=st.round+1,l=D.visitors.filter(v=>v.n==='Crumpy'?
   if(!l.length)return'';return`<section class="panel"><h2>Visitors you may meet</h2><p class="sm dim">Backstage visitors change every run. These can appear at this stage.</p>${l.map(v=>`<details><summary><strong>${esc(v.n)}</strong>: ${esc(visPick(v))}</summary><p>${esc(v.why)} <span class="src">(${v.src==='unconfirmed'?'unconfirmed player reports':v.src==='judgement'?'judgement':SRC[v.src]})</span></p><p class="sm dim">Offers: ${v.o.map(esc).join('; ')}.</p></details>`).join('')}</section>`}
 const boss=b=>`<details><summary><strong>${esc(b.n)}</strong> <span class="dim">${esc(b.as_)}</span></summary><p class="sm dim">${b.note?esc(b.note):b.hp?fmt(b.hp)+' health':'Less health per form'}, ${b.ar} armor, ${b.mr}% magic resistance. Health rises with difficulty.</p><ul class="why">${b.do.map(x=>`<li>${esc(x)}</li>`).join('')}${b.watch.map(x=>`<li><strong>Look out:</strong> ${esc(x)}</li>`).join('')}</ul></details>`;
 
+function guideExamples(){
+  const {active,options,selected}=examples();
+  if(!options.length)return '';
+  const p=selected||active||options[0],{s,x,item,skill,blocked}=p;
+  const choice=exampleGoal(),opt=(id,t)=>`<option value="${esc(id)}" ${choice===id?'selected':''}>${esc(t)}</option>`;
+  return `<section class="panel"><h2>Public builds</h2>
+    <select id="guide-example" aria-label="Public build to follow">${opt('auto','Auto')}
+    ${options.map(q=>opt(q.id,exampleRoles[q.x.r]+' · '+S[q.s].n+' + '+I[q.item].n)).join('')}
+    ${opt('off','Off · Standard ratings')}</select>
+    ${choice==='off'?'':`<h3>${esc(exampleRoles[x.r])} · ${esc(exampleDifficulty(x))}</h3>
+      <p>${lk('v:'+s,S[s].n)} + ${lk('i:'+item,I[item].n)} + ${esc(skill.n)}</p>
+      ${active?'':`<p class="sm">${esc(blocked||'Example only. No repeated match fits this build yet.')}</p>`}
+      <p>${esc(exampleStat(p))}</p>
+      <p class="sm dim">${esc(exampleRepeat(p))} ${esc(exampleCheck(p))}</p>
+      <details><summary>See the winning build</summary>
+      <p>${x.s.map(t=>lk('v:'+t,S[t].n)).join(', ')}</p><p>${x.i.map(t=>lk('i:'+t,I[t].n)).join(', ')}</p>
+      ${exampleAugs(x).map(([k,n])=>`<p class="sm">${n}× ${esc(aug(k).n)}</p>`).join('')}</details>`}
+    </section>`
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='guide-example')set(s=>{(s.bd??={})[s.hero]={route:e.target.value}})
+});
 function vBuild(){const h=hero(),reach=st.gold+futureGold();
   const row=t=>{const n=need(t,st.owned),tot=need(t,[]).cost||1,own=st.owned.includes(t),p=own?1:clamp(n.used/tot,0,1),s=h.si[t];
     return`<div class="offer"><div class="top"><h3>${lk('i:'+t,I[t].n)}</h3><span class="sm ${own?'good':n.cost>reach?'bad':'dim'}">${own?'Owned':n.cost>reach?`${fmt(n.cost)} to go, more than this run still gives`:`${fmt(n.cost)} to go`}</span></div>${p?`<div class="bar"><i style="width:${p*100}%"></i></div>`:''}<p class="sm">${esc(I[t].g||'')}</p><p class="sm dim">${own?'':'Missing: '+esc(listMiss(n.miss))+'. '}${s?`${s[1]}% won with it, against ${h.b}%.`:''}</p></div>`};
@@ -389,11 +440,31 @@ function vBuild(){const h=hero(),reach=st.gold+futureGold();
   const cnt={};const parts=new Set();const rec=t=>(I[t].p||[]).forEach(o=>o.forEach(x=>{parts.add(x);rec(x)}));core.concat(ants).forEach(rec);
   parts.forEach(x=>{const u=core.concat(ants).filter(t=>t!==x&&contains(t,x));cnt[x]=u});
   const pr=Object.entries(cnt).map(([k,u])=>[k,u,u.reduce((a,t)=>a+finVal(t,h),0)]).filter(x=>x[1].length>1&&cost(x[0])<=3000&&!/^recipe/.test(x[0])).sort((a,b)=>b[2]-a[2]).slice(0,10);
-  const au=[];h.ab.forEach((a,i)=>a.g.forEach((g,j)=>{if(g.s)au.push({k:`a:${st.hero}:${i}:${j}`,s:g.s})}));for(const g in h.sg)au.push({k:'g:'+g,s:h.sg[g]});au.sort((a,b)=>(b.s[0]*.3+shrink(h,b.s)*2.4)-(a.s[0]*.3+shrink(h,a.s)*2.4));
+  const au=[];
+  const addAug=(k,s)=>{
+    if(!s)return;
+    const v=st.souvs.length?augScore(k,2).v:s[0]*.3+shrink(h,s)*2.4;
+    if(!st.souvs.length||v>16)au.push({k,s,v})
+  };
+  h.ab.forEach((a,i)=>a.g.forEach((g,j)=>addAug(`a:${st.hero}:${i}:${j}`,g.s)));
+  for(const g in h.sg)addAug('g:'+g,h.sg[g]);
+  au.sort((a,b)=>b.v-a.v);
   const so=h.so.concat(h.fx).filter(x=>S[x]).map(x=>({x,v:souvScore(x).v,s:h.ss[x]})).filter(x=>x.s).sort((a,b)=>b.v-a.v);
-  const combos=so.slice(0,4).map(o=>{const v=S[o.x],a=au.filter(q=>q.k[0]==='a'&&(v.ab||[]).includes(aug(q.k).ab)).slice(0,2).map(q=>aug(q.k).n);const it=core.filter(t=>t!=='aghanims_shard').slice(0,2).map(t=>I[t].n);return{n:v.n,k:o.x,a:a.length?a:au.filter(q=>q.k[0]==='a').slice(0,2).map(q=>aug(q.k).n),it}});
+  const held=comboHeld(),context=comboState(),partners=pbPool(h),available=pool(h);
+  const combos=(held.length?held:so.slice(0,4).map(o=>o.x)).map(id=>{
+    const parts=[...context.profile(id)].sort(([a,x],[b,y])=>y.v-x.v+context.score(b).v-context.score(a).v);
+    const it=parts.filter(([k,x])=>k.startsWith('i:')&&x.v>0&&available.includes(k.slice(2))&&!st.owned.includes(k.slice(2))).slice(0,3).map(([k])=>I[k.slice(2)].n);
+    const a=parts.filter(([k])=>k.split(':').length>=3&&augScore(k,2).v>16).slice(0,3).map(([k])=>aug(k).n);
+    const next=partners.filter(s=>!held.includes(s)&&pair0(id,s).v>0&&held.every(x=>pair0(x,s).v>=0)).sort((x,y)=>pair0(id,y).v-pair0(id,x).v||souvScore(y).v-souvScore(x).v).slice(0,3);
+    const result=comboResult(comboSamples([...held,id],id),'',context.gear);
+    return `<div class="offer"><h3>${lk('v:'+id,S[id].n)}</h3><p>${esc(pbOf(id)?.[5]||S[id].d)}</p>
+      ${it.length?`<p><strong>Items</strong> ${esc(it.join(', '))}</p>`:''}
+      ${a.length?`<p><strong>Augments</strong> ${esc(a.join(', '))}</p>`:''}
+      ${next.length?`<p><strong>Pairs with</strong> ${next.map(s=>lk('v:'+s,S[s].n)).join(', ')}</p>`:''}
+      ${result?`<p class="sm dim">${esc(comboRecord(result))}</p>`:''}</div>`
+  });
   return`<div class="cols"><div>${statePanel()}</div><div><section class="panel"><h2>${esc(h.n)}</h2><p class="dim sm">${ATTR[h.attr]}, ${h.atk}. Wins ${h.win}% of all runs and ${h.pk}% on Puppet King.</p><p>${esc(h.plan)}</p><p><strong>Start:</strong> ${esc(h.start)}</p><p><strong>Look out:</strong> ${esc(h.watch)}</p>${skills(h)}</section>
-  <section class="panel"><h2>Combinations to aim for</h2><p class="sm dim">Each souvenir is matched with the best measured augments for the skill it changes.</p>${combos.map(c=>`<div class="offer"><h3>${lk('v:'+c.k,c.n)}</h3><p>${esc(S[c.k].d)}</p><p><strong>Add:</strong> ${esc(c.a.join('; '))}. <strong>Then:</strong> ${esc(c.it.join(' and '))}.</p>${S[c.k].tip?`<p class="sm">${esc(S[c.k].tip)}</p>`:''}</div>`).join('')}</section>
+  ${guideExamples()}<section class="panel"><h2>${held.length?'Build around your souvenirs':'Combinations to aim for'}</h2>${combos.join('')}</section>
   <div class="two"><section class="panel"><h2>Main items</h2>${core.map(row).join('')}</section><section class="panel"><h2>Other antiques in your pool</h2><p class="sm dim">Not among the ten most common buys, so the order here follows how well the stats fit.</p>${ants.map(row).join('')||'<p>All of your antiques are already listed as main items.</p>'}</section></div>
   <section class="panel"><h2>Small parts worth keeping</h2><p class="sm dim">Parts that lead to several good items for this hero.</p><div class="scroll"><table><tr><th>Part</th><th class="n">Gold</th><th>Leads to</th></tr>${pr.map(([k,u])=>`<tr><td>${lk('i:'+k,I[k].n)}</td><td class="n">${fmt(cost(k))}</td><td>${esc(u.slice().sort((a,b)=>finVal(b,h)-finVal(a,h)).slice(0,4).map(t=>I[t].n).join(', '))}</td></tr>`).join('')}</table></div></section>
   <section class="panel"><h2>Augments to look for</h2><div class="scroll"><table><tr><th>Augment</th><th>Common to legendary</th><th class="n">Used</th><th class="n">Won</th></tr>${au.map(q=>{const a=aug(q.k);return`<tr><td>${esc(a.n)}</td><td>${a.l.slice(0,2).map(x=>esc(x[1].join(' / ')+(x[2]?'%':''))).join('<br>')}</td><td class="n">${q.s[0]}%</td><td class="n">${q.s[1]}%</td></tr>`}).join('')}</table></div></section></div></div>`}

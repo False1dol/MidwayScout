@@ -73,7 +73,8 @@ In a narrow window, scroll for the full plan. In a wider window, **More run deta
 - **Buy order** lists the purchases by name, number and price, with gold left after buying. **Pin** marks an item to save for later. You may also see advice to reroll or save. **Also in this shop** rates the other offers.
 - **Item plan** shows target items, the parts you have and still need, gold missing and when you can probably afford each item.
 - **Look for:** augments and souvenirs that fit your build.
-- **Souvenir synergies** shows what sets off your main souvenir and what makes it stronger.
+- **Souvenir synergies** shows one souvenir at a time. Select a small icon to see another. The ratings still consider every souvenir you hold.
+- **Level up** favors spells that help your souvenirs when the game reports your skill levels. It prioritizes available ultimate ranks, including level 1 unlocks and extra ranks from souvenirs. With a partial reading the guide falls back to the usual skill order.
 - **Damage forecast:** what your build should deal by the end of a finished run. The band is the likely range, the thin line is what the middle player with your hero deals.
 
 At a souvenir it explains each one, before a boss it tells you what the boss does, and after the run it looks back at what you built.
@@ -92,11 +93,13 @@ Before a run, pick any hero for their opening moves, skills and items. During a 
 
 ![The Build page](images/build.png)
 
-- **How to play your souvenir:** what to do with it, what to watch out for, and how several souvenirs work together or against each other.
-- **Pathways:** what triggers your main souvenir, and what makes that happen more often. Ratings rise for these pieces by themselves.
+- **Public builds** in *Best to win* looks for winning examples that match your hero and souvenirs. Leave it on **Auto**, pick a particular build or select **Off** for standard ratings. Open **See the winning build** to inspect the player's other items, partner souvenirs and upgrade counts.
+- **Your souvenir plan** highlights combinations and conflicts across everything you hold. It shows supporting items from your shopping plan, spell upgrades and a partner to take if offered. Hover over a recommendation for public results when available.
+- **How to play your souvenir** explains what to do with it and what to watch out for. Switch icons to browse without changing your plan.
+- **Pathways** shows what triggers the selected souvenir, how to trigger it more often and which upgrades need Shard or Scepter first.
 - **Augments and drawbacks here:** what comes attached to the items in this shop, rated apart from the items. It shows the gold an augment adds and whether that is worth it for you.
 - **Your build:** whether you are on a spell build or a right-click build. See [Steer the advice](#steer-the-advice).
-- **Big damage combo:** the build behind the biggest recorded damage that fits what you hold, why it works, and what is still missing.
+- **Big damage combo** in *Max damage* shows a high-damage build that fits what you hold, why it works, and what is still missing.
 - **Sockets:** the augments in your items and what to put into the free sockets.
 - **Staying alive:** what your team lacks, and which items went with fewer deaths.
 
@@ -108,7 +111,11 @@ Choose a hero, then search for a name or abbreviation such as `BKB`. Select Blac
 
 ### Souvenirs
 
-All souvenirs of any hero, in three groups that tell you how well they did for recorded players: **Runs back it**, **Runs are split** and **Theory so far**. Theory means at least 10% less damage than usual. Those builds are ideas that nobody has proven yet.
+Choose a hero and open a souvenir to explore examples before playing. A standout win finished in the top 20% of similar wins on at least one measure. **Wave clear** and **Boss rounds** measure the player's share of team damage in those rounds. **Healing** measures recorded hero healing. **Survival** looks for low deaths alongside evidence of participation in fights.
+
+The library contains 3,248 examples for 973 of the 1,028 hero and souvenir combinations. All 184 souvenirs have examples on at least one hero. A missing example means there was too little relevant evidence. The guide still checks the souvenir's mechanics, other souvenirs and spell upgrades.
+
+For example, one Oracle with **Tether**, **Guardian Greaves** and four copies of the upgrade that increases health and mana sharing recorded 156,631 healing. The median was about 56,163 for 40 comparable Oracle wins. In separate public finales with that souvenir, item and at least one copy of the upgrade, 12 of 16 won, close to the matched average. The healing stood out. The evidence for a win advantage is weak.
 
 ![Souvenir recommendations and recorded results](images/souvenirs.png)
 
@@ -122,10 +129,14 @@ Expand a row in **Runs** to review items, souvenirs, augments, allies, deaths an
 
 Choose a goal above the recommendations to change how the guide ranks your options.
 
-- **Best to win** favors items and combinations associated with more wins for your hero.
+- **Best to win** favors items and combinations associated with more wins for your hero. It compares public finales on the same hero and difficulty, grouped by net worth in bands of 5,000 gold before the finale.
 - **Max damage** ignores win rates. It goes by the damage that players dealt in 4,886 recorded runs, split over their items, souvenirs and augments. Next to it you can pick what the damage is for: waves and the next boss, or one certain boss.
 
-All those runs were finished runs. So *Max damage* cannot tell you how safe a build is.
+For example, Dark Seer players holding **Frostburn Skull and Pocket Mirror** won 36 of 44 public finales (82%). Comparable Dark Seer runs won about 69%. This small sample gives the pair a modest boost. It cannot tell you whether the pair caused the wins or how often a player with this build reached the finale.
+
+The **Public builds** card checks the three highlighted pieces together against a separate set of wins and losses. It needs at least 12 matching finales. The comparison group had the same hero and souvenir at the same difficulty and similar net worth. A single copy of the exact upgrade qualifies. The rest of the player's inventory shows how the example finished.
+
+The broader **Your souvenir plan** comparisons need at least 25 examples, or 60 when combining a souvenir set with both an item and a spell. A spell investment means two or more socketed augments on that spell. If there are too few examples, the guide names the smaller combination it could check and still uses the game mechanics. *Max damage* uses finished runs, so it cannot tell you how safe a build is.
 
 Texts that start with **Measured** come from recorded runs. **Worked out** means calculated, for example from the armor of a boss. The rest comes from the numbers and texts of the game.
 
@@ -133,8 +144,9 @@ Texts that start with **Measured** come from recorded runs. **Worked out** means
 
 Midway Scout infers your play style from your build. Open **Build** to change the recommendation priorities.
 
+- In **Public builds**, *Auto* follows a repeated result that fits your purchases, equipped souvenirs, available upgrades and remaining budget. A manual pick lets you try a rarer example. A warning explains when it no longer fits. The guide stops pushing an upgrade once you reach the recorded count.
 - Under **Your build**, keep *Auto* or choose *Right-click*, *Both* or *Spells*.
-- Under **Build around**, select a souvenir you hold or one of your skills. The guide prioritizes options that support it. Select it again to clear your choice.
+- Under **Build around**, select a souvenir or skill to give it extra weight. The guide still checks the rest of your build. Select it again to clear your choice.
 
 These choices end with the run.
 
@@ -170,7 +182,7 @@ In some games Dota sends no data about the players. Then the hero, the gold and 
 ## Where the ratings come from
 
 - **From the game's own files:** prices, parts, numbers and texts of items, souvenirs, augments and bosses.
-- **From recorded runs:** win rates, damage and deaths, collected by several community projects in December 2026. They are listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+- Community projects supplied win rates, damage and deaths. Souvenir comparisons use [DC Build Brain public replay summaries](https://github.com/madonchik123/dc-build-brain/releases/tag/dc-brain-rows) through 1 January 2027. See [all sources](../THIRD_PARTY_NOTICES.md) and [how the comparisons work](../source/data-scripts/README.md).
 - **From judgement:** some hints, for example how to deal with a boss, come from experience and not from numbers.
 
 Small samples are pulled towards the average, so that a few lucky runs do not make an item look great. A patch can still change things overnight. The side window shows when the ratings were made and when Dota was last updated.

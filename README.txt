@@ -97,8 +97,10 @@ Point at an item in the shop and rest there: a small card shows its tier, the go
 builds into and what it works with. It never takes a click. Switch it off with "Card at the mouse".
 "Best to win" and "Max damage" at the top of the side window switch what everything is rated by. Max damage uses no win
 rates: it goes by the damage players dealt in 4,886 recorded runs, split over their items, souvenirs and augments.
-It also looks at how things fit together: augments on a skill your souvenir uses, items in the style of your build, and
-which items players really held with your souvenir. With a new souvenir the plan starts afresh.
+Both modes look for items, skills and augments that support the souvenirs you hold together. Open Build and look for
+"Your souvenir plan" to see shared upgrades, conflicts and the next partner to take if offered.
+"Best to win" also checks public finales on the same hero and difficulty at similar net worth. Those results show
+how often a build won after it reached the finale. Other team members and earlier choices also affect the outcome.
 Texts that start with "Measured" come from those runs, the rest is worked out from the game's own numbers and texts.
 All those runs were finished runs, so it says nothing about how safe a build is.
 Beside the switch you pick what the damage is for: waves and the next boss, or one boss such as Cogliacci. The runs know
@@ -119,15 +121,18 @@ small hero pictures at the top show who Midway Scout takes it to be; if that is 
 "Staying alive" looks at your team: whether an ally was seen with a lifesteal aura, who takes the hits in front, and which items
 went with fewer or more deaths in 4,886 recorded runs. In "Best to win" these count a little when your team makes staying alive
 hard; "Max damage" is left as it is. All those runs were won, so it is a hint, not proof.
-"Big damage combo" shows the build behind the biggest damage that fits your souvenirs and augments, why it works and what is
+"Best to win" includes Public builds under Build. Auto follows a repeated combination that fits your hero, souvenirs,
+current purchases and remaining gold. Choose a different public win to follow it, or select Off for standard ratings.
+The guide checks the souvenir, item and exact upgrade together. Open "See the winning build" for the rest of the loadout.
+The example shows what one player achieved. The results below it count separate public finales when enough are available.
+In Max damage, "Big damage combo" shows the build behind the biggest damage that fits your souvenirs and augments and what is
 still missing. From 4,557 runs of umidsodikov/midway-of-madness-plus (MIT licence), up to Puppet King. It moves ratings only a little.
 "How to play your souvenirs" appears once you hold one: what to do with it, what to watch out for, its items and augments, and how
 the souvenirs you hold work together or against each other. When souvenirs are on offer, "What they could do" explains each one.
-"Souvenirs" lists all of them for any hero. "Runs back it", "Runs are split" and "Theory so far" say how well recorded
-players with that souvenir did; theory means at least 10% less damage than usual. The builds are ideas that nobody has tried in a
-game yet. "Build around it" makes ratings follow one souvenir strongly.
+"Souvenirs" lists every souvenir for a hero. Expand one to find standout public wins for wave clear, boss rounds, healing
+and survival. See the items, partner souvenirs and upgrade stacks that player actually finished with.
 "Souvenir synergies" on Live shows what sets your main souvenir off (skills, Aghanim's Shard, items, other souvenirs), and what makes
-it happen more often. A tick marks what you have, a ring what the shop has now. Ratings rise for these pieces by themselves. How
+it happen more often. A tick marks what you have, a ring what the shop has now. The smaller icons switch the diagram. How
 often a skill hits comes from the game files; that every hit is one stack is read from the souvenir's text, not measured.
 "Runs" keeps the whole build of every run you play: items, souvenirs, augments, allies, deaths and damage,
 next to the recorded players of that hero. It is kept only on this PC and never changes a rating.

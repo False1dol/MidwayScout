@@ -28,13 +28,14 @@ const svGood=v=>v==null||/[SAB]/.test(tierL(v));
 // the same sentence again when other souvenirs or a drawback moved the grade afterwards
 const svYes='Build around it.',svNo='Only for a run built around it, others start better.',svSay=(l,v)=>l.map(x=>{const a=svGood(v)?svNo:svYes,b=svGood(v)?svYes:svNo;return x.t?.startsWith(a)?{...x,t:b+x.t.slice(a.length)}:x});
 function svLine(id,r=svRoad(id),grade){const n=S[id].n,h=hero().n;if(!r)return'';if(r.v===2)return`${svGood(grade)?svYes:svNo} ${svSrc(r)}: with four of its augments ${h} deals about ${dmPct(r.all)} damage and ${dmPct(r.boss)} in boss rounds than with the same number of augments on the best skills.`;
-  if(r.late)return`It could carry a build, but there are too few shops left to get its augments. Stay with your usual build.`;
-  if(r.v===1)return`Take its augments when they come, but do not change your items for it. ${svSrc(r)}: about ${dmPct(r.g)} damage with four of them.`;
-  return r.g<=-3?`Stay with your usual build. ${svSrc(r)}: ${h} dealt less damage when augments went into ${n} instead of the best skills.`:`Stay with your usual build. Its augments do no more than augments on your best skills.`}
+  if(r.late)return'Shops are running out. Favor items and skills that support it now over trying to collect four of its augments.';
+  const source=r.c===2?'Recorded runs show':r.c===1?'Runs and estimates suggest':'The game numbers suggest';
+  if(r.v===1)return`Take its augments when they come. ${source} about ${dmPct(r.g)} damage with four of them.`;
+  return r.g<=-3?`Favor skill augments. ${source} less damage for ${h} with four augments on ${n} than with four on the best skills.`:'Its own augments give about as much damage as augments on your best skills.'}
 const svWhy=(id,grade)=>{const r=svRoad(id);return r?[why(svLine(id,r,grade),svSrcS(r)),...(r.how?[why(r.how,'tip')]:[])]:[]};
 // the souvenir you hold that is most worth building around, or null
 let sbKey='',sb_=null;
-function svBest(){const k=st.hero+'|'+st.souvs+'|'+st.round+'|'+dmW()+'|'+st.augs.map(a=>a.k)+(mine().f||'');if(k===sbKey)return sb_;sbKey=k;const bf=bdFocus();if(bf)return sb_=bf.id?{s:bf.id,...(svRoad(bf.id)||{g:0,n:svOwn(bf.id),swap:[],items:[],how:'',all:0,boss:0}),v:2}:null;return sb_=st.souvs.filter(s=>S[s]).map(s=>({s,...svRoad(s)})).filter(r=>r.v===2).sort((a,b)=>b.g+b.n*6-a.g-a.n*6)[0]||null}
+function svBest(){const k=st.hero+'|'+st.souvs+'|'+st.round+'|'+dmW()+'|'+st.augs.map(a=>a.k)+(mine().f||'');if(k===sbKey)return sb_;sbKey=k;const bf=bdFocus();if(bf)return sb_=bf.id?{s:bf.id,...(svRoad(bf.id)||{g:0,n:svOwn(bf.id),swap:[],items:[],how:'',all:0,boss:0}),v:2}:null;return sb_=comboHeld().map(s=>({s,...svRoad(s)})).filter(r=>r.v===2).sort((a,b)=>b.g+b.n*6-a.g-a.n*6)[0]||null}
 // points for an augment: more on the souvenir that carries the build and on the skills it changes, less on one that does not pay
 function svAug(a){if(a.gen)return 0;const q=cfg.dmg?1:.6,b=svBest();if(a.souv){if(!st.souvs.includes(a.souv))return 0;const r=svRoad(a.souv);return!r?0:q*(b?.s===a.souv?clamp(4+r.g*.18,5,13):r.v===2?4:r.v===1?2:clamp(r.g*.4,-9,-2))}
   return b&&S[b.s].ab?.includes(a.ab)?3*q:0}

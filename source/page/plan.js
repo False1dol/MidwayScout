@@ -22,11 +22,21 @@ const helps=(id,t,bag=st.owned)=>id===t||partsOf(id).some(p=>!bag.includes(p)&&c
 const pct=p=>Math.max(5,Math.min(95,Math.round(p*20)*5));
 let plKey='',pl_=null;
 // up to four finished items to end with: what suits the hero, what is begun, and what the gold of this run still pays for
-function planAll(){const key=[st.hero,st.owned,st.souvs,st.round,st.augs.length,Math.round(st.gold/400),live.boss?.n,st.team.map(a=>a.h+a.it),safeKey()].join('|');if(key===plKey)return pl_;plKey=key;
-  const h=hero(),keep=st.owned,sk_=st.hero+'|'+st.souvs,had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
+function planAll(){const key=[comboKey(),st.gold,live.boss?.n,st.team.map(a=>a.h+a.it),safeKey()].join('|');if(key===plKey)return pl_;plKey=key;
+  const h=hero(),keep=st.owned,sk_=st.hero+'|'+comboHeld()+'|'+(examples().active?.id||''),had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
   const whole=keep.filter(x=>I[x].p&&cost(x)>=3500).length,boots=keep.some(x=>BOOTS.includes(x)&&I[x].p);let bt=boots;
+  // Keep room for the core when a cheaper generic purchase would otherwise
+  // consume its last slot, a required part, or the remaining gold.
+  const path=examples().active;
+  const target=path&&!path.owned&&exampleBoost('i:'+path.item)?path.item:null;
+  if(target&&path.gate&&path.gate!==target&&!I[path.gate].p)left-=need(path.gate,keep).cost;
   for(let i=0;i<Math.min(4,7-whole);i++){let b=null;for(const t in val){if(out.some(o=>o.t===t||contains(o.t,t)||contains(t,o.t))||bt&&BOOTS.includes(t)&&!keep.some(x=>BOOTS.includes(x)&&contains(t,x)))continue;const n=need(t,bag);if(!n.cost||n.cost>left)continue;
-      if(cfg.dmg&&val[t]<80&&dmRare(t,h))continue;const v=val[t]+18*n.used/(n.used+n.cost)+(had.includes(t)?9:0)-(n.cost/Math.max(left,1))*14;if(!b||v>b.v)b={t,v,n}}
+      if(cfg.dmg&&val[t]<80&&dmRare(t,h)&&comboState().score('i:'+t).v<8)continue;
+      if(target&&t!==target&&!out.some(o=>o.t===target)&&val[target]>=48){
+        if(i+1===Math.min(4,7-whole)||contains(target,t)||contains(t,target)
+          ||BOOTS.includes(t)&&BOOTS.includes(target)||n.cost+need(target,n.bag).cost>left)continue
+      }
+      const v=val[t]+.65*exampleBoost('i:'+t)+18*n.used/(n.used+n.cost)+(had.includes(t)?9:0)-(n.cost/Math.max(left,1))*14;if(!b||v>b.v)b={t,v,n}}
     if(!b||val[b.t]<48)break;left-=b.n.cost;sum+=b.n.cost;bag=b.n.bag;if(BOOTS.includes(b.t))bt=true;
     let g=st.gold,r=st.round;while(g<sum&&r<13){g+=D.rounds[r].gold;r++}out.push({t:b.t,cost:b.n.cost,miss:b.n.miss,p:b.n.used/(b.n.used+b.n.cost),by:r,v:val[b.t]})}
   st.plan=out.map(x=>x.t);st.planS=sk_;/* a new souvenir is a new build: the old plan has no head start then */const g1=st.gold+roundGold(1);
@@ -61,11 +71,15 @@ function shortWhy(c){const g=c.gain?.[0],h=hero();
   if(c.key==='life')return'Too few lives left';
   if(c.so){const s=c.so;if(s.h)return`Put it in ${I[s.h.id].n}`;if(s.wait)return`Hold it for ${I[s.wait].n}`;if(/^No free/.test(s.w[0]?.t))return'No free socket'}
   if(g&&I[g]){if(c.ci!=null&&!c.part&&/^Finish/.test(c.verb)&&I[g].p)return'Finishes it now';const t=goalOf(g),n=t&&need(t,[...st.owned,g]);if(n&&!n.miss.length)return`Last part for ${I[t].n}`;
-    const bw=bdWhyItem(I[g].p||!t?g:t);if(bw&&bdFocus())return bw;if(cfg.dmg){const d=dmShort(g,t);if(d)return d}const b=cfg.dmg?null:nextBoss();if(b&&guards(g,b.m)>=1.5)return b.m>=.7?'Guards against magic, boss soon':b.m<=.3?'Guards against hits, boss soon':'Guards you, boss soon';
+    const target=I[g].p||!t?g:t,bw=bdWhyItem(target);if(bw&&(bdFocus()||pwWhy('i',target)))return bw;if(cfg.dmg){const d=dmShort(g,t);if(d)return d}const b=cfg.dmg?null:nextBoss();if(b&&guards(g,b.m)>=1.5)return b.m>=.7?'Guards against magic, boss soon':b.m<=.3?'Guards against hits, boss soon':'Guards you, boss soon';
     const f=(I[g].p?fits(g):t?fits(t):[])[0];if(f)return`Feeds ${S[f.s].n}`;
     const tw=st.team.length&&!cfg.dmg?teamWhy(itemTeam(I[g].p||!t?g:t)):null;if(tw)return tw;
     if(!cfg.dmg&&I[g].p&&RI[g]?.[2]>=2&&teamNeed()>1&&st.team.length>2)return'Your team has no healer';
     if(st.plan?.includes(g)||t&&st.plan?.includes(t))return t&&t!==g?`For ${I[t].n}, in your plan`:'In your plan';
     const s=!cfg.dmg&&h.si[g];if(s&&s[1]-h.b>=2)return`Wins ${(s[1]-h.b).toFixed(0)} points more often`;return t&&t!==g?`Toward ${I[t].n}`:bw||'Suits this hero'}
+  if(c.id?.startsWith('v:')){
+    const s=c.id.slice(2);
+    return pwWhy('s',s)||dmShortS(s)||c.why?.[0]?.t||'Suits this hero'
+  }
   const w0=(c.why||[]).map(x=>x.t).find(t=>/^Serves your/.test(t));if(w0)return w0.replace(/\.$/,'');const w=(c.why||[]).map(x=>x.t).find(t=>/^Goes with your/.test(t));if(w)return w.replace(/\.$/,'').replace(/^(Goes with your [^,]+),.*/,'$1');
   if(c.id?.startsWith('a:')){const e=augGain(c.id,c.augs[0]?.r??0);return e?gainTxt(aug(c.id),e).replace('gets about','about'):`Boosts ${aug(c.id).ab}`}if(c.id?.startsWith('s:'))return`Boosts ${S[c.id.split(':')[1]].n}`;return'Suits this hero'}

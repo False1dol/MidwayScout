@@ -42,7 +42,9 @@ The side window explains each pick. Switch between **Best to win** and **Max dam
 | **[Prepare for a boss](docs/user-guide.md#live)** | **[Review your run](docs/user-guide.md#your-runs)** |
 | [![Boss tactics and items to look for](docs/images/boss.png)](docs/images/boss.png) | [![Damage forecast compared with the result and finished items](docs/images/result.png)](docs/images/result.png) |
 
-You can browse all 31 heroes before a match, follow a player while spectating and review up to 200 runs on this PC. Ratings use data from **26 December 2026**. Shop prices come from the game as you play. [How the ratings work](docs/user-guide.md#where-the-ratings-come-from)
+You can browse all 31 heroes before a match, follow a player while spectating and review up to 200 runs on this PC. Open **Souvenirs** to explore 3,248 standout builds from public wins. During a run, **Build → Public builds** can follow a matching example for wave clear, boss rounds, healing or survival.
+
+Base ratings use data from **26 December 2026**. Souvenir combinations also use **33,837 public matches** that reached the finale through **1 January 2027**. Shop prices come from the game as you play. [How the ratings work](docs/user-guide.md#where-the-ratings-come-from)
 
 ## Setup and updates
 

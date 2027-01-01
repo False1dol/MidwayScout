@@ -20,8 +20,6 @@ let D={},H={},I={},S={};
 let st={hero:'legion_commander',diff:0,round:0,gold:0,lives:2,owned:[],augs:[],souvs:[],team:[],plan:[]};
 
 """
-for f in('finVal(id,h)','souvScore(id)','augScore(k,r)'):
-    assert helpers.count('function '+f)==1,f; helpers=helpers.replace('function '+f,'function '+f.replace('(','0(',1))
 def rp(a,b):
     global helpers
     assert helpers.count(a)==1,(helpers.count(a),a); helpers=helpers.replace(a,b)
@@ -46,7 +44,8 @@ rp("if(self){s=self.v;","if(self){s=self.v;const bw=bdWhyItem(id);if(bw)w.push(w
 rp("  return{v:clamp(s,2,99),why:w};\n}\nfunction listMiss","  const pf=self?0:pwFloor(id);if(pf>s){s=pf;w.unshift(why(pwWhy('i',id)+'.','game'))}\n  return{v:clamp(s,2,99),why:cfg.dmg?dmWhy(id,w):w};\n}\nfunction listMiss")
 helpers=helpers.replace("const tw=st.team.length&&teamWhy(","const tw=st.team.length&&!cfg.dmg&&teamWhy(")
 syn=open(P+'meta.js').read()+open(P+'syn.js').read()+open(P+'dmg.js').read()+open(P+'sv.js').read()+open(P+'boss.js').read()+open(P+'sock.js').read()+open(P+'ex.js').read()+open(P+'cmb.js').read()+open(P+'build.js').read()
-brain=syn+open(P+'brain.js').read()+open(P+'plan.js').read()+open(P+'team.js').read()+open(P+'safe.js').read(); live=open(P+'live.js').read().replace('\n/* ---------- loop ---------- */',open(P+'hover.js').read()+open(P+'ui2.js').read()+open(P+'set.js').read()+open(P+'fc.js').read()+open(P+'map.js').read()+open(P+'runs.js').read()+open(P+'pb.js').read()+open(P+'path.js').read()+'\n/* ---------- loop ---------- */')
+combos=open(P+'triggers.js').read()+open(P+'combos.js').read()+open(P+'examples.js').read()
+brain=combos+syn+open(P+'brain.js').read()+open(P+'plan.js').read()+open(P+'team.js').read()+open(P+'safe.js').read(); live=open(P+'live.js').read().replace('\n/* ---------- loop ---------- */',open(P+'hover.js').read()+open(P+'ui2.js').read()+open(P+'set.js').read()+open(P+'fc.js').read()+open(P+'map.js').read()+open(P+'runs.js').read()+open(P+'pb.js').read()+open(P+'path.js').read()+'\n/* ---------- loop ---------- */')
 view=open(P+'view.css').read()+open(P+'shell.css').read();live=live.replace('/*VIEW*/',open(P+'view.js').read()+open(P+'stage.js').read()+open(P+'bazaar.js').read()+open(P+'shell.js').read())
 def nav(i,n,d):return f'<button id="{i}" aria-pressed="false" title="{n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg><span>{n}</span></button>'
 rail=nav('lvb','Live','M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12')+nav('blb','Build','M12 3l8 4.5-8 4.5-8-4.5L12 3ZM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.500')+nav('aqb','Items','M5 8h14l-1 12H6L5 8ZM9 8V6.500a3 3 0 0 1 6 0V8')+nav('pbb','Souvenirs','M12 3l2.600 5.600 6.100.7-4.500 4.200 1.200 6L12 16.500 6.600 19.500l1.200-6L3.300 9.300l6.100-.7L12 3Z')+nav('rnb','Runs','M4 20V10M10 20V4M16 20v-7M21 20H3')
@@ -82,7 +81,7 @@ if(demoMode){demo}
 # all modules share one scope: a second function of the same name would silently replace the first
 _n=re.findall(r'(?:^|[;}\n])\s*(?:async )?function ([A-Za-z_$][\w$]*)\(',html);_d=sorted({x for x in _n if _n.count(x)>1});assert not _d,('defined twice',_d)
 open(APP+'index.html','w').write(html)
-g=s.replace('/*CATALOG*/', catalog).replace('RC=[250,500,800,1200]','RC=[500,1000,1600,2400]')
+g=s.replace('/*CATALOG*/', catalog).replace('/*COMBOS*/', combos).replace('RC=[250,500,800,1200]','RC=[500,1000,1600,2400]')
 g=re.sub(r'<link[^>]*fonts[^>]*>\n?','',g)
 _t='</title>\n';assert g.count(_t)==1;g=g.replace(_t,f'</title>\n<link rel="icon" href="{icon}">\n')
 open(APP+'guide.html','w').write(g)

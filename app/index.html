@@ -297,6 +297,26 @@ select,#aim,.bh select,#aqs,#pbq,.bk{background:#172435;color:var(--ink);border:
 .lvl small,.lvl b{display:block}
 .lvl small{color:var(--ok);white-space:nowrap;font-size:11px;letter-spacing:1px}
 .lvl b{font-size:15px;margin-top:4px}
+.combo-plan .set>img{width:44px;height:44px;border-radius:6px}
+.combo-plan .set>.it{width:60px}
+.combo-plan .set+.sm,.combo-plan .sm+.sm{margin-top:10px}
+.run-build #public-build{width:100%;max-width:100%;text-overflow:ellipsis;margin-bottom:13px}
+.run-stat>b,.run-hint b{color:var(--ok)}
+.run-stat p{margin-top:3px}
+.run-build .run-flag{color:var(--gold);margin-top:8px}
+.run-core{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:7px;margin:14px 0}
+.run-piece{background:var(--bg);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;padding:9px;gap:9px;
+  font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.run-piece img,.run-piece .ph{width:34px;height:34px;object-fit:cover;flex:none;border-radius:5px}
+.run-piece small{display:block;color:var(--dim);font-size:12px;margin-top:4px}
+.run-piece.has small{color:var(--ok)}
+.run-build details{margin-top:14px}
+.run-build summary{padding:0;color:var(--ink);cursor:pointer;font-size:14px;font-weight:600}
+.run-build details[open] summary,.run-build details .row{margin-block:9px}
+.run-build .run-foot,.run-hint{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.public-example{border-bottom:1px solid var(--line);padding:9px 0}
+.public-example summary{color:var(--ok);cursor:pointer;overflow-wrap:anywhere}
+.public-example .row,.public-example .sm{margin-top:8px}
 .lvl .ic{width:16px;vertical-align:-4px}
 .bc .p{margin-bottom:0}
 .vc.one .p>.t{width:30px;height:37px;font-size:20px;padding-bottom:7px}
@@ -754,6 +774,7 @@ function itemScore(id){
   const ts=targets(id,h),self=ts.find(x=>x.t===id);
   const later=ts.filter(x=>x.t!==id);
   if(self){s=self.v;const bw=bdWhyItem(id);if(bw)w.push(why(bw+'.','tip'));const sw=safeWhy(id);if(sw)w.push(why(sw,'tip'));const tw=st.team.length&&!cfg.dmg&&teamWhy(itemTeam(id),1.5);if(tw)w.push(why(tw+'.','tip'));if(h.si[id])w.push(why(statTxt(h,h.si[id]),'stats'));else w.push(why(`In ${h.n}'s item pool, but not among the ten most common buys.`,'stats'))}
+  if(self&&st.souvs.length){const record=comboEvidence('i:'+id);if(record)w.push(why(record,'stats'))}
   if(later.length){
     let best=null;
     for(const x of later){
@@ -828,7 +849,7 @@ function augScore0(k,r){
     const same=st.augs.filter(x=>x.k.startsWith('a:'+a.hero)&&aug(x.k).ab===a.ab).length;
     if(same){s+=Math.min(12,same*4);w.push(why(`You already have ${same} for ${a.ab}. Stacking one skill also makes the shop offer more for it.`,'game'))}
     if(a.p){const id=a.p==='Shard'?'aghanims_shard':'ultimate_scepter';if(!st.owned.includes(id)){s=Math.min(s,16);w.unshift(why(`Needs Aghanim's ${a.p}, which you do not own.`,'game'))}}
-    if(st.round===0&&r===0)s+=2;
+    if(st.round===0&&r===0&&!a.p)s+=2;
   }
   return{v:clamp(s,2,99),why:w};
 }
@@ -859,136 +880,97 @@ function evalOffer(o){
   else if(o.k.startsWith('x:')){const id=o.k.slice(2);r=serviceScore(id);c=id==='life'?LIFE():500;n=id==='life'?'Extra life':"Aghanim's Tome";kind='Service'}
   else{r=augScore(o.k,o.r);c=RC[o.r];n=aug(o.k).n;kind='Augment'}
   if(o.free)c=0;else if(o.sale)c=Math.round(c*.8);
-  let v=r.v;const w=r.why.slice();const max=D.rounds[st.round].max;
+  let v=r.v;const w=r.why.slice();if(o.k.startsWith('i:')){const reason=comboReason(o.k);if(reason)w.unshift(why(reason+'.','tip'))}const max=D.rounds[st.round].max;
   if(c>st.gold){v=Math.min(v,v*.75);w.unshift(why(`Costs ${fmt(c)} and you have ${fmt(st.gold)}. ${v>45?'Pin it if you can pay next round.':'Let it go.'}`,'game'))}
   if(o.sale)w.push(why('20% off, so it costs less than building it from full-price parts.','game'));if(o.sale)v=Math.min(99,v+4);
   return{o,v,c,n,kind,why:w,can:c<=st.gold};
 }
 const verdict=(e)=>!e.can&&e.v>45?['Pin it','mid']:e.v>=70?['Take it','good']:e.v>=54?['Good','good']:e.v>=38?['Only if nothing better','mid']:['Skip','bad'];
 
-function nextWant(){const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
+function nextWant(){const want=exampleWant();if(want)return want.name;const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
   return b?`${I[b.n.miss[0]].n} for ${I[b.t].n}`:(Object.keys(h.si).filter(x=>!st.owned.includes(x)).map(x=>leaf(x)?I[x].n:`parts of ${I[x].n}`)[0]||null)}
 function visPick(v){const h=hero();if(v.pick==='zappy')return h.dt==='m'?'8% spell amplification':h.atk==='melee'?'15% magic resistance':'Gold';if(v.pick==='tubby')return h.atk==='melee'?'Grow':'Shrink';if(v.pick==='souvenir')return st.round>=8?'Legendary or rare souvenir augment':'Random souvenir';if(v.n==='Asmodeal'&&st.round<=4&&h.dt==='p')return'Hexed Bargain, if you never run out of mana';return v.pick}
-/* ---------- what three million counted runs say about a hero ---------- */
-// Visitors, pairs of souvenirs and single souvenirs: points above or below the hero's average win rate, 20 heroes. Counted by thewondercow
-// (Bilibili BV1YJCiz7EKX), collected by JOA0O (github.com/JOA0O/midway-of-madness, MIT licence, see README). Only the extremes were
-// published and small groups swing widely, so everything here is a push and never decides alone.
-const V3K=[['Asmodeal','Unwavering Condition'],['Asmodeal','Hexed Bargain Augment'],['Asmodeal','Gold'],['Bashy','Glass Cannon Augment'],['Bashy','Take the Gold'],['Fortuna','Safe Option'],['Fortuna','Reach for the Chest'],['Keeno','Cooldown Reduction Augment'],['Keeno','Area of Effect Augment'],['Keeno','Take the Gold'],['Splashy','Splash Augment'],['Splashy','Plunge Augment'],['Splashy','Take the Gold'],['Tubby','Grow Augment'],['Tubby','Shrink Augment'],['Tubby','Take the Gold'],['Zappy','Spell Amplification Augment'],['Zappy','Take the Gold'],['Zappy','Magic Resistance Augment']];
-const V3=Object.fromEntries(`axe|e10 f5 a-15 o-9 d-7 h-6|kraken_shell+veil_of_avernus 30,juxtapose+raging_rotor 29,bristleback+kraken_shell 29|shadow_wave 17,raging_rotor 11,veil_of_avernus 9,nishai_totem 7,kraken_shell 7
-crystal_maiden|g25 j8 o5 f-18 b-12 a-9 h-9|arctic_coat+deploy_turrets 28,arcane_bolt+arctic_coat 20,arcane_bolt+chilling_cane 19|strygwyrs_tooth 32,tether 16,arcane_bolt 12,gorgons_gem 12,deploy_turrets 10
-dark_seer|f14 j5 l-6 r-6 a-6 i-4|pocket_mirror+trample_hooves 31,damathryx_belt+pocket_mirror 27,deploy_turrets+pocket_mirror 25|pocket_mirror 14,healing_ward 12,frostbite_skull 11,deploy_turrets 6,nishai_totem 5
-gyrocopter|j10 g10 i-11 a-11 b-9 h-5|goblins_greed+jaw_of_the_vile 32,mark+moon_glaive 27,eldwurms_heart+strygwyrs_tooth 26|gummy_vitamin 6,jaw_of_the_vile 6,curiosity 5,napalm_array 5,kazurai_katana 4
-hoodwink|m7 c-11 k-8 a-7 i-6 q-5|blade_dance+conifer_caltrops 36,goblins_greed+seed_repeater 33,eldwurms_heart+seed_repeater 30|side_gunner 15,seed_repeater 7,frostbite_skull 7,conifer_caltrops 6,arcane_bolt 4
-kez|d15 j13 e-14 a-11 o-8 h-8|blade_dance+jaw_of_the_vile 30,blade_dance+resonant_uchigatana 28,kraws_old_faithful+resonant_uchigatana 20|old_pebble 20,blade_dance 14,clasureme_cloak 8,spectral_prowlers 7,nishai_totem 6
-kunkka|g12 m6 a-15 c-13 k-11 f-9|claddish_cutlass+sea_legs 29,caustic_finale+nishai_totem 28,captains_wheel+strygwyrs_tooth 26|captains_wheel 14,curiosity 7,bone_guard 5,sea_legs 4,veil_of_avernus 3
-largo|d12 m10 k-12 e-12 s-11|purification+stomping_metronome 18,shadow_wave+stomping_metronome 13,stomping_metronome+swan_song_score 13|wisp_spirits 17,curiosity 13,veil_of_avernus 13,old_pebble 12,shadow_wave 12
-legion_commander|g13 s8 e8 a-15 i-12 q-9 f-8 o-8|spectral_prowlers+stonehall_gauntlet 33,blade_dance+counter_helix 32,counter_helix+kraken_shell 27|stonehall_gauntlet 10,clasureme_cloak 10,bronze_legion_emblem 5,shadow_wave 4,holy_persuasion 4
-lina|g13 m12 d9 j7 l-14 b-13 i-12 a-9 f-9|frostbite_skull+gorgons_gem 34,arcane_bolt+frostbite_skull 31,arcane_bolt+eldwurms_heart 28|side_gunner 10,gorgons_gem 9,splintered_bolt 9,arcane_bolt 8,strygwyrs_tooth 8
-marci|d12 p9 c-13 a-10 n-8 e-6|royal_escort_sash+tempest_wraps 32,springstep_boots+tempest_wraps 30,royal_escort_sash+springstep_boots 11|spectral_prowlers 34,veil_of_avernus 22,kazurai_katana 13,gummy_vitamin 10,tempest_wraps 8
-mirana|b14 q14 c-21 r-14 n-12 a-10|starcallers_sight+sunburst_quiver 10,moonstrider_saddle+sunburst_quiver 10|lightning_hands 14,jaw_of_the_vile 8,eldwurms_heart 6,fire_remnant 5,moonstrider_saddle 5
-muerta|m12 d11 i-21 k-19 e-10 n-10|gorgons_gem+veilwalkers_shroud 40,jaw_of_the_vile+lightning_hands 37,jaw_of_the_vile+veilwalkers_shroud 26|supernova 16,holy_persuasion 12,lightning_hands 11,frostbite_skull 10,wild_raptors 10
-shredder|g11 j11 e10 q5 a-16 h-11 d-9 f-8 c-7|shadow_wave+warped_saw 26,old_pebble+veil_of_avernus 23,bristleback+death_ward 22|death_ward 16,veil_of_avernus 13,bristleback 10,clasureme_cloak 10,stormcrafters_armor 8
-snapfire|s13 d12 a-9 e-9 q-6 l-6|dragon_shells+sugarsnaps 15,moon_glaive+spread_shooter 12,dragon_shells+spread_shooter 10|side_gunner 15,deploy_turrets 10,spread_shooter 6,trample_hooves 5,strygwyrs_tooth 4
-sniper|j7 i-10 n-10 q-10 c-7|gatling_core+side_gunner 28,healing_hammer+training_scope 26,gatling_core+jaw_of_the_vile 24|tailwind 14,clasureme_cloak 10,gatling_core 8,training_scope 8,jaw_of_the_vile 6
-techies|m18 d10 h10 l-14 k-13 o-11 e-10|bombastic_ordnance+death_ward 18|froglings 26,curiosity 22,wisp_spirits 19,spare_coil 6,death_ward 6
-troll_warlord|g13 b12 s8 j8 d7 i-15 o-10 a-8|berserkers_blood+rage_band 29,blade_dance+rage_band 25,jaw_of_the_vile+rage_band 19|strygwyrs_tooth 19,kraken_shell 16,clasureme_cloak 15,bristleback 14,spectral_prowlers 10
-venomancer|m14 o12 b11 a-14 l-13 n-10 s-6|caustic_finale+spiteblood_gland 25,miasma_fang+serpent_locket 21,fatal_bonds+nesting_urn 12|supernova 29,purification 22,deploy_turrets 16,lightning_hands 16,froglings 14
-void_spirit|m17 a-18 l-17|aether_echoes+dimensional_blade 29,dimensional_blade+reverberating_gloves 14|trample_hooves 17,stormcrafters_armor 12,supernova 10,nishai_totem 9,lightning_hands 8`.split('\n').map(l=>l.split('|')).map(([h,v,p,s])=>[h,{v:Object.fromEntries(v.split(' ').filter(Boolean).map(x=>[V3K['abcdefghijklmnopqrs'.indexOf(x[0])].join('|'),+x.slice(1)])),p:p.split(',').filter(Boolean).map(x=>x.split(/[+ ]/)),s:Object.fromEntries(s.split(',').map(x=>x.split(' ')))}]));
-/* ---------- what fits together ---------- */
-// Roles, 0 to 3: clearing waves, hurting bosses, helping the team. The numbers are judgement from the item texts.
-const RI=(()=>{const o={};for(const r of `mjollnir 310 maelstrom 210 gungir 201 butterfly 120 hydras_breath 330 specialists_array 210 satanic 020 ultimate_scepter 220 black_king_bar 010 caduceus 022 phylactery 010 swift_blink 110 skadi 021 manta 120 greater_crit 230 lesser_crit 120 starforge 210 meteor_hammer 210 kaya 110
-treads_of_ermacor 120 necronomicon_4 120 necronomicon_3 120 necronomicon_2 110 necronomicon 110 dc_ballista 130 dc_enchanted_quiver 120 dc_timeless_relic 220 dc_fairy_trinket 110 dc_princes_knife 201 dc_spell_prism 221 dc_quickening_charm 111 dc_paladin_sword 120 dc_trident 120 kaya_and_sange 110 sange_and_yasha 010 yasha_and_kaya 110 dc_khanda 030 watchers_gaze 133 desolator 022 dc_apex 220
-shivas_guard 202 assault 123 overwhelming_blink 210 harpoon 020 echo_sabre 020 berserkers_sabatons 120 armlet 010 ristuls_devotion 113 vladmir 113 ring_of_basilius 001 buckler 001 headdress 001 dc_penta_edged_sword 130 dc_havoc_hammer 310 dc_giants_ring 310 dc_minotaur_horn 101 dc_vermillion_robe 203 radiance 210 crimson_guard 003 dc_arcanists_armor 003 pipe 003 guardian_greaves 003 arcane_boots 002 mekansm 003 crellas_crozier 101 octarine_core 221 bloodstone 212 veil_of_discord 112 arcane_blink 110
-dc_boots_of_bearing 003 dc_tranquil_boots 001 ancient_janggo 002 wand_of_the_brine 112 dc_trickster_cloak 002 solar_crest 002 pavise 001 glimmer_cape 001 dc_devils_will 130 dagon_5 020 dagon_4 020 dagon_3 020 dagon_2 010 dagon 010 dc_telescope 102 monkey_king_bar 130 dc_vindicators_axe 130 mask_of_madness 120 moon_shard 120 slippers_of_the_abyss 120 refresher 220 ethereal_blade 120 bloodthorn 020 orchid 010 bfury 310 devastator 120 witch_blade 020 aghanims_shard 220 force_staff 001`.trim().split(/\s+(?=[a-z])/)){const[k,v]=r.split(' ');o[k]=[+v[0],+v[1],+v[2]]}return o})();
-// The role of a souvenir
-const SW=Object.fromEntries('eldwurms_heart 210,oyo_malt_draught 000,moon_glaive 310,strygwyrs_tooth 210,tether 003,gummy_vitamin 220,aggrons_lucky_tibia 220,side_gunner 130,clasureme_cloak 000,gorgons_gem 210,spectral_prowlers 211,stormcrafters_armor 200,trample_hooves 310,gatling_core 230,chaotic_sacrifice 110,goblins_greed 000,admirals_cutlass 320,wild_raptors 210,holy_persuasion 100,overload 310,mark 130,healing_hammer 022,tailwind 010,kazurai_katana 130,frostbite_skull 220,veil_of_avernus 200,nishai_totem 300,old_pebble 120,supernova 101,shopkeepers_favor 000,dark_rift_scythe 310,jaw_of_the_vile 010,tag_team 131,purification 212,arcane_bolt 120,lightning_hands 310,berserkers_blood 220,blade_dance 120,bone_guard 210,counter_helix 210,sun_beam 212,caustic_finale 300,runic_infusion 110,curiosity 111,kraken_shell 000,bristleback 210,proximity_mine 210,deploy_turrets 210,fatal_bonds 310,wisp_spirits 120,juxtapose 220,unicycle 200,shukuchi 200,whirling_death 310,healing_ward 002,shadow_wave 003,death_ward 220,froglings 113,fire_remnant 210'.split(',').map(x=>x.split(' ')));
-// What some items get stronger from
-const IW={mjollnir:'as 1 multi .6',maelstrom:'as 1 multi .6',hydras_breath:'as 1 dmg .5',specialists_array:'dmg 1 as .5',greater_crit:'dmg 1 as .6',lesser_crit:'dmg 1 as .6',dc_giants_ring:'str 1',dc_havoc_hammer:'str 1 cdr .5',dc_khanda:'dmg 1 crit .5',dc_vermillion_robe:'hp 1',crimson_guard:'hp .7',dc_timeless_relic:'debuff .6 int .5',devastator:'int 1',witch_blade:'int 1',dc_paladin_sword:'dmg .7',monkey_king_bar:'as 1',moon_shard:'dmg .8 crit .6 hit .8',refresher:'mana .5',bloodstone:'spell .7',octarine_core:'mana .3 spell .4',dc_princes_knife:'multi 1',bfury:'dmg 1 crit .6',overwhelming_blink:'str 1',dc_ballista:'as .5',watchers_gaze:'as .6'};
-const GX={mjollnir:'hit 1',maelstrom:'hit .7',hydras_breath:'hit 1 multi 1',specialists_array:'multi .8',greater_crit:'crit 1',lesser_crit:'crit .7',dc_khanda:'crit .4',dc_penta_edged_sword:'crit .6',dc_ballista:'hit .8',dc_enchanted_quiver:'hit .5',skadi:'hit .4 debuff .5',watchers_gaze:'debuff .6',desolator:'debuff .5',monkey_king_bar:'hit 1',bfury:'multi 1',vladmir:'dmg .4',ristuls_devotion:'dmg .4 spell .2',devastator:'hit .5 debuff .5',witch_blade:'hit .4 debuff .4',dc_timeless_relic:'debuff 1',radiance:'debuff .6',shivas_guard:'debuff .5',gungir:'debuff .6',rod_of_atos:'debuff .3',refresher:'cdr .8 heal .7',mekansm:'heal .7',guardian_greaves:'heal 1',dc_boots_of_bearing:'heal 1',dc_tranquil_boots:'heal .6',pipe:'heal .8',wand_of_the_brine:'heal 1',ethereal_blade:'spell .5',mage_slayer:'hit .3 debuff .4',veil_of_discord:'spell .5 debuff .3',bloodstone:'spell .4'};
-const UN={dmg:60,as:70,str:30,agi:30,int:30,hp:400,mana:400,heal:14,armor:12,ms:70,cdr:18,spell:12,range:200};
-const tags=s=>{const o={},a=(s||'').split(' ');for(let i=0;i+1<a.length;i+=2)o[a[i]]=+a[i+1];return o};
-const giveMemo={};
-function gives(id){return giveMemo[id]??=(()=>{const o=tags(GX[id]),add=(k,v)=>{o[k]=Math.min(1.4,(o[k]||0)+v/UN[k])};
-  for(const s of I[id]?.s||[]){const n=Math.max(...(s.match(/\d+(\.\d+)?/g)||[0]).map(Number)),t=s.toLowerCase().replace(/^\+?[\d./%]+\s*/,'');
-    if(/^damage|^bonus damage/.test(t))add('dmg',n);else if(t==='attack speed')add('as',n);else if(t==='strength')add('str',n);else if(t==='agility')add('agi',n);else if(t==='intelligence')add('int',n);
-    else if(t==='all attributes'){add('str',n);add('agi',n);add('int',n)}else if(t==='selected attribute'){const m=hero().attr;add(m==='uni'?'str':m,n)}
-    else if(t==='health')add('hp',n);else if(t==='mana')add('mana',n);else if(t==='hp regen')add('heal',n);else if(t==='armor')add('armor',n);else if(/^mov?e(ment)? speed/.test(t))add('ms',s.includes('%')?n*4:n);else if(t==='cooldown reduction')add('cdr',n);else if(t==='spell amplification')add('spell',n);else if(t==='attack range'||t==='melee attack range')add('range',n)}
-  return o})()}
-const swMemo={};
-function souvInfo(id){return swMemo[id]??=(()=>{const m=SW[id];if(m)return{r:[...m].map(Number)};
-  // a hero's own souvenir: read it from its text
-  const d=(S[id]?.d||'').toLowerCase(),r=[1,1,0];
-  if(/within|nearby|radius|area|cleave|bounce|each enemy|all enemies|every enem/.test(d))r[0]=2;if(/captain|critical|permanent|per second|bonus damage|more damage|attack damage/.test(d))r[1]=2;if(/\ball(y|ies|ied)\b/.test(d))r[2]=2;
-  return{r}})()}
-const dot=(w,g)=>{let s=0;for(const k in w){const q=k==='main'?(hero().attr==='uni'?'str':hero().attr):k;s+=w[k]*(g[q]||0)}return s};
-const HELPERS=['dazzle','oracle','crystal_maiden','keeper_of_the_light','largo'];
-// the coming fight decides whether waves or the boss count more
-function roleVal(r){const k=D.rounds[st.round].kind,boss=k==='boss'||k==='final',t=(HELPERS.includes(st.hero)?1.15:.85)*teamNeed();return Math.max(r[0]*(boss?.65:1),r[1]*(boss?1:st.round>=10?.95:.8),r[2]*t,(r[0]*.55+r[1]*.55)*(boss?.95:1))}
-const roleOf=r=>{const m=Math.max(...r);return m<1?[]:['w','b','t'].filter((x,i)=>r[i]===m||r[i]>=2)};
-/* What works together. Every skill, souvenir, item and augment says what it needs and what it brings (attack damage, casts, debuffs, a
-   pulled group, healing an ally, ...). The skills together make the hero's profile, and augments and souvenirs on a skill make it count for more. */
-let TG=null;const cbMemo={};
-function pack(t){if(t in cbMemo)return cbMemo[t];TG??=Object.fromEntries((D.combo?.k||'').split(' ').map(x=>[x[0],x.slice(1)]));const o={};for(const m of t.matchAll(/(-?)([A-Za-z])(X|\d)/g))o[TG[m[2]]]=(m[1]?-1:1)*(m[3]==='X'?1:m[3]/10);return cbMemo[t]=o}
-const sNeed=id=>pack((D.combo?.s[id]||'>').split('>')[0]),sGive=id=>pack((D.combo?.s[id]||'>').split('>')[1]);
-const skills=h=>(D.combo?.a[h.id]||'').split(';').map((x,i)=>{const p=x.split('>');return{n:h.ab[i]?.n,w:pack(p[0]),g:pack(p[1]||''),k:+p[2]||0}});
-// more cooldown reduction means more casts, more attack speed more hits
-function flow(g){const o={...g},a=(k,f,q)=>{if(g[f])o[k]=(o[k]||0)+g[f]*q};a('cast','cdr',.5);a('ult','cdr',.5);a('hit','as',.5);a('move','ms',.3);return o}
-const plus=(o,g,q)=>{for(const k in g)o[k]=(o[k]||0)+g[k]*q;return o};
-const pfMemo={};
-// the bare hero
-function bare(h){return pfMemo[h.id]??=(()=>{const w={},g={[h.attr==='uni'?'str':h.attr]:.8},p=h.dt==='p';plus(g,{str:.3,agi:.3,int:.3,dmg:p?.9:.3,as:p?.6:.2,hit:p?.6:.2},1);if(h.atk==='melee')plus(g,{melee:1,tank:.3},1);else g.range=.4;
-  const l=skills(h),q=l.reduce((s,x)=>s+x.k,0)||1;for(const x of l){plus(w,x.w,x.k*2.2/q);plus(g,x.g,x.k*2.2/q)}return{w,g}})()}
-// what an augment brings: a shorter cooldown means casts, more radius or targets more of what the skill does anyway
-function augGives(k,r){const a=aug(k),o={},q=(r+1)/4;if(a.gen)return o;const l=a.l.filter(x=>nz(x[1][r])).map(x=>x[0].toLowerCase()).join(' '),s=a.ab?skills(hero()).find(x=>x.n===a.ab):null,g=s?.g||(a.souv?sGive(a.souv):{});
-  if(/cooldown|charge|restore time/.test(l))plus(o,g.ult>.3?{ult:1}:{cast:.7},q);if(/radius|range|width|target|bounce|duration|count|spread/.test(l))for(const t of['debuff','multi','ally','heal','group','illu'])if(g[t])o[t]=(o[t]||0)+g[t]*.6*q;
-  if(/heal|lifesteal|regen/.test(l))plus(o,{heal:.7},q);if(/attack speed/.test(l))plus(o,{as:.7},q);if(/move.*speed|movement/.test(l))plus(o,{ms:.6,move:.3},q);if(/critical/.test(l))plus(o,{crit:.6},q);if(/armor/.test(l))plus(o,{armor:.5},q);if(/spell amp/.test(l))plus(o,{spell:.6},q);if(/barrier/.test(l))plus(o,{ally:.3,tank:.3},q);if(/mana (re|cost)/.test(l))plus(o,{mana:.3},q);
-  return o}
-// how much more a skill counts because of the augments and souvenirs on it
-function boost(n){let v=0;for(const a of st.augs)if(aug(a.k).ab===n)v+=(a.r+1)*.12;for(const s of st.souvs)if(S[s]?.ab?.includes(n))v+=.5;return Math.min(1.6,v)}
-let ownKey='',own_=null;
-// everything you hold: [what, needs, brings]
-function held(){const k=st.hero+'|'+st.owned+'|'+st.souvs+'|'+JSON.stringify(st.augs);if(k===ownKey)return own_;ownKey=k;const l=[];
-  for(const x of new Set(st.owned))if(I[x])l.push({i:x,w:tags(IW[x]),g:flow(gives(x))});for(const s of st.souvs)if(S[s])l.push({s,w:sNeed(s),g:flow(sGive(s))});
-  for(const a of st.augs)l.push({a:a.k,r:a.r,w:{},g:augGives(a.k,a.r)});for(const x of skills(hero())){const b=boost(x.n);if(b)l.push({ab:x.n,w:plus({},x.w,b),g:plus({},x.g,b*.5)})}return own_=l}
-// how well something with these needs and gifts goes with what you hold, best partners first
-function links(w,g,not){const o=[];for(const x of held()){if(not&&not(x))continue;const v=dot(w,x.g)+dot(x.w,g);if(Math.abs(v)>.08)o.push({...x,v})}return o.sort((a,b)=>b.v-a.v)}
-const sumV=l=>l.reduce((s,x)=>s+x.v,0);
-// how a hero's bare profile takes to a thing, against the others of its kind (-2 to 2)
-const zMemo={};
-function native(kind,id,h){const m=zMemo[kind+h.id]??=(()=>{const b=bare(h),bg=flow(b.g),o={},grp={};const put=(k,c,w,g)=>{(grp[c]??=[]).push(k);o[k]=dot(w,bg)+dot(b.w,g)};
-    if(kind==='s')for(const s of new Set([...h.so,...h.fx]))put(s,S[s]?.h?'own':'any',sNeed(s),flow(sGive(s)));else for(const t of pool(h))if(I[t].p)put(t,'i',tags(IW[t]),flow(gives(t)));
-    for(const c in grp){const v=grp[c].map(k=>o[k]),a=v.reduce((s,x)=>s+x,0)/v.length,d=Math.sqrt(v.reduce((s,x)=>s+(x-a)**2,0)/v.length)||1;for(const k of grp[c])o[k]=clamp((o[k]-a)/d,-2,2)}return o})();return m[id]||0}
-function fits(id){const g=flow(gives(id)),o=[];for(const s of st.souvs)if(S[s]){const v=dot(sNeed(s),g)+dot(tags(IW[id]),flow(sGive(s)));if(v>.25)o.push({s,v})}return o.sort((a,b)=>b.v-a.v)}
-// Win rates worked into one number per item and souvenir: 6,000 to 79,000 runs a hero plus a smaller sample of stronger
-// players, with the part taken off that an item owes only to its price (dear items stand in runs that went well anyway).
-const rtMemo={};
-function rate(h){return rtMemo[h.id]??=(()=>{const x=D.rate?.[h.id],o={i:{},s:{}};if(!x)return o;const put=(m,l,t)=>{if(t.length===l.length*2)l.forEach((k,i)=>{m[k]=+t.substr(i*2,2)})};
-  put(o.i,[...new Set([...h.it,...h.an,...Object.keys(h.si)])].filter(k=>I[k]?.p),x[0]);put(o.s,[...new Set([...h.so,...h.fx])],x[1]);return o})()}
-// something you hold already does the same job
-const AURA=[['vladmir','ristuls_devotion'],['mekansm','guardian_greaves'],['pipe','dc_vermillion_robe'],['ancient_janggo','dc_boots_of_bearing'],['cyclone','wind_waker']];
-function twice(id){if(!I[id]?.p||st.owned.includes(id))return 0;let v=0;const own=[...new Set(st.owned)].filter(x=>I[x]?.p);
-  if(own.some(x=>contains(x,id)))v=30;
-  if(BOOTS.includes(id)&&own.some(x=>BOOTS.includes(x)&&!contains(id,x)))v=Math.max(v,28);
-  if(AURA.some(a=>a.includes(id)&&a.some(x=>x!==id&&own.includes(x)&&!contains(id,x))))v=Math.max(v,22);return v}
-function synergy(id){const h=hero(),l=links(tags(IW[id]),flow(gives(id)),x=>x.i&&(x.i===id||!I[x.i].p)),p=f=>sumV(l.filter(f));
-  let v=clamp(p(x=>x.s)*6,-10,14)+clamp(p(x=>x.i)*2,-3,7)+clamp(p(x=>x.ab||x.a)*2.5,-4,9);for(const a of st.augs)if(a.k==='g:active'&&I[id].cd)v+=1;
-  return v+native('i',id,h)*(h.si[id]?1:2)}
-let fvKey='',fv={};
-// act 1: how runs did that held this item after the first boss, compared with other items of the same cost (317,000 replays, dc-build-brain,
-// December 2026, Jester and harder). Better teams also buy better, so only a part of the difference counts, and only as a small push
-const EARLY={vladmir:2.5,consecrated_wraps:2.5,dc_vambrace:2.5,cloak:1.8,splintmail:1.4,ogre_axe:1.2,staff_of_wizardry:1.1,lesser_crit:1.0,claymore:0.9,blade_of_alacrity:0.8,void_stone:0.8,ancient_janggo:0.7,broadsword:0.6,maelstrom:-0.6,yasha:-0.7,mithril_hammer:-0.8,falcon_blade:-0.8,ring_of_health:-0.9,quarterstaff:-1.0,aether_lens:-1.1,veil_of_discord:-1.1,pers:-1.3,sange:-1.5,mekansm:-1.5,talisman_of_evasion:-1.6,vanguard:-1.9};
-const early=id=>st.round<4&&!cfg.dmg?EARLY[id]||0:0;
-function finVal(id,h){if(cfg.dmg)return dmFin(id,h);const b=rate(h).i[id]??(id==='aghanims_shard'&&h.si[id]?clamp(47+clamp(shrink(h,h.si[id])*2.5,-12,14)+h.si[id][0]*.2,25,80):Math.min(52,finVal0(id,h)));if(h!==hero())return b;const k=st.hero+'|'+st.owned+'|'+st.souvs+'|'+st.round+'|'+st.augs.length+'|'+(live.boss?.n||'')+st.team.map(a=>a.h+a.it)+safeKey();if(k!==fvKey){fvKey=k;fv={}}
-  return fv[id]??=pwItem(id,clamp(58+(b+(RI[id]?roleVal(RI[id])*3.5-5.5:-3)-59)*1.4+synergy(id)+svItem(id)+cmItem(id)+bdItem(id)-twice(id)+bossVal(id)+teamVal(id)+safeVal(id)-(teamHas(id)?16:0)+sockAdj(id),4,99))}
-// how many shops it takes until the gold is there
-function shops(c){let g=st.gold,k=0;for(let i=st.round;g<c&&i<13;i++){g+=D.rounds[i].gold;k++}return g<c?9:k}
-const soon=c=>[1,.98,.95,.91,.87,.83,.79,.75,.72,.6][shops(c)];
-// the item you are building right now
-let foKey='',fo=null;
-function focus(){const k=st.hero+'|'+st.owned+'|'+st.souvs+'|'+st.round;if(k===foKey)return fo;foKey=k;fo=null;let b=0;const h=hero();for(const t of pool(h)){if(!I[t].p||st.owned.includes(t))continue;const n=need(t,st.owned);if(!n.used)continue;const v=finVal(t,h)+34*n.used/(n.used+n.cost);if(v>b){b=v;fo=t}}return fo}
-// lives, as measured over some 4,000 replays: they decide the finale, before act 3 an item is usually worth more
-function lifeVal(){const l=st.lives,r=st.round;if(r>=13)return l<=1?97:l===2?50:20;if(r>=10)return l<=0?97:l===1?60:20;
-  if(l<=0)return (r===3&&st.gold>=900)||(r===8&&st.gold>=2500)?92:55;return l===1?34:18}
+/* Shared by the live page and the manual field guide. */
+// SB is judgement from the souvenirs' texts. Per souvenir the skills it lives on (number in the hero's list) with what counts there, most important first:
+// d damage, c cooldown, r reach, t duration, n number of hits or charges, l skill level, a attack speed or damage, h healing or barrier, m speed, p chance.
+// After @ the kind of build it wants, when that is not simply the damage type of the first skill.
+const SB=Object.fromEntries(`flux_repulsor 1dcrl,double_bubble 2ctal@-1,blastfire_wraith 3drln@-1,attunement_core 4ctl@0,raging_rotor 3drl@0,red_mist_war_drum 1trlc/3dr@0,executioners_whetstone 4dl@1,bloody_stew 2htcl@0,
+bloated_bilesac 0drcl,fertile_wraps 1rcl/0dl,curse_whistle 2dcrl,engorgers_orb 3tdcl,frosty_locket 1dcrl/0h,miniature_igloo 2dtcl,chilling_cane 4dc/1dc/2d,arctic_coat 4drcl,damathryx_belt 3mtcl@0,quantum_knuckles 1crl@-1,ishkafels_kaleidoscope 2drcl,pocket_mirror 4dl/2c@0,
+gleaming_hammer 4dl/1cr/0d,sunward_armor 0drl/2dl@-1,pulsar_explosion 1dlr/4cl/3d,solar_battery 2dhl@-1,dezun_charm 4d/2cnl@0,gravediggers_cloak 1tcl@0,hexbloom_orchid 0dnl/4d@-1,nothl_sigil 3tcl@-1,rocket_rig 1dcrl,aviators_radio 2cdl/4dr,napalm_array 3nlc@-1,wingmans_badge 1drl/4dcl,
+seed_repeater 0dnl@-1,bandits_net 1drl,conifer_caltrops 0dnl/2mtl@0,squirrel_scope 3dcl@1,frostbound_compass 3dc/11d/0l,resounding_gong 12cd/0l,emberfall_gauntlets 7atcd/9d/2l@-1,meteoric_lodestone 8dc/2l,solar_mirror 9cdr/8d/2l,celestial_saddle 0cdr,sanctified_shroud 1dctl,prayer_beads 2cl@1,wizards_staff 3tcl/0c/1c@1,
+adepts_talon 5dpl@-1,kraws_old_faithful 2clr/6dl@-1,resonant_uchigatana 0dcnl@-1,shadowhawks_charm 7tcl/5c@-1,sea_legs 1drl/3ml,captains_wheel 4cl/1drl,claddish_cutlass 2drcl@-1,tiny_boat 4dlr/1cr,bottomless_gullet 1cdl,frogling_flippers 2dcl,swan_song_score 3dl,stomping_metronome 2drl/4l,
+pyrebrand 1htl@0,bronze_legion_emblem 0dcal,stonehall_gauntlet 2dhl@-1,commanders_warhorn 3dtcl@-1,dancing_dragon 1crl/2dl,brightest_core 2crl@-1,smoldering_soul 3nal/0d@-1,splintered_bolt 4dcl,porters_gauntlets 0drcl@0,springstep_boots 1cl/3drl@-1,royal_escort_sash 2hal@-1,tempest_wraps 3dtcl@-1,
+boomstick 0dcnl,total_rebuke 1dcl@-1,legion_standard 2ml/1d/0c@-1,colosseum 4dcl@0,starcallers_sight 1drcl,moonlit_fletching 2dcl,moonstrider_saddle 3namtl@-1,sunburst_quiver 4tacl/0d@-1,revenant_charm 0dnrcl,deadeye_flintlocks 2pnl/1dl@-1,restless_round 1ncrl/0dl,veilwalkers_shroud 3tdcl@-1,
+wheel_of_fortune 1dcrl,fatespinners_threads 2ctq/3dl,pyromancers_flint 3dl/1c/2c,false_prophets_manuscripts 4cl@0,lifeline_chain 2dcl,warped_saw 4drl/6r@1,barbed_plate 4dl/3ntl@1,whirlwind_rig 2cl/1drl@1,spread_shooter 3dncl@-1,sugarsnaps 2dcl,autocannon 1drl/4ctl,dragon_shells 1cdrl/4dt,
+drum_magazine 3tl@-1,sawed_off_barrel 2dl@-1,training_scope 4dcl@0,flak_bombs 1drcl,frenzied_whistle 0cml/2d@0,imperators_regalia 1mtcl/2dl@0,heavy_dice 2pdl@-1,planeshifting_gauntlets 3cl/2pd@-1,medic_spring 2cdl,spare_coil 1dtl,cluster_charge 0dcrl,bombastic_ordnance 3drnl,
+trick_hatchets 1dl/2dl@0,berserkers_kit 4pdl/1cn/2c@-1,rage_band 3nal@-1,hypnotic_salts 5tacl@-1,rampage_paws 1drl/4ct@0,bear_scouts_sash 3dn@-1,dirty_claws 1cr/3d@0,sharp_shredders 2nca@-1,miasma_fang 0dcrl,serpent_locket 1tacl/3d@0,nesting_urn 2cdl@0,spiteblood_gland 4dnl,
+dimensional_blade 4cdl@-1,rift_aid_kit 2cdl,reverberating_gloves 3hcnl@-1,aether_echoes 1dl/2cl/4cl,sunbreeze_twine 1ctdl@0,behemoths_sinew 2drcl,bladed_fletchettes 3tcl@-1,scattering_prism 4tqcl@-1`.replace(/\n/g,'').split(',').map(x=>{const[id,v]=x.trim().split(' '),[a,s]=v.split('@');return[id,{l:a.split('/').map(p=>{const m=/^(\d+)([a-z]+)$/.exec(p);return[+m[1],m[2]]}),s:s==null?null:+s}]}));
+
+const LK=[['q',/damage reduction/],['c',/cooldown reduction|charge restore/],['l',/ability level/],['a',/attack speed|attack damage|bonus damage per/],['h',/heal|lifesteal|regen|barrier/],['m',/speed|movement/],['p',/chance/],['d',/damage|dps|strikes|instances|per second|explosions|armor change/],['t',/duration/],['r',/radius|width|range|spread|distance/],['n',/count|charges|targets|bounce|total|additional|max|attacks|gunners/]];
+const lineK=n=>LK.find(x=>x[1].test(n))?.[0]||'x';
+
+// PWH per hero: number of the skill, what it brings, cooldown and duration at its top level (seconds). Numbers from the game files of 30 December 2026.
+// t5 damages the same enemy 5 times a second with magical or pure damage, n many such hits, s one such hit per use, b puts a debuff on enemies, c cheap to cast often,
+// m covers ground, a more or faster attacks, g gets you hit, k kills groups, h heals, p moves you at once, u ultimate. S or C behind it: only with Aghanim's Shard or Scepter.
+const PWH=Object.fromEntries(`arc_warden 1 t2 b1 12 6/2 a3 15 7/3 s b1 c3 k2 3/4 a2 u 45 20
+axe 1 g3 b2 12 3.3/2 b2 c2 6/3 s k2/4 c2 u 10
+bex 0 b2 k1 16/1 n b2 14 3/2 n b1 k3 12/3 t4 b2 u 90 14
+crystal_maiden 1 s b3 k2 c2 8/2 t4 b1 c2 6 3/4 n b2 k3 u 60 10
+dark_seer 1 s k1 12/2 t5 k3 9 26/3 t2S m3 9 6/4 s b2 u 100 21
+dawnbreaker 0 k3 11/1 t2 b2 12/2 h2/4 t2 h2 u 90
+dazzle 0 b3 15 8/1 h1 18 5.5/2 k2 h3 c3 7/3 a2 u 40 12/4 b1
+gyrocopter 1 n k2 c3 5.5 3/2 s b1/3 a3 k3/4 s b2 u 55
+hoodwink 0 b1 k2 c2 10/1 s b3 12/2 m3/3 s u 45
+invoker 3 n b1 15 6.2/5 s b2 17/7 a3 15 9/8 t2 k3 b1 20/9 s 12/11 t2 b3 23 11/12 s b3 36
+keeper_of_the_light 0 s k3 13/1 s b3 15/2 c3 11/3 u 75 50/4 sC b2C 55
+kez 0 k3 a2 12/1 a2 12 6/2 c3 7/3 b1 c3 7/4 b2 6/6 k2 u 30/7 b2 m1 u 30 12
+kunkka 1 n b3 k2 10/2 k3 a1 4/3 p1 12/4 s b2 u 70/5 sS b2S 12
+largo 1 s c2 6/2 t1 k3 14 7/3 b1 25/6 h2/7 m2
+legion_commander 0 s k3 13/1 h3 13 5/2 a2/3 u 60 12
+lina 0 n b2/1 s k3 c3 8/2 s b2 c2 7/3 a2/4 s u 50
+marci 0 s b1 9/1 s b2 p1 12/3 a3 b1 u 60 16
+mars 0 t2S s b2 k2 11/1 k3 b1 c2 8/2 g3/4 b1 u 45
+mirana 0 n/1 s k3/2 s 16/3 m2 a2/4 a2 u 100 16
+muerta 0 s b3 24 8/1 s b1 c2 10/2 a3/3 n a2 u 45 8/5 sS 12
+oracle 1 s b2 k2 c2 6/2 c3 h1/3 s h3 c3 2.5/4 h3 u 60 9/5 t1S h2S 30 7
+shredder 1 s k2 c3 4/2 s m2 c3 4/3 g3/4 t2 b2 k3 u 8/5 nS b1S 20 8
+snapfire 1 s b3 k2 c2 8/2 s b1 14/3 a3 b1 12 6/4 t2 b2 k3 u 100
+sniper 1 n b3 k2/2 a2 b1/3 a3 14 4/4 s c1 u 10/5 sS b2S 10
+spirit_breaker 0 m3 s 13/1 m3 16 7/2 s b2/3 s u 20
+techies 0 s b2 k2 c3 7/1 s b2 13 6/2 s 25/3 s k2 c3 u 12
+troll_warlord 1 s b2 c2 9/2 s b2 k2 9/3 a3/5 a3 u 70 6.5
+ursa 1 s b2 k2 c2 9/2 a3 9/3 a2 b1/4 u 30 5
+venomancer 0 b2 s 18 15/1 h2 a1 14 7/2 c3 k1 5 40/3 n b3/4 t4 b3 u 80
+void_spirit 1 s b1 11/2 s p3 b1 11/3 s k2 18/4 s p3 b2 u
+windrunner 1 b2 10/2 s k3 c2 8/3 m3 11 6/4 a3 u 40 16`.split('\n').map(l=>{const i=l.indexOf(' ');return[l.slice(0,i),l.slice(i+1).split('/').map(q=>{const p=q.split(' '),c=p.slice(1).map(x=>/^([a-z])([\d.]*)([SC]?)$/.exec(x)).filter(Boolean),n=p.slice(1).filter(x=>/^[\d.]+$/.test(x)).map(Number);return{i:+p[0],c:Object.fromEntries(c.map(m=>[m[1],{v:+m[2]||1,g:m[3]}])),cd:n[0]||0,dur:n[1]||0}})]}));
+// what sets a souvenir off. One that belongs to a skill of a hero and is not here lives on that skill (SB)
+const PWS=Object.fromEntries('frostbite_skull t,caustic_finale b,fatal_bonds b,curiosity c,deploy_turrets c,froglings c,aggrons_lucky_tibia c,nishai_totem c,overload c,whirling_death c,sun_beam c,pocket_mirror c,pyromancers_flint c,wizards_staff c,death_ward u,proximity_mine m,trample_hooves m,spectral_prowlers m,imperators_regalia m,damathryx_belt m,conifer_caltrops m,moon_glaive a,side_gunner a,gummy_vitamin a,gatling_core a,lightning_hands a,healing_hammer a,tailwind a,kazurai_katana a,juxtapose a,berserkers_blood a,tag_team a,counter_helix a,blastfire_wraith a,seed_repeater a,hexbloom_orchid a,smoldering_soul a,deadeye_flintlocks a,stonehall_gauntlet a,bristleback g,stormcrafters_armor g,shadow_wave g,clasureme_cloak g,barbed_plate g,eldwurms_heart k,bone_guard k,holy_persuasion k,dark_rift_scythe k,goblins_greed k,purification h,fire_remnant p,aether_echoes p'.split(',').map(x=>x.split(' ')));
+// items that set it off, strongest first, 1 to 3. A * only on heroes who live on attacks
+const PWI=Object.fromEntries(`t:radiance 3,dc_vermillion_robe 3,dc_giants_ring 2,mjollnir* 2,hydras_breath* 2,dc_ballista* 1
+b:shivas_guard 3,bloodstone 2,assault 2,radiance 2,gungir 2,veil_of_discord 1
+c:dc_spell_prism 3,octarine_core 3,dc_quickening_charm 2
+u:octarine_core 3,dc_spell_prism 3,dc_quickening_charm 2
+m:dc_force_boots 3,slippers_of_the_abyss 3,treads_of_ermacor 2,dc_boots_of_bearing 2,berserkers_sabatons 2,dc_minotaur_horn 2
+a:mjollnir 3,moon_shard 3,hydras_breath 2,butterfly 2,treads_of_ermacor 2
+g:dc_arcanists_armor 3,dc_vermillion_robe 3,crimson_guard 2,satanic 2
+h:guardian_greaves 3,wand_of_the_brine 2,dc_boots_of_bearing 2,pipe 2
+p:dc_force_boots 3,arcane_blink 3,swift_blink 3,overwhelming_blink 3,force_staff 2`.split('\n').map(l=>[l[0],l.slice(2).split(',').map(x=>{const[a,b]=x.split(' ');return{id:a.replace('*',''),at:a.includes('*'),v:+b}})]));
+// souvenirs that set off others
+const PWO=Object.fromEntries(`t:proximity_mine 3,deploy_turrets 3,ishkafels_kaleidoscope 2,spectral_prowlers 2,death_ward 2,sun_beam 2,fire_remnant 2,arcane_bolt 2,lightning_hands 2,stormcrafters_armor 1,unicycle 1
+b:frostbite_skull 3,proximity_mine 2,berserkers_blood 2,tag_team 1
+c:aggrons_lucky_tibia 3,runic_infusion 1
+u:aggrons_lucky_tibia 2
+m:unicycle 3,tailwind 3,shukuchi 2,clasureme_cloak 2,frenzied_whistle 3,spectral_prowlers 2
+a:gatling_core 3,side_gunner 2,blade_dance 1
+g:red_mist_war_drum 3
+k:caustic_finale 3,moon_glaive 2
+h:pyromancers_flint 3,curse_whistle 3,shadow_wave 2
+p:`.split('\n').map(l=>[l[0],l.slice(2).split(',').filter(Boolean).map(x=>{const[a,b]=x.split(' ');return{id:a,v:+b}})]));
+// finished items any hero can meet as a limited offer (dark_carnival_game_mode.vdata)
+const PWL=new Set('blink force_staff black_king_bar cyclone wind_waker swift_blink octarine_core solar_crest dagon_5 arcane_blink consecrated_wraps overwhelming_blink assault crimson_guard vladmir moon_shard radiance dc_boots_of_bearing guardian_greaves aether_lens pipe ultimate_scepter'.split(' '));
+// which kind of augment on the skill helps most, by what it is used for
+const PWA={t:'ctrld',n:'ctrnld',s:'cnrld',b:'crtnl',c:'cnl',m:'ctm',a:'catn',g:'ctr',k:'drcnl',h:'hcl',p:'cnl',u:'ctl'};
+
 /* ---------- souvenirs that make each other stronger ---------- */
 // How strongly two souvenirs work together, read from their texts: 3 changes how you play, 2 is strong, 1 helps, -2 means one undoes the other.
 // First group @ second group @ strength @ reason. The first rule that fits a pair counts.
@@ -1019,7 +1001,7 @@ pyromancers_flint@purification@3@Every spell also heals, and every heal deals da
 pyromancers_flint@fatespinners_threads@2@Extra Purifying Flames are reflected as damage.
 attunement_core@double_bubble,blastfire_wraith,gatling_core@2@A lasting second self doubles it.
 double_bubble@gatling_core,side_gunner,kazurai_katana,wisp_spirits@2@The field adds damage, speed and range for standing still.
-blastfire_wraith,seed_repeater,hexbloom_orchid,drum_magazine@gatling_core@3@Huge attack speed sets it off again and again.
+blastfire_wraith,seed_repeater,hexbloom_orchid@gatling_core@3@Huge attack speed sets it off again and again.
 scattering_prism@moon_glaive,kazurai_katana,lightning_hands@3@Whirlwind hits the whole room, and each arrow carries it.
 emberfall_gauntlets@lightning_hands,side_gunner@2@Piercing fireballs give every attack more targets.
 smoldering_soul,brightest_core@gatling_core,moon_glaive,side_gunner@2@More attacks carry the burn and the fireballs to more enemies.
@@ -1080,30 +1062,707 @@ stormcrafters_armor@veil_of_avernus,bristleback,counter_helix@1@Both want you to
 veil_of_avernus@jaw_of_the_vile,bottomless_gullet,old_pebble@1@You last longer up front.
 bone_guard,holy_persuasion@goblins_greed,strygwyrs_tooth,jaw_of_the_vile,froglings@1@Kills pay twice.`.split('\n').map(l=>l.split('@')).map(l=>[l[0].split(','),l[1].split(','),+l[2],l[3]]);
 const prMemo={};
-function pair(a,b){const p=pair0(a,b);if(cfg.dmg){const m=Math.round(dmPair(a,b));return m>0&&p.v>=0?{...p,v:Math.max(p.v,m>=3?2:1),t:p.t||`Measured: together about ${m}% more damage.`}:m<0&&p.v<=1?{v:0}:p}const q=p.v<0?null:V3[st.hero]?.p.find(x=>x[0]===a&&x[1]===b||x[0]===b&&x[1]===a);if(!q)return p;const n=q[2]>=20?2:1;return{v:Math.max(p.v,n),t:p.v>=n?p.t:`Runs with both won far more often on ${hero().n}.`,m:1}}
-function pair0(a,b){const k=a<b?a+'|'+b:b+'|'+a;if(k in prMemo)return prMemo[k];if(a===b)return prMemo[k]={v:0};const r=SETS.find(([x,y])=>(x.includes(a)&&y.includes(b))||(x.includes(b)&&y.includes(a)));if(r)return prMemo[k]={v:r[2],t:r[3]};
-  // two souvenirs that change the same skill
-  const s=S[a]?.ab?.find(x=>S[b]?.ab?.includes(x));return prMemo[k]=s?{v:1,t:`Both change ${s}.`}:{v:0}}
+
+const pbOf=id=>S[id]&&D.pb?.s[id]||null;
+
+const pbLink=(a,b)=>(pbOf(a)?.[9].find(x=>x[0]===b)||pbOf(b)?.[9].find(x=>x[0]===a))?.[1]||'';
+const pbClash=(a,b)=>D.pb?.clash.find(c=>c.includes(a)&&c.includes(b))?.[2]||'';
+const pbEng=(a,b)=>D.pb?.eng.find(e=>e[3].includes(a)&&e[3].includes(b))||null;
+const pbCap=t=>t?t[0].toUpperCase()+t.slice(1)+(/[.!?]$/.test(t)?'':'.'):'';
+const pbPool=h=>[...new Set([...h.so,...h.fx])].filter(x=>pbOf(x));
+
+// D.cmb per hero, strongest first: [souvenir s:id or skill a:number, augments the skill needs, why it works, damage against the average run of this hero in
+// percent with it at all and with the build that suits it best, runs, best run, do its own augments pay (2 yes, 1 a little or unknown, 0 no), percent with 0-1,
+// 2-4 and 5+ of its own augments, items, augments (a.skill.number or v.souvenir.number), souvenirs that go with it (each with percent), items that did worse].
+// Source: 4,557 finished runs up to Puppet King (umidsodikov/midway-of-madness-plus, MIT). The percent of the best build come from runs it was not learnt from.
+let cmU={};
+function cmAll(h=hero()){return cmU[h.id]??=(D.cmb?.[h.id]||[]).map(r=>{const s=r[0][0]==='s',id=r[0].slice(2),ab=s?null:h.ab[id]?.n;if(s?!S[id]:!ab)return null;
+  const key=k=>{const p=k.split('.');return p[0]==='a'?`a:${h.id}:${p[1]}:${p[2]}`:`s:${p[1]}:${p[2]}`};
+  return{f:s?'s:'+id:'a:'+ab,id:s?id:null,ab,i:s?null:id,n:s?S[id].n:ab,thr:r[1],how:r[2],all:r[3],best:r[4],runs:r[5],top:r[6],pay:r[7],d:r[8],it:r[9].filter(x=>I[x[0]]),au:r[10].map(([k,v])=>[key(k),v]),sv:r[11].filter(x=>S[x[0]]),low:r[12].filter(x=>I[x])}}).filter(Boolean)}
+
+// What some items get stronger from
+const IW={mjollnir:'as 1 multi .6',maelstrom:'as 1 multi .6',hydras_breath:'as 1 dmg .5',specialists_array:'dmg 1 as .5',greater_crit:'dmg 1 as .6',lesser_crit:'dmg 1 as .6',dc_giants_ring:'str 1',dc_havoc_hammer:'str 1 cdr .5',dc_khanda:'dmg 1 crit .5',dc_vermillion_robe:'hp 1',crimson_guard:'hp .7',dc_timeless_relic:'debuff .6 int .5',devastator:'int 1',witch_blade:'int 1',dc_paladin_sword:'dmg .7',monkey_king_bar:'as 1',moon_shard:'dmg .8 crit .6 hit .8',refresher:'mana .5',bloodstone:'spell .7',octarine_core:'mana .3 spell .4',dc_princes_knife:'multi 1',bfury:'dmg 1 crit .6',overwhelming_blink:'str 1',dc_ballista:'as .5',watchers_gaze:'as .6'};
+const GX={mjollnir:'hit 1',maelstrom:'hit .7',hydras_breath:'hit 1 multi 1',specialists_array:'multi .8',greater_crit:'crit 1',lesser_crit:'crit .7',dc_khanda:'crit .4',dc_penta_edged_sword:'crit .6',dc_ballista:'hit .8',dc_enchanted_quiver:'hit .5',skadi:'hit .4 debuff .5',watchers_gaze:'debuff .6',desolator:'debuff .5',monkey_king_bar:'hit 1',bfury:'multi 1',vladmir:'dmg .4',ristuls_devotion:'dmg .4 spell .2',devastator:'hit .5 debuff .5',witch_blade:'hit .4 debuff .4',dc_timeless_relic:'debuff 1',radiance:'debuff .6',shivas_guard:'debuff .5',gungir:'debuff .6',rod_of_atos:'debuff .3',refresher:'cdr .8 heal .7',mekansm:'heal .7',guardian_greaves:'heal 1',dc_boots_of_bearing:'heal 1',dc_tranquil_boots:'heal .6',pipe:'heal .8',wand_of_the_brine:'heal 1',ethereal_blade:'spell .5',mage_slayer:'hit .3 debuff .4',veil_of_discord:'spell .5 debuff .3',bloodstone:'spell .4'};
+const UN={dmg:60,as:70,str:30,agi:30,int:30,hp:400,mana:400,heal:14,armor:12,ms:70,cdr:18,spell:12,range:200};
+const tags=s=>{const o={},a=(s||'').split(' ');for(let i=0;i+1<a.length;i+=2)o[a[i]]=+a[i+1];return o};
+const giveMemo={};
+function gives(id){return giveMemo[hero().attr+":"+id]??=(()=>{const o=tags(GX[id]),add=(k,v)=>{o[k]=Math.min(1.4,(o[k]||0)+v/UN[k])};
+  for(const s of I[id]?.s||[]){const n=Math.max(...(s.match(/\d+(\.\d+)?/g)||[0]).map(Number)),t=s.toLowerCase().replace(/^\+?[\d./%]+\s*/,'');
+    if(/^damage|^bonus damage/.test(t))add('dmg',n);else if(t==='attack speed')add('as',n);else if(t==='strength')add('str',n);else if(t==='agility')add('agi',n);else if(t==='intelligence')add('int',n);
+    else if(t==='all attributes'){add('str',n);add('agi',n);add('int',n)}else if(t==='selected attribute'){const m=hero().attr;add(m==='uni'?'str':m,n)}
+    else if(t==='health')add('hp',n);else if(t==='mana')add('mana',n);else if(t==='hp regen')add('heal',n);else if(t==='armor')add('armor',n);else if(/^mov?e(ment)? speed/.test(t))add('ms',s.includes('%')?n*4:n);else if(t==='cooldown reduction')add('cdr',n);else if(t==='spell amplification')add('spell',n);else if(t==='attack range'||t==='melee attack range')add('range',n)}
+  return o})()}
+const dot=(w,g)=>{let s=0;for(const k in w){const q=k==='main'?(hero().attr==='uni'?'str':hero().attr):k;s+=w[k]*(g[q]||0)}return s};
+/* What works together. Every skill, souvenir, item and augment says what it needs and what it brings (attack damage, casts, debuffs, a
+   pulled group, healing an ally, ...). The skills together make the hero's profile, and augments and souvenirs on a skill make it count for more. */
+let TG=null;const cbMemo={};
+function pack(t){if(t in cbMemo)return cbMemo[t];TG??=Object.fromEntries((D.combo?.k||'').split(' ').map(x=>[x[0],x.slice(1)]));const o={};for(const m of t.matchAll(/(-?)([A-Za-z])(X|\d)/g))o[TG[m[2]]]=(m[1]?-1:1)*(m[3]==='X'?1:m[3]/10);return cbMemo[t]=o}
+const sNeed=id=>pack((D.combo?.s[id]||'>').split('>')[0]),sGive=id=>pack((D.combo?.s[id]||'>').split('>')[1]);
+const skillTags=h=>(D.combo?.a[h.id]||'').split(';').map((x,i)=>{const p=x.split('>');return{n:h.ab[i]?.n,w:pack(p[0]),g:pack(p[1]||''),k:+p[2]||0}});
+// more cooldown reduction means more casts, more attack speed more hits
+function flow(g){const o={...g},a=(k,f,q)=>{if(g[f])o[k]=(o[k]||0)+g[f]*q};a('cast','cdr',.5);a('ult','cdr',.5);a('hit','as',.5);a('move','ms',.3);return o}
+/* Shared souvenir ratings. The display can show just a few pathways, but every
+   trigger and every held souvenir participates in the comparison. */
+const comboHeld=()=>[...new Set(st.souvs)].filter(s=>S[s]&&(!S[s].h||S[s].h===st.hero)).sort();
+const comboFits=s=>comboHeld().every(x=>pair0(x,s).v>=0);
+function comboKey(){
+  const b=st.bd?.[st.hero];
+  return [st.hero,st.round,st.souvs,st.sg,st.owned,st.augs.map(a=>[a.k,a.r,a.on].join('/')),
+    b?.s,b?.f,b?.route,st.diff,st.gold,st.lives,cfg.dmg,cfg.aim].join('|')
+}
+
+// Resolve conflicting advice once. A clash trumps shared stats, skills and named partners.
+function pair0(a,b){
+  if(a===b||!S[a]||!S[b])return {v:0};
+  const k=[a,b].sort().join('|');
+  if(prMemo[k])return prMemo[k];
+  const clash=pbClash(a,b);
+  if(clash)return prMemo[k]={v:-2,t:clash};
+  const rule=SETS.find(([x,y])=>x.includes(a)&&y.includes(b)||x.includes(b)&&y.includes(a));
+  if(rule)return prMemo[k]={v:rule[2],t:rule[3]};
+  const link=a<b?pbLink(a,b):pbLink(b,a);
+  if(link)return prMemo[k]={v:2,t:pbCap(link)};
+  for(const [s,other] of [[a,b],[b,a]]){
+    const trigger=PWO[PWS[s]]?.find(x=>x.id===other);
+    if(trigger)return prMemo[k]={v:trigger.v===3?2:1,t:S[other].n+' helps trigger '+S[s].n+'.'};
+  }
+  const skill=S[a].ab?.find(n=>S[b].ab?.includes(n)),group=pbEng(a,b);
+  if(skill)return prMemo[k]={v:1,t:'Both change '+skill+'.'};
+  // A shared timing window isn't a synergy. Heals need a way to convert them to damage.
+  if(group&&!group[3].includes('shopkeepers_favor')&&
+      (!group[3].includes('purification')||[a,b].some(x=>x==='purification'||x==='pyrebrand')))
+    return prMemo[k]={v:1,t:group[1]};
+  return prMemo[k]={v:0}
+}
+
+// Each result has the number of finals, wins, and expected wins from players
+// on that hero at the same difficulty and similar net worth going into the finale.
+// Prefer the most specific observed subset. Never credit an unobserved third piece.
+function comboSamples(ids,required){
+  const table=D.results?.h[st.hero],out=[];
+  if(!table||cfg.dmg)return out;
+  const list=[...new Set(ids)].sort();
+  function visit(start,group){
+    if(group.length&&(!required||group.includes(required))){
+      const data=table[group.join('+')];
+      if(data)out.push({ids:group,data})
+    }
+    if(group.length<3)for(let i=start;i<list.length;i++)visit(i+1,[...group,list[i]])
+  }
+  visit(0,[]);
+  return out.sort((a,b)=>b.ids.length-a.ids.length||b.data[''][0]-a.data[''][0])
+}
+function comboGear(){
+  const counts=new Map();
+  for(const a of st.augs)if(a.k.startsWith('a:'+st.hero+':')){
+    const tag='a:'+a.k.split(':')[2];
+    counts.set(tag,(counts.get(tag)||0)+1)
+  }
+  return [...new Set(st.owned.map(x=>'i:'+x)),...[...counts].filter(([,n])=>n>=2).map(([tag])=>tag)]
+}
+function comboResult(groups,extra='',gear=[]){
+  const best=groups.find(g=>g.data[extra]);
+  if(!best)return null;
+  // An item paired with a skill needs two actual upgrades on that skill.
+  // For a prospective upgrade, only condition on items already owned.
+  const candidates=extra?[extra]:gear.filter(x=>best.data[x]);
+  // When describing a current build, prefer an observed joint result and
+  // otherwise the most common matching item or skill, regardless of win rate.
+  let key=extra||candidates.sort((a,b)=>best.data[b][0]-best.data[a][0])[0]||'';
+  for(const a of candidates)for(const b of gear){
+    if(a[0]===b[0])continue;
+    const both=a[0]==='i'?a+'+'+b:b+'+'+a;
+    if(best.data[both]&&(!key.includes('+')||best.data[both][0]>best.data[key][0]))key=both
+  }
+  const [n,w,e]=best.data[key];
+  // An item or skill gets only the difference above the souvenirs' own result.
+  // Pull small samples toward zero and cap their influence on the rating.
+  const tags=key?key.split('+'):[];
+  const baseline=tags.find(t=>t!==extra)||'';
+  const [count,wins,expected]=best.data[baseline];
+  const change=(w-e)-(extra?n*(wins-expected)/count:0);
+  return {ids:best.ids,tags,n,w,e,points:clamp(100*change/(n+80),-7,7)}
+}
+function comboRecord(q){
+  if(!q)return '';
+  const tags=q.tags.map(t=>t[0]==='i'?I[t.slice(2)].n:'2+ augments on '+hero().ab[t.slice(2)].n);
+  const names=q.ids.map(s=>S[s].n).concat(tags).join(' + ');
+  return 'Players with '+names+' won '+q.w+' of '+q.n+' public finales ('+Math.round(100*q.w/q.n)+'%). Similar '+hero().n+' runs won '+Math.round(100*q.e/q.n)+'%.'
+}
+
+// Strength 1..3 and the kinds of upgrades that help the trigger. Include both
+// signature skills and general triggers, e.g. Pocket Mirror uses Wall AND cheap casts.
+function comboSkills(id,h=hero()){
+  const ch=PWS[id],out=[],tags=skillTags(h);
+  // Blood Rite is tied to the first ability, not every cast. Sun Beam needs
+  // a unit target. Counter Helix counts attacks both dealt and received.
+  if(id==='strygwyrs_tooth'&&h.id!=='invoker'){
+    const q=['bex','dawnbreaker','dazzle','hoodwink','keeper_of_the_light','kez','legion_commander','marci','mars','muerta','spirit_breaker','techies','venomancer'].includes(h.id)?0:1;
+    const f=PWH[h.id]?.find(x=>x.i===q);
+    if(f)out.push({f,v:2.5,L:'cnr',ch:'first'})
+  }
+  for(const f of PWH[h.id]||[]){
+    if(id==='sun_beam'){
+      if(tags[f.i]?.g.utarget)out.push({f,v:2.5,L:'cnl',ch:'target'});
+      continue
+    }
+    if(id==='counter_helix'&&f.c.g)out.push({f,v:f.c.g.v,L:PWA.g,ch:'g'});
+    if(id==='tether'&&f.c.h)out.push({f,v:f.c.h.v,L:PWA.h,ch:'h',g:f.c.h.g});
+    const c=f.c,x=ch==='t'?c.t||c.n||c.s:c[ch];
+    if(!x)continue;
+    const type=ch==='t'?(c.t?'t':c.n?'n':'s'):ch;
+    let v=ch!=='t'?x.v:c.t?(x.v>=4?3:x.v>=2?2.5:2):c.n?2.5:c.c?1.5:1;
+    if(c.u&&ch!=='u'&&f.cd>=45)v--;
+    if(v>0)out.push({f,v,g:x.g,L:PWA[type],ch})
+  }
+  for(const [n,[i,L]] of (SB[id]?.l||[]).entries()){
+    const f=PWH[h.id]?.find(x=>x.i===i)||{i,c:{},cd:0,dur:0};
+    if(h.ab[i])out.push({f,v:n?2:3,L,ch:'x'})
+  }
+  return out.sort((a,b)=>b.v-a.v)
+}
+
+// Fill gaps in the hero's regular pool. Stat matches already get a small
+// bonus in live synergy(), so only name the best fits and avoid double counting.
+function comboAlternatives(id,parts,options,add){
+  if(options.some(x=>parts.get('i:'+x)?.v>0))return;
+  const needs=sNeed(id),offers=flow(sGive(id));
+  const army=['chaotic_sacrifice','bone_guard','holy_persuasion'].includes(id);
+  const fits=options.map(x=>{
+    const g=flow(gives(x));
+    let v=dot(needs,g)+dot(tags(IW[x]),offers);
+    if(army&&['assault','ristuls_devotion','dc_boots_of_bearing','vladmir','watchers_gaze'].includes(x))v+=1;
+    if(id==='healing_ward')v+=g.heal||0;
+    if(id==='unicycle')v+=x==='dc_giants_ring'?1:g.spell||0;
+    if(id==='kraken_shell'||id==='clasureme_cloak')v+=(g.hp||0)+(g.armor||0)*.5;
+    return {x,v}
+  }).filter(x=>x.v>.25&&!parts.has('i:'+x.x)).sort((a,b)=>b.v-a.v);
+  for(const {x,v} of fits.slice(0,3))add(x,clamp(v*6,3,7),{stats:true})
+}
+const comboGate=g=>g==='S'?'aghanims_shard':'ultimate_scepter';
+const comboRank=(lines,L)=>Math.min(...lines.map(l=>{
+  const q=L.indexOf(lineK(l[0].toLowerCase()));
+  return q<0?99:q
+}));
+
+// Per souvenir keep the strongest reason for each piece. Keys are i:item,
+// a:skill index for a level, and full augment keys for specific upgrades.
+function comboProfile(id){
+  const h=hero(),book=pbOf(id),combo=cmAll(h).find(c=>c.id===id),parts=new Map();
+  const put=(key,v,info={})=>{
+    if(!parts.has(key)||v>parts.get(key).v)parts.set(key,{s:id,v,...info})
+  };
+  const item=(x,v,info)=>{if(I[x])put('i:'+x,v,info)};
+  const skill=(i,v)=>{if(h.ab[i])put('a:'+i,v)};
+  const own=x=>st.owned.includes(x),unlocked=u=>!u.p||own(u.p==='Shard'?'aghanims_shard':'ultimate_scepter');
+  const speedCap=id==='drum_magazine'||id==='gatling_core'||st.souvs.some(s=>s==='drum_magazine'||s==='gatling_core');
+  for(const {id:x,v,at} of PWI[PWS[id]]||[]){
+    if(at&&h.dt!=='p'&&st.bd?.[h.id]?.s!==-1)continue;
+    if(PWS[id]==='a'&&speedCap)continue;
+    item(x,2+2*v,{trigger:true})
+  }
+  const skills=comboSkills(id,h);
+  for(const {f,v,g,L} of skills){
+    const a=h.ab[f.i],gate=g&&comboGate(g);
+    if(!a)continue;
+    if(gate)item(gate,8+v,{gate:true,ab:a.n,strength:v});
+    if(gate&&!own(gate)||v<1.5&&skills[0].v>=2)continue;
+    skill(f.i,v*3);
+    a.g.forEach((u,j)=>{
+      if(!unlocked(u))return;
+      const rank=comboRank(u.l,L);
+      if(rank<99)put('a:'+h.id+':'+f.i+':'+j,Math.max(2,10-1.5*rank)*Math.min(1,v/2.5),{ab:a.n,gateItem:gate})
+    });
+    if(f.cd&&L.slice(0,3).includes('c')&&f.dur<f.cd){
+      for(const x of ['dc_quickening_charm','dc_spell_prism','octarine_core'])item(x,5,{ab:a.n})
+    }
+  }
+  const addAug=(k,v)=>{
+    const [kind,owner,i,j]=k.split(':');
+    if(kind==='s'&&owner===id&&S[id].g?.[i])put(k,v);
+    if(kind==='a'&&owner===h.id&&h.ab[i]?.g[j]){
+      if(!unlocked(h.ab[i].g[j]))return;
+      put(k,v,{ab:h.ab[i].n});
+      skill(i,v*.7)
+    }
+  };
+  if(id!=='shopkeepers_favor')book?.[7].forEach((x,i)=>item(x,7-i*.6));
+  book?.[8].forEach((k,i)=>addAug(k,(k[0]==='s'?5:9)-i*.7));
+  if(combo){
+    const confidence=combo.runs/(combo.runs+35);
+    for(const [x,n] of combo.it)item(x,4+clamp(n*confidence,0,7));
+    for(const [k,n] of combo.au)addAug(k,4+clamp(n*confidence,0,7));
+    for(const x of combo.low)parts.set('i:'+x,{s:id,v:-4*confidence})
+  }
+  if(id!=='shopkeepers_favor')comboAlternatives(id,parts,pool(h).filter(x=>I[x].p),item);
+  return parts
+}
+
+// Shared pieces get a diminishing bonus. A second mention of the same effect
+// within a single souvenir, or two incompatible souvenirs, cannot stack.
+let comboCacheKey='',comboCache;
+function comboState(){
+  const key=comboKey();
+  if(comboCacheKey===key)return comboCache;
+  const ids=comboHeld(),groups=comboSamples(ids),gear=comboGear(),profiles=new Map(),support=new Map();
+  const profile=s=>{
+    if(!profiles.has(s))profiles.set(s,comboProfile(s));
+    return profiles.get(s)
+  };
+  const chosen=st.bd?.[st.hero]?.f;
+  const focus=chosen?.startsWith('s:')&&!ids.includes(chosen.slice(2))?null:chosen;
+  for(const s of ids){
+    const preferred=focus==='s:'+s;
+    const weight=(s===st.sg?.6:1)*(preferred?1.3:focus?.65:1);
+    for(const [k,x] of profile(s)){
+      if(!support.has(k))support.set(k,[]);
+      support.get(k).push({...x,v:x.v*weight})
+    }
+  }
+  const scores=new Map();
+  const score=k=>{
+    if(scores.has(k))return scores.get(k);
+    const parts=(support.get(k)||[]).sort((a,b)=>b.v-a.v||a.s.localeCompare(b.s));
+    const sources=[];
+    for(const x of parts)if(x.v>0&&sources.every(y=>pair0(x.s,y.s).v>=0))sources.push(x);
+    const first=sources[0],more=sources.slice(1);
+    const penalty=parts.filter(x=>x.v<0).reduce((n,x)=>n+x.v,0);
+    const v=(first?.v||0)+Math.min(7,more.reduce((n,x)=>n+x.v*.55,0))+Math.max(-6,penalty);
+    const tag=k.startsWith('a:'+st.hero+':')?'a:'+k.split(':')[2]:k;
+    const result=groups.length&&/^[ia]:/.test(tag)?comboResult(groups,tag,gear):null;
+    const value={sources,first,v,result};
+    scores.set(k,value);
+    return value
+  };
+  comboCacheKey=key;
+  return comboCache={ids,groups,gear,profile,score}
+}
+function comboReason(k){
+  const {first,sources}=comboState().score(k);
+  if(!first)return exampleWhy(k);
+  const names=sources.slice(0,3).map(x=>S[x.s].n).join(' + ');
+  const gate=sources.find(x=>x.gate);
+  if(gate)return 'Opens '+gate.ab+' for '+S[gate.s].n;
+  if(first.ab&&k[0]==='a')return first.ab+' supports '+names;
+  if(first.ab&&sources.length===1)return 'More '+first.ab+' for '+names;
+  return 'Supports '+names
+}
+function comboEvidence(k){
+  if(exampleBoost(k)){
+    const path=examples().active;
+    if(k===path.x.k||k==='i:'+path.item)
+      return exampleWhy(k)+'. '+I[path.item].n+' + '+path.skill.n+'. '+exampleCheck(path)
+  }
+  return comboRecord(comboState().score(k).result)
+}
+
+// What a new souvenir adds right now. Distinguish items already in the bag,
+// spell investments, and the ability to complete a recorded group of three.
+function comboOffer(id){
+  const {ids,profile,gear}=comboState(),why_=[];
+  if(ids.includes(id))return {v:0,why:[]};
+  const parts=profile(id),items=[...new Set(st.owned)].filter(x=>parts.get('i:'+x)?.v>0);
+  const skills=new Set(),upgrades=st.augs.filter(a=>{
+    if(!parts.has(a.k))return false;
+    if(a.k[0]==='a')skills.add(aug(a.k).ab);
+    return true
+  });
+  const ready=items.map(x=>I[x].n).concat([...skills]);
+  if(ready.length)why_.push(why('Already supported by '+ready.slice(0,3).join(' and ')+'.','tip'));
+  let v=Math.min(10,items.length*3+upgrades.length*2);
+  const partner=exampleBoost('v:'+id);
+  if(partner){
+    v+=partner;
+    why_.push(why(exampleWhy('v:'+id)+'.','stats'))
+  }
+  const recorded=exampleOffer(id);
+  if(recorded){
+    const {x}=recorded;
+    v+=recorded.v;
+    why_.push(why('A public '+exampleRoles[x.r].toLowerCase()+' build paired it with '+I[x.i[0]].n+' and '+aug(x.k).n+'.','stats'))
+  }
+  const shared=new Map(),available=new Set(pool());
+  for(const s of ids){
+    if(pair0(s,id).v<0)continue;
+    for(const [k,x] of profile(s)){
+      const strength=Math.min(x.v,parts.get(k)?.v||0);
+      if(strength>=6&&(k.startsWith('a:')||k.startsWith('i:')&&available.has(k.slice(2))))
+        shared.set(k,Math.max(shared.get(k)||0,strength))
+    }
+  }
+  if(shared.size){
+    const [k]=[...shared].sort((a,b)=>b[1]-a[1])[0],p=k.split(':');
+    const name=p[0]==='i'?I[p[1]].n:hero().ab[p.length===2?p[1]:p[2]].n;
+    v+=Math.min(6,2+shared.size);
+    why_.push(why(name+' also supports a souvenir you hold.','tip'))
+  }
+  const together=[...ids,id],trio=D.pb?.trio?.[st.hero];
+  if(trio&&trio[0].includes(id)&&trio[0].every(x=>together.includes(x))&&ids.every(x=>pair0(id,x).v>=0)){
+    const [,text,n,change]=trio;
+    v+=change==null?2:clamp(change*n/(n+30),-5,14);
+    why_.push(why(text,'tip'));
+    if(change!=null)why_.push(why(n+' players with at least two of '+trio[0].map(s=>S[s].n).join(', ')+' averaged '+(change>0?'+':'')+change+'% damage.','stats'))
+  }
+  const groups=comboSamples(together,id),q=comboResult(groups,'',gear);
+  if(q){
+    v+=q.points*(q.ids.length>1?1:.55);
+    why_.push(why(comboRecord(q),'stats'))
+  }
+  return {v,why:why_}
+}
+
+// Let combination strength separate several excellent choices even when their
+// normal hero ratings would all reach 99. A direct conflict cannot earn an A.
+function comboRating(base,bonus,clash){
+  const v=comboHeld().length?55+(base-55)*.8+bonus:base+bonus;
+  if(clash)return clamp(v,4,54);
+  return v>83?99-16*Math.exp((83-v)/16):Math.max(4,v)
+}
+/* Pick one attainable public build. An example is one player's actual finish.
+   Only its souvenir, one item and one exact augment were checked together. */
+const exampleRoles=['Wave clear','Boss rounds','Healing','Survival'];
+const exampleGoal=()=>st.bd?.[st.hero]?.route||'auto';
+const exampleOwn=id=>st.owned.some(x=>contains(x,id));
+const exampleCount=k=>st.augs.filter(x=>x.k===k).length;
+const exampleGate=k=>aug(k).p==='Shard'?'aghanims_shard':aug(k).p?'ultimate_scepter':null;
+
+const exampleRepeated=x=>x.repeat[0]>=2&&(x.repeat[0]-1)/x.repeat[1]>=.20;
+function exampleOption(s,x,ids,profile,available,focus,budget){
+  const item=x.i[0],skill=aug(x.k),gate=exampleGate(x.k);
+  const id=s+'.'+x.r,owned=exampleOwn(item),copies=exampleCount(x.k);
+  const gateNeeded=gate&&!exampleOwn(gate)&&!copies;
+  // A missing partner from the example is optional. Never chase a conflict.
+  const missing=x.s.filter(v=>!ids.includes(v));
+  const together=x.s.filter(v=>v!==s&&ids.includes(v));
+  const remaining=owned?{cost:0,used:0,bag:st.owned}:need(item,st.owned);
+  const price=remaining.cost+(gateNeeded&&gate!==item?need(gate,remaining.bag).cost:0);
+  const [hits,total]=x.repeat,[n,w,e]=x.check||[0,0,0];
+  const delta=clamp(100*(w-e)/(n+50),-6,6);
+  const repeated=exampleRepeated(x);
+  const coreMatches=Number(owned)+Number(copies>0);
+  const parts=profile(s);
+  const connects=parts.get(x.k)?.v>0||parts.get('i:'+item)?.v>0;
+  const supportsFocus=!focus||(focus[0]==='s'?s===focus.slice(2):
+    Object.keys(x.a).some(k=>k[0]==='a'&&aug(k).ab===focus.slice(2)));
+  let blocked='';
+  if(!supportsFocus)blocked='A different build focus is selected.';
+  else if(!comboFits(s)||missing.some(v=>!comboFits(v)))blocked='Conflicts with a souvenir you hold.';
+  else if(!owned&&(!available.has(item)||BOOTS.includes(item)&&st.owned.some(i=>BOOTS.includes(i)&&!contains(item,i))))
+    blocked='This item does not fit your available shop or boots.';
+  else if(gateNeeded&&!available.has(gate))blocked='The required upgrade is outside your shop pool.';
+  else if(price>budget)blocked='There is too little gold left in this run.';
+  else if(st.round>13)blocked='Shopping has ended.';
+
+  // Auto needs a repeat of the advertised result. A favorable win record
+  // alone does not make a good healing, survival or damage example.
+  const auto=!blocked&&s!==st.sg&&s!=='shopkeepers_favor'&&repeated&&delta>-2;
+  const overlap=x.i.slice(1).filter(exampleOwn).length+
+    Object.keys(x.a).filter(k=>k!==x.k&&k[0]!=='g'&&exampleCount(k)).length;
+  const boss=['boss','final'].includes(D.rounds[st.round]?.kind);
+  const role=x.r===3&&st.lives<=1?5:x.r===1&&boss?3:x.r===0&&!boss?1:x.r===2&&x.stat[0]<25000?-3:0;
+  const strength=delta+Math.min(4,(hits-1)*.7)+6*(hits-.2*total)/(total+6)
+    +Number(connects)*2+Number(x.k[0]==='s')*1.5+role
+    +together.length*7+coreMatches*6+Math.min(4,overlap)+Math.min(3,remaining.used/1000)
+    -Math.min(3,missing.length)-Number(!!gateNeeded)*2-Math.abs(Math.min(x.d,6)-(st.diff+1))*.4;
+  return {id,s,x,item,skill,gate:gateNeeded?gate:null,copies,owned,blocked,auto,strength,delta,repeated}
+}
+
+let exampleKey='',exampleCache;
+function examples(){
+  const key=comboKey();
+  if(key===exampleKey)return exampleCache;
+  const options=[],choice=exampleGoal(),table=D.builds?.h?.[st.hero];
+  if(!cfg.dmg&&table&&st.souvs.length){
+    const {ids,profile}=comboState(),available=new Set(pool()),focus=st.bd?.[st.hero]?.f;
+    const budget=st.gold+futureGold()*.8;
+    for(const s of ids)for(const x of table[s]||[])
+      options.push(exampleOption(s,x,ids,profile,available,focus,budget));
+    options.sort((a,b)=>Number(!!a.blocked)-Number(!!b.blocked)||Number(b.auto)-Number(a.auto)||b.strength-a.strength||a.id.localeCompare(b.id))
+  }
+  const selected=options.find(x=>x.id===choice),automatic=options.find(x=>x.auto);
+  const active=choice==='off'?null:selected?selected.blocked?null:selected:automatic;
+  const boosts=new Map();
+  if(active){
+    const {s,x,item,owned,copies,gate,delta}=active;
+    const manual=active===selected;
+    const weight=manual?1:clamp(.74+.04*delta+.08*Number(owned||copies>0),.55,1);
+    const add=(k,v)=>boosts.set(k,Math.max(boosts.get(k)||0,v*weight));
+    // A gate comes first. The observed stack count is a target, not a reason
+    // to recommend unlimited copies. Other gear is never copied wholesale.
+    if(gate)add('i:'+gate,19);
+    if(!owned&&s!=='shopkeepers_favor')add('i:'+item,gate?9:copies?22:17);
+    if(!gate&&copies<x.a[x.k])add(x.k,owned?26:22);
+    if(x.k[0]==='a'&&!gate)add('a:'+x.k.split(':')[2],9);
+    const {score}=comboState();
+    for(const [k,count] of Object.entries(x.a)){
+      if(k===x.k||k[0]==='g'||exampleCount(k)>=count||!score(k).first)continue;
+      const needs=exampleGate(k);
+      if(needs&&!exampleOwn(needs))continue;
+      add(k,Math.min(10,4+count*2));
+      if(k[0]==='a')add('a:'+k.split(':')[2],4)
+    }
+    for(const v of x.s)if(v!==s&&comboFits(v)&&pair0(s,v).v>0)add('v:'+v,6)
+  }
+  exampleKey=key;
+  return exampleCache={options,active,selected,automatic,boosts}
+}
+
+function exampleBoost(k){
+  if(cfg.dmg||!st.souvs.length)return 0;
+  return examples().boosts.get(k)||0
+}
+// Ratings stop at 99. Resolve close shop decisions using the missing piece,
+// especially when a cheap part carries the exact upgrade. Respect sockets.
+function examplePriority(c){
+  if(c.v<55||!st.souvs.length||cfg.dmg)return 0;
+  const p=examples().active;
+  if(!p)return 0;
+  const target=p.gate||p.item;
+  const gear=c.gain?.includes(target)&&exampleBoost('i:'+target)?8:0;
+  const upgrade=exampleBoost(p.x.k)&&c.augs?.some(a=>a.k===p.x.k&&(a.v??c.v)>16);
+  if(!upgrade||c.so&&!c.so.h)return gear;
+  return Math.max(gear,p.owned?14:10)
+}
+function exampleWant(){
+  const p=examples().active;
+  if(!p)return null;
+  if(p.gate)return {id:p.gate,name:I[p.gate].n};
+  if(!p.owned&&exampleBoost('i:'+p.item)){
+    const part=need(p.item,st.owned).miss[0];
+    return {id:part||p.item,name:(part?I[part].n+' for ':'')+I[p.item].n}
+  }
+  if(exampleBoost(p.x.k))return {name:p.skill.n};
+  return null
+}
+function exampleWhy(k){
+  if(!exampleBoost(k))return '';
+  const {s,x,gate}=examples().active;
+  if(k==='i:'+gate)return 'Unlocks '+aug(x.k).n;
+  return exampleRoles[x.r]+' with '+S[s].n+' in a public win'
+}
+// Apply once after ordinary ratings. Move a core upgrade near the front even
+// on a support hero, without letting one recorded run beat every shop offer.
+function exampleRating(k,v){
+  const boost=exampleBoost(k);
+  if(!boost||v<=16)return v;
+  const raised=Math.max(v+boost,boost>=12?52+boost*1.35:0);
+  return Math.max(v,raised<=85?raised:99-14*Math.exp((85-raised)/14))
+}
+function exampleStat(path,h=hero()){
+  const {x}=path,[value,typical,n]=x.stat;
+  const units=['% of team damage outside boss rounds','% of team damage during boss rounds',' healing',value===1?' death':' deaths'];
+  const show=v=>x.r===2?fmt(v):String(v);
+  return show(value)+units[x.r]+' in this win. The median for '+n+' similar '+h.n+' wins was '+show(typical)+(x.r<2?'%':'')+'.'
+}
+function exampleCheck(path){
+  const {x}=path;
+  if(!x.check)return 'Too few separate finales to compare this souvenir, item and upgrade together.';
+  const [n,w,e]=x.check;
+  return 'Players with those three pieces won '+w+' of '+n+' other finales ('+Math.round(100*w/n)+'%). Comparable runs with the same souvenir won '+Math.round(100*e/n)+'%.'
+}
+
+function exampleRepeat({x}){
+  const [hits,total]=x.repeat;
+  return 'This combination ranked in the top 20% for '+exampleRoles[x.r].toLowerCase()+' in '+hits+' of '+total+' recorded '+(total===1?'win':'wins')+'.'
+}
+const exampleDifficulty=x=>x.d<=5?D.diffs[x.d-1][0]:'Insanity '+(x.d-5);
+const exampleAugs=x=>Object.entries(x.a).sort(([a,u],[b,v])=>v-u||a.localeCompare(b));
+// Also look in the other direction when a souvenir is offered after the item
+// or upgrade has already been acquired. Never add up independent examples.
+function exampleOffer(s){
+  if(cfg.dmg||!st.augs.length&&!st.owned.length||exampleGoal()==='off'||!comboFits(s)||s==='shopkeepers_favor')return null;
+  const paths=D.builds?.h?.[st.hero]?.[s];
+  if(!paths)return null;
+  const candidates=[];
+  for(const x of paths){
+    const hasItem=exampleOwn(x.i[0]),hasUpgrade=exampleCount(x.k)>0;
+    if(!hasItem&&!hasUpgrade)continue;
+    if(!exampleRepeated(x)||x.s.some(v=>!comboFits(v)))continue;
+    if(x.check&&x.check[1]<x.check[2])continue;
+    candidates.push({x,v:hasItem&&hasUpgrade?9:hasUpgrade?5:3})
+  }
+  return candidates.sort((a,b)=>b.v-a.v)[0]
+}
+/* ---------- what three million counted runs say about a hero ---------- */
+// Visitors, pairs of souvenirs and single souvenirs: points above or below the hero's average win rate, 20 heroes. Counted by thewondercow
+// (Bilibili BV1YJCiz7EKX), collected by JOA0O (github.com/JOA0O/midway-of-madness, MIT licence, see README). Only the extremes were
+// published and small groups swing widely, so everything here is a push and never decides alone.
+const V3K=[['Asmodeal','Unwavering Condition'],['Asmodeal','Hexed Bargain Augment'],['Asmodeal','Gold'],['Bashy','Glass Cannon Augment'],['Bashy','Take the Gold'],['Fortuna','Safe Option'],['Fortuna','Reach for the Chest'],['Keeno','Cooldown Reduction Augment'],['Keeno','Area of Effect Augment'],['Keeno','Take the Gold'],['Splashy','Splash Augment'],['Splashy','Plunge Augment'],['Splashy','Take the Gold'],['Tubby','Grow Augment'],['Tubby','Shrink Augment'],['Tubby','Take the Gold'],['Zappy','Spell Amplification Augment'],['Zappy','Take the Gold'],['Zappy','Magic Resistance Augment']];
+const V3=Object.fromEntries(`axe|e10 f5 a-15 o-9 d-7 h-6|kraken_shell+veil_of_avernus 30,juxtapose+raging_rotor 29,bristleback+kraken_shell 29|shadow_wave 17,raging_rotor 11,veil_of_avernus 9,nishai_totem 7,kraken_shell 7
+crystal_maiden|g25 j8 o5 f-18 b-12 a-9 h-9|arctic_coat+deploy_turrets 28,arcane_bolt+arctic_coat 20,arcane_bolt+chilling_cane 19|strygwyrs_tooth 32,tether 16,arcane_bolt 12,gorgons_gem 12,deploy_turrets 10
+dark_seer|f14 j5 l-6 r-6 a-6 i-4|pocket_mirror+trample_hooves 31,damathryx_belt+pocket_mirror 27,deploy_turrets+pocket_mirror 25|pocket_mirror 14,healing_ward 12,frostbite_skull 11,deploy_turrets 6,nishai_totem 5
+gyrocopter|j10 g10 i-11 a-11 b-9 h-5|goblins_greed+jaw_of_the_vile 32,mark+moon_glaive 27,eldwurms_heart+strygwyrs_tooth 26|gummy_vitamin 6,jaw_of_the_vile 6,curiosity 5,napalm_array 5,kazurai_katana 4
+hoodwink|m7 c-11 k-8 a-7 i-6 q-5|blade_dance+conifer_caltrops 36,goblins_greed+seed_repeater 33,eldwurms_heart+seed_repeater 30|side_gunner 15,seed_repeater 7,frostbite_skull 7,conifer_caltrops 6,arcane_bolt 4
+kez|d15 j13 e-14 a-11 o-8 h-8|blade_dance+jaw_of_the_vile 30,blade_dance+resonant_uchigatana 28,kraws_old_faithful+resonant_uchigatana 20|old_pebble 20,blade_dance 14,clasureme_cloak 8,spectral_prowlers 7,nishai_totem 6
+kunkka|g12 m6 a-15 c-13 k-11 f-9|claddish_cutlass+sea_legs 29,caustic_finale+nishai_totem 28,captains_wheel+strygwyrs_tooth 26|captains_wheel 14,curiosity 7,bone_guard 5,sea_legs 4,veil_of_avernus 3
+largo|d12 m10 k-12 e-12 s-11|purification+stomping_metronome 18,shadow_wave+stomping_metronome 13,stomping_metronome+swan_song_score 13|wisp_spirits 17,curiosity 13,veil_of_avernus 13,old_pebble 12,shadow_wave 12
+legion_commander|g13 s8 e8 a-15 i-12 q-9 f-8 o-8|spectral_prowlers+stonehall_gauntlet 33,blade_dance+counter_helix 32,counter_helix+kraken_shell 27|stonehall_gauntlet 10,clasureme_cloak 10,bronze_legion_emblem 5,shadow_wave 4,holy_persuasion 4
+lina|g13 m12 d9 j7 l-14 b-13 i-12 a-9 f-9|frostbite_skull+gorgons_gem 34,arcane_bolt+frostbite_skull 31,arcane_bolt+eldwurms_heart 28|side_gunner 10,gorgons_gem 9,splintered_bolt 9,arcane_bolt 8,strygwyrs_tooth 8
+marci|d12 p9 c-13 a-10 n-8 e-6|royal_escort_sash+tempest_wraps 32,springstep_boots+tempest_wraps 30,royal_escort_sash+springstep_boots 11|spectral_prowlers 34,veil_of_avernus 22,kazurai_katana 13,gummy_vitamin 10,tempest_wraps 8
+mirana|b14 q14 c-21 r-14 n-12 a-10|starcallers_sight+sunburst_quiver 10,moonstrider_saddle+sunburst_quiver 10|lightning_hands 14,jaw_of_the_vile 8,eldwurms_heart 6,fire_remnant 5,moonstrider_saddle 5
+muerta|m12 d11 i-21 k-19 e-10 n-10|gorgons_gem+veilwalkers_shroud 40,jaw_of_the_vile+lightning_hands 37,jaw_of_the_vile+veilwalkers_shroud 26|supernova 16,holy_persuasion 12,lightning_hands 11,frostbite_skull 10,wild_raptors 10
+shredder|g11 j11 e10 q5 a-16 h-11 d-9 f-8 c-7|shadow_wave+warped_saw 26,old_pebble+veil_of_avernus 23,bristleback+death_ward 22|death_ward 16,veil_of_avernus 13,bristleback 10,clasureme_cloak 10,stormcrafters_armor 8
+snapfire|s13 d12 a-9 e-9 q-6 l-6|dragon_shells+sugarsnaps 15,moon_glaive+spread_shooter 12,dragon_shells+spread_shooter 10|side_gunner 15,deploy_turrets 10,spread_shooter 6,trample_hooves 5,strygwyrs_tooth 4
+sniper|j7 i-10 n-10 q-10 c-7|gatling_core+side_gunner 28,healing_hammer+training_scope 26,gatling_core+jaw_of_the_vile 24|tailwind 14,clasureme_cloak 10,gatling_core 8,training_scope 8,jaw_of_the_vile 6
+techies|m18 d10 h10 l-14 k-13 o-11 e-10|bombastic_ordnance+death_ward 18|froglings 26,curiosity 22,wisp_spirits 19,spare_coil 6,death_ward 6
+troll_warlord|g13 b12 s8 j8 d7 i-15 o-10 a-8|berserkers_blood+rage_band 29,blade_dance+rage_band 25,jaw_of_the_vile+rage_band 19|strygwyrs_tooth 19,kraken_shell 16,clasureme_cloak 15,bristleback 14,spectral_prowlers 10
+venomancer|m14 o12 b11 a-14 l-13 n-10 s-6|caustic_finale+spiteblood_gland 25,miasma_fang+serpent_locket 21,fatal_bonds+nesting_urn 12|supernova 29,purification 22,deploy_turrets 16,lightning_hands 16,froglings 14
+void_spirit|m17 a-18 l-17|aether_echoes+dimensional_blade 29,dimensional_blade+reverberating_gloves 14|trample_hooves 17,stormcrafters_armor 12,supernova 10,nishai_totem 9,lightning_hands 8`.split('\n').map(l=>l.split('|')).map(([h,v,p,s])=>[h,{v:Object.fromEntries(v.split(' ').filter(Boolean).map(x=>[V3K['abcdefghijklmnopqrs'.indexOf(x[0])].join('|'),+x.slice(1)])),p:p.split(',').filter(Boolean).map(x=>x.split(/[+ ]/)),s:Object.fromEntries(s.split(',').map(x=>x.split(' ')))}]));
+/* ---------- what fits together ---------- */
+// Roles, 0 to 3: clearing waves, hurting bosses, helping the team. The numbers are judgement from the item texts.
+const RI=(()=>{const o={};for(const r of `mjollnir 310 maelstrom 210 gungir 201 butterfly 120 hydras_breath 330 specialists_array 210 satanic 020 ultimate_scepter 220 black_king_bar 010 caduceus 022 phylactery 010 swift_blink 110 skadi 021 manta 120 greater_crit 230 lesser_crit 120 starforge 210 meteor_hammer 210 kaya 110
+treads_of_ermacor 120 necronomicon_4 120 necronomicon_3 120 necronomicon_2 110 necronomicon 110 dc_ballista 130 dc_enchanted_quiver 120 dc_timeless_relic 220 dc_fairy_trinket 110 dc_princes_knife 201 dc_spell_prism 221 dc_quickening_charm 111 dc_paladin_sword 120 dc_trident 120 kaya_and_sange 110 sange_and_yasha 010 yasha_and_kaya 110 dc_khanda 030 watchers_gaze 133 desolator 022 dc_apex 220
+shivas_guard 202 assault 123 overwhelming_blink 210 harpoon 020 echo_sabre 020 berserkers_sabatons 120 armlet 010 ristuls_devotion 113 vladmir 113 ring_of_basilius 001 buckler 001 headdress 001 dc_penta_edged_sword 130 dc_havoc_hammer 310 dc_giants_ring 310 dc_minotaur_horn 101 dc_vermillion_robe 203 radiance 210 crimson_guard 003 dc_arcanists_armor 003 pipe 003 guardian_greaves 003 arcane_boots 002 mekansm 003 crellas_crozier 101 octarine_core 221 bloodstone 212 veil_of_discord 112 arcane_blink 110
+dc_boots_of_bearing 003 dc_tranquil_boots 001 ancient_janggo 002 wand_of_the_brine 112 dc_trickster_cloak 002 solar_crest 002 pavise 001 glimmer_cape 001 dc_devils_will 130 dagon_5 020 dagon_4 020 dagon_3 020 dagon_2 010 dagon 010 dc_telescope 102 monkey_king_bar 130 dc_vindicators_axe 130 mask_of_madness 120 moon_shard 120 slippers_of_the_abyss 120 refresher 220 ethereal_blade 120 bloodthorn 020 orchid 010 bfury 310 devastator 120 witch_blade 020 aghanims_shard 220 force_staff 001`.trim().split(/\s+(?=[a-z])/)){const[k,v]=r.split(' ');o[k]=[+v[0],+v[1],+v[2]]}return o})();
+// The role of a souvenir
+const SW=Object.fromEntries('eldwurms_heart 210,oyo_malt_draught 000,moon_glaive 310,strygwyrs_tooth 210,tether 003,gummy_vitamin 220,aggrons_lucky_tibia 220,side_gunner 130,clasureme_cloak 000,gorgons_gem 210,spectral_prowlers 211,stormcrafters_armor 200,trample_hooves 310,gatling_core 230,chaotic_sacrifice 110,goblins_greed 000,admirals_cutlass 320,wild_raptors 210,holy_persuasion 100,overload 310,mark 130,healing_hammer 022,tailwind 010,kazurai_katana 130,frostbite_skull 220,veil_of_avernus 200,nishai_totem 300,old_pebble 120,supernova 101,shopkeepers_favor 000,dark_rift_scythe 310,jaw_of_the_vile 010,tag_team 131,purification 212,arcane_bolt 120,lightning_hands 310,berserkers_blood 220,blade_dance 120,bone_guard 210,counter_helix 210,sun_beam 212,caustic_finale 300,runic_infusion 110,curiosity 111,kraken_shell 000,bristleback 210,proximity_mine 210,deploy_turrets 210,fatal_bonds 310,wisp_spirits 120,juxtapose 220,unicycle 200,shukuchi 200,whirling_death 310,healing_ward 002,shadow_wave 003,death_ward 220,froglings 113,fire_remnant 210'.split(',').map(x=>x.split(' ')));
+const swMemo={};
+function souvInfo(id){return swMemo[id]??=(()=>{const m=SW[id];if(m)return{r:[...m].map(Number)};
+  // a hero's own souvenir: read it from its text
+  const d=(S[id]?.d||'').toLowerCase(),r=[1,1,0];
+  if(/within|nearby|radius|area|cleave|bounce|each enemy|all enemies|every enem/.test(d))r[0]=2;if(/captain|critical|permanent|per second|bonus damage|more damage|attack damage/.test(d))r[1]=2;if(/\ball(y|ies|ied)\b/.test(d))r[2]=2;
+  return{r}})()}
+const HELPERS=['dazzle','oracle','crystal_maiden','keeper_of_the_light','largo'];
+// the coming fight decides whether waves or the boss count more
+function roleVal(r){const k=D.rounds[st.round].kind,boss=k==='boss'||k==='final',t=(HELPERS.includes(st.hero)?1.15:.85)*teamNeed();return Math.max(r[0]*(boss?.65:1),r[1]*(boss?1:st.round>=10?.95:.8),r[2]*t,(r[0]*.55+r[1]*.55)*(boss?.95:1))}
+const roleOf=r=>{const m=Math.max(...r);return m<1?[]:['w','b','t'].filter((x,i)=>r[i]===m||r[i]>=2)};
+const skills=skillTags;
+const plus=(o,g,q)=>{for(const k in g)o[k]=(o[k]||0)+g[k]*q;return o};
+const pfMemo={};
+// the bare hero
+function bare(h){return pfMemo[h.id]??=(()=>{const w={},g={[h.attr==='uni'?'str':h.attr]:.8},p=h.dt==='p';plus(g,{str:.3,agi:.3,int:.3,dmg:p?.9:.3,as:p?.6:.2,hit:p?.6:.2},1);if(h.atk==='melee')plus(g,{melee:1,tank:.3},1);else g.range=.4;
+  const l=skills(h),q=l.reduce((s,x)=>s+x.k,0)||1;for(const x of l){plus(w,x.w,x.k*2.2/q);plus(g,x.g,x.k*2.2/q)}return{w,g}})()}
+// what an augment brings: a shorter cooldown means casts, more radius or targets more of what the skill does anyway
+function augGives(k,r){const a=aug(k),o={},q=(r+1)/4;if(a.gen)return o;const l=a.l.filter(x=>nz(x[1][r])).map(x=>x[0].toLowerCase()).join(' '),s=a.ab?skills(hero()).find(x=>x.n===a.ab):null,g=s?.g||(a.souv?sGive(a.souv):{});
+  if(/cooldown|charge|restore time/.test(l))plus(o,g.ult>.3?{ult:1}:{cast:.7},q);if(/radius|range|width|target|bounce|duration|count|spread/.test(l))for(const t of['debuff','multi','ally','heal','group','illu'])if(g[t])o[t]=(o[t]||0)+g[t]*.6*q;
+  if(/heal|lifesteal|regen/.test(l))plus(o,{heal:.7},q);if(/attack speed/.test(l))plus(o,{as:.7},q);if(/move.*speed|movement/.test(l))plus(o,{ms:.6,move:.3},q);if(/critical/.test(l))plus(o,{crit:.6},q);if(/armor/.test(l))plus(o,{armor:.5},q);if(/spell amp/.test(l))plus(o,{spell:.6},q);if(/barrier/.test(l))plus(o,{ally:.3,tank:.3},q);if(/mana (re|cost)/.test(l))plus(o,{mana:.3},q);
+  return o}
+// how much more a skill counts because of the augments and souvenirs on it
+function boost(n){let v=0;for(const a of st.augs)if(aug(a.k).ab===n)v+=(a.r+1)*.12;for(const s of st.souvs)if(S[s]?.ab?.includes(n))v+=.5;return Math.min(1.6,v)}
+let ownKey='',own_=null;
+// everything you hold: [what, needs, brings]
+function held(){const k=st.hero+'|'+st.owned+'|'+st.souvs+'|'+JSON.stringify(st.augs);if(k===ownKey)return own_;ownKey=k;const l=[];
+  for(const x of new Set(st.owned))if(I[x])l.push({i:x,w:tags(IW[x]),g:flow(gives(x))});for(const s of st.souvs)if(S[s])l.push({s,w:sNeed(s),g:flow(sGive(s))});
+  for(const a of st.augs)l.push({a:a.k,r:a.r,w:{},g:augGives(a.k,a.r)});for(const x of skills(hero())){const b=boost(x.n);if(b)l.push({ab:x.n,w:plus({},x.w,b),g:plus({},x.g,b*.5)})}return own_=l}
+// how well something with these needs and gifts goes with what you hold, best partners first
+function links(w,g,not){const o=[];for(const x of held()){if(not&&not(x))continue;const v=dot(w,x.g)+dot(x.w,g);if(Math.abs(v)>.08)o.push({...x,v})}return o.sort((a,b)=>b.v-a.v)}
+const sumV=l=>l.reduce((s,x)=>s+x.v,0);
+// how a hero's bare profile takes to a thing, against the others of its kind (-2 to 2)
+const zMemo={};
+function native(kind,id,h){const m=zMemo[kind+h.id]??=(()=>{const b=bare(h),bg=flow(b.g),o={},grp={};const put=(k,c,w,g)=>{(grp[c]??=[]).push(k);o[k]=dot(w,bg)+dot(b.w,g)};
+    if(kind==='s')for(const s of new Set([...h.so,...h.fx]))put(s,S[s]?.h?'own':'any',sNeed(s),flow(sGive(s)));else for(const t of pool(h))if(I[t].p)put(t,'i',tags(IW[t]),flow(gives(t)));
+    for(const c in grp){const v=grp[c].map(k=>o[k]),a=v.reduce((s,x)=>s+x,0)/v.length,d=Math.sqrt(v.reduce((s,x)=>s+(x-a)**2,0)/v.length)||1;for(const k of grp[c])o[k]=clamp((o[k]-a)/d,-2,2)}return o})();return m[id]||0}
+function fits(id){const g=flow(gives(id)),o=[];for(const s of st.souvs)if(S[s]){const v=dot(sNeed(s),g)+dot(tags(IW[id]),flow(sGive(s)));if(v>.25)o.push({s,v})}return o.sort((a,b)=>b.v-a.v)}
+// Win rates worked into one number per item and souvenir: 6,000 to 79,000 runs a hero plus a smaller sample of stronger
+// players, with the part taken off that an item owes only to its price (dear items stand in runs that went well anyway).
+const rtMemo={};
+function rate(h){return rtMemo[h.id]??=(()=>{const x=D.rate?.[h.id],o={i:{},s:{}};if(!x)return o;const put=(m,l,t)=>{if(t.length===l.length*2)l.forEach((k,i)=>{m[k]=+t.substr(i*2,2)})};
+  put(o.i,[...new Set([...h.it,...h.an,...Object.keys(h.si)])].filter(k=>I[k]?.p),x[0]);put(o.s,[...new Set([...h.so,...h.fx])],x[1]);return o})()}
+// something you hold already does the same job
+const AURA=[['vladmir','ristuls_devotion'],['mekansm','guardian_greaves'],['pipe','dc_vermillion_robe'],['ancient_janggo','dc_boots_of_bearing'],['cyclone','wind_waker']];
+function twice(id){if(!I[id]?.p||st.owned.includes(id))return 0;let v=0;const own=[...new Set(st.owned)].filter(x=>I[x]?.p);
+  if(own.some(x=>contains(x,id)))v=30;
+  if(BOOTS.includes(id)&&own.some(x=>BOOTS.includes(x)&&!contains(id,x)))v=Math.max(v,28);
+  if(AURA.some(a=>a.includes(id)&&a.some(x=>x!==id&&own.includes(x)&&!contains(id,x))))v=Math.max(v,22);return v}
+function synergy(id){const h=hero(),l=links(tags(IW[id]),flow(gives(id)),x=>x.i&&(x.i===id||!I[x.i].p)),p=f=>sumV(l.filter(f));
+  let v=clamp(p(x=>x.s)*6,-10,14)+clamp(p(x=>x.i)*2,-3,7)+clamp(p(x=>x.ab||x.a)*2.5,-4,9);for(const a of st.augs)if(a.k==='g:active'&&I[id].cd)v+=1;
+  return v+native('i',id,h)*(h.si[id]?1:2)}
+let fvKey='',fv={};
+// act 1: how runs did that held this item after the first boss, compared with other items of the same cost (317,000 replays, dc-build-brain,
+// December 2026, Jester and harder). Better teams also buy better, so only a part of the difference counts, and only as a small push
+const EARLY={vladmir:2.5,consecrated_wraps:2.5,dc_vambrace:2.5,cloak:1.8,splintmail:1.4,ogre_axe:1.2,staff_of_wizardry:1.1,lesser_crit:1.0,claymore:0.9,blade_of_alacrity:0.8,void_stone:0.8,ancient_janggo:0.7,broadsword:0.6,maelstrom:-0.6,yasha:-0.7,mithril_hammer:-0.8,falcon_blade:-0.8,ring_of_health:-0.9,quarterstaff:-1.0,aether_lens:-1.1,veil_of_discord:-1.1,pers:-1.3,sange:-1.5,mekansm:-1.5,talisman_of_evasion:-1.6,vanguard:-1.9};
+const early=id=>st.round<4&&!cfg.dmg?EARLY[id]||0:0;
+function finVal(id,h){if(cfg.dmg)return dmFin(id,h);const b=rate(h).i[id]??(id==='aghanims_shard'&&h.si[id]?clamp(47+clamp(shrink(h,h.si[id])*2.5,-12,14)+h.si[id][0]*.2,25,80):Math.min(52,finVal0(id,h)));if(h!==hero())return b;const k=comboKey()+'|'+(live.boss?.n||'')+st.team.map(a=>a.h+a.it)+safeKey();if(k!==fvKey){fvKey=k;fv={}}
+  return fv[id]??=pwItem(id,clamp(58+(b+(RI[id]?roleVal(RI[id])*3.5-5.5:-3)-59)*1.4+synergy(id)+svItem(id)+cmItem(id)+bdItem(id)-twice(id)+bossVal(id)+teamVal(id)+safeVal(id)-(teamHas(id)?16:0)+sockAdj(id),4,99))}
+// how many shops it takes until the gold is there
+function shops(c){let g=st.gold,k=0;for(let i=st.round;g<c&&i<13;i++){g+=D.rounds[i].gold;k++}return g<c?9:k}
+const soon=c=>[1,.98,.95,.91,.87,.83,.79,.75,.72,.6][shops(c)];
+// the item you are building right now
+let foKey='',fo=null;
+function focus(){const k=comboKey();if(k===foKey)return fo;foKey=k;fo=null;let b=0;const h=hero();for(const t of pool(h)){if(!I[t].p||st.owned.includes(t))continue;const n=need(t,st.owned);if(!n.used)continue;const v=finVal(t,h)+34*n.used/(n.used+n.cost);if(v>b){b=v;fo=t}}return fo}
+// lives, as measured over some 4,000 replays: they decide the finale, before act 3 an item is usually worth more
+function lifeVal(){const l=st.lives,r=st.round;if(r>=13)return l<=1?97:l===2?50:20;if(r>=10)return l<=0?97:l===1?60:20;
+  if(l<=0)return (r===3&&st.gold>=900)||(r===8&&st.gold>=2500)?92:55;return l===1?34:18}
+function pair(a,b){
+  const p=pair0(a,b);
+  if(p.v<0||a===b)return p;
+  if(cfg.dmg){
+    const m=Math.round(dmPair(a,b));
+    if(m<0)return {v:Math.max(0,p.v-1),t:(p.t||'')+' Together they averaged '+(-m)+'% less damage than expected.'};
+    if(m>0)return {...p,v:Math.max(p.v,m>=3?2:1),t:p.t||'Together they averaged '+m+'% more damage than expected.'}
+  }else{
+    const q=V3[st.hero]?.p.find(x=>x[0]===a&&x[1]===b||x[0]===b&&x[1]===a);
+    if(q)return {v:Math.max(p.v,q[2]>=20?2:1),t:p.t||'Runs with both won more often on '+hero().n+'.',m:1}
+  }
+  if(!p.v&&cmAll().some(c=>(c.id===a||c.id===b)&&c.sv.some(([s])=>s===(c.id===a?b:a))))
+    return {v:1,t:'These appeared together in high-damage '+hero().n+' builds.'};
+  return p
+}
 const poolS=h=>[...new Set([...h.so,...h.fx])].filter(x=>S[x]);
 let siKey='',si={};
 // how good a souvenir is alone on this hero
-function solo(id){const k=st.hero+'|'+st.round+'|'+st.diff;if(k!==siKey){siKey=k;si={}}return si[id]??=(()=>{const keep=[st.souvs,st.augs,st.owned];st.souvs=[];st.augs=[];st.owned=[];try{return souvScore1(id).v}finally{[st.souvs,st.augs,st.owned]=keep}})()}
+function solo(id){const k=[st.hero,st.round,st.diff,cfg.dmg,cfg.aim].join('|');if(k!==siKey){siKey=k;si={}}return si[id]??=(()=>{const keep=[st.souvs,st.augs,st.owned];st.souvs=[];st.augs=[];st.owned=[];try{return souvScore1(id).v}finally{[st.souvs,st.augs,st.owned]=keep}})()}
 let bsKey='',bs_=null;
-// the best sets of three for this hero that start from what you have (the two that matter most, when there are more)
-function bestSets(){const key=st.hero+'|'+st.souvs+'|'+st.round+'|'+st.diff;if(key===bsKey)return bs_;bsKey=key;const h=hero(),P=poolS(h),own=st.souvs.filter(s=>S[s]),o=[];
-  const bond=(a,b)=>Math.max(0,pair(a,b).v),two=own.length<2?own:own.map(a=>({a,v:solo(a)/20+own.reduce((s,b)=>s+bond(a,b),0)})).sort((x,y)=>y.v-x.v).slice(0,2).map(x=>x.a);
-  const core=two.length>1&&pair(...two).v<0?two.slice(0,1):two;
-  const add=l=>{const a=l.reduce((s,x)=>s+solo(x),0)/3;let v=a,n=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const q=pair(l[i],l[j]).v;v+=q*4;if(q>0)n++}if(n>1||(core.length&&n))o.push({l,v,t:a+(v-a)*.5})};
-  const free=P.filter(x=>!own.includes(x));
-  if(core.length===2)for(const x of free)add([...core,x]);else for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++)if(core.length)add([core[0],free[i],free[j]]);else for(let k=j+1;k<free.length;k++)add([free[i],free[j],free[k]]);
-  o.sort((a,b)=>b.v-a.v);const out=[];for(const x of o){if(out.every(y=>y.l.filter(z=>x.l.includes(z)&&!core.includes(z)).length<(core.length?1:2)))out.push(x);if(out.length>3)break}return bs_=out}
+// Score completions against every held souvenir. Never suggest a future piece
+// that clashes with anything already held, even when that piece isn't on the tile.
+function bestSets(){
+  const key=comboKey()+'|'+st.diff;
+  if(key===bsKey)return bs_;
+  bsKey=key;
+  const h=hero(),own=comboHeld(),core=own.length<3?own:[];
+  const free=own.length>=3?own:poolS(h).filter(x=>!own.includes(x)&&comboFits(x));
+  const options=[],trio=D.pb?.trio?.[h.id],scores=new Map();
+  const value=s=>{
+    if(!scores.has(s))scores.set(s,own.length&&!own.includes(s)?souvScore(s).v:solo(s));
+    return scores.get(s)
+  };
+  function add(l,start){
+    if(l.length<3){
+      for(let i=start;i<free.length;i++)if(l.every(s=>pair(s,free[i]).v>=0))add([...l,free[i]],i+1);
+      return
+    }
+    const bonds=[pair(l[0],l[1]),pair(l[1],l[2]),pair(l[0],l[2])];
+    const recorded=trio&&trio[0].every(s=>l.includes(s));
+    if(bonds.some(x=>x.v<0))return;
+    // With two already held, the third must add something to that pair.
+    if(!recorded&&(core.length===2?!bonds[1].v&&!bonds[2].v:bonds.filter(x=>x.v>0).length<2))return;
+    const mean=l.reduce((v,s)=>v+value(s),0)/3;
+    let v=mean+bonds.reduce((v,x)=>v+x.v*4,0);
+    if(recorded)v+=trio[3]==null?1:clamp(trio[3]*trio[2]/(trio[2]+30)*.4,0,12);
+    options.push({l,v,t:(v+mean)/2,reason:recorded?trio[1]:''})
+  }
+  add(core,0);
+  const out=[];
+  for(const x of options.sort((a,b)=>b.v-a.v)){
+    if(out.every(y=>y.l.filter(z=>x.l.includes(z)&&!core.includes(z)).length<(core.length?1:2)))out.push(x);
+    if(out.length===4)break
+  }
+  return bs_=out
+}
 // what a souvenir adds to a set: with what you hold in full, with what may still come in part
-function setVal(id){const own=st.souvs.filter(s=>S[s]&&s!==id),w=[];let v=0;const now=own.map(s=>({s,...pair(id,s)})).filter(x=>x.v);
-  for(const x of now){v+=x.v>0?[0,5,11,18][x.v]:-14;w.push(x)}
-  if(st.round<9){const next=poolS(hero()).filter(s=>s!==id&&!own.includes(s)&&solo(s)>=50).map(s=>pair(id,s).v+own.reduce((q,o)=>q+Math.max(0,pair(o,s).v)*.3,0)).sort((a,b)=>b-a).slice(0,4);v+=next.reduce((q,x)=>q+x,0)*(st.round<4?.8:.45)-(st.round<4?3:1.5)}
-  return{v:clamp(v,-22,30),w:w.sort((a,b)=>b.v-a.v)}}
-function souvScore(id){const b=souvScore1(id);if(b.v<=3)return b;const s=setVal(id),w=s.w.filter(x=>x.t);
-  const v=clamp(b.v+s.v+bdSouv(id)+cmSouv(id)+pwSouv(id),4,99),y=[...cmWhySouv(id),...svSay(b.why,v)];return{...b,v,why:pwWhy('s',id)?[why(pwWhy('s',id)+'.','game'),...y]:w.length?[...w.slice(0,2).map(x=>why(`With ${S[x.s].n}: ${x.t}`,'tip')),...y]:y,set:s.w}}
+function setVal(id){
+  const own=comboHeld().filter(s=>s!==id);
+  const w=own.map(s=>({s,...pair(id,s)})).filter(x=>x.v);
+  let v=0;
+  for(const x of w)v+=(x.v>0?[0,5,11,18][x.v]:-22)*(x.s===st.sg?.6:1);
+  if(st.round<9&&own.length<2){
+    const next=poolS(hero()).filter(s=>s!==id&&!own.includes(s)&&solo(s)>=50&&own.every(o=>pair(o,s).v>=0))
+      .map(s=>pair(id,s).v).filter(n=>n>0).sort((a,b)=>b-a).slice(0,4);
+    v+=next.reduce((q,x)=>q+x,0)*(st.round<4?.8:.45)-(st.round<4?3:1.5)
+  }
+  if(w.some(x=>x.v<0))v=Math.min(v,-10);
+  return {v:clamp(v,-32,30),w:w.sort((a,b)=>(b.v<0)-(a.v<0)||b.v-a.v)}
+}
+function souvScore(id){
+  const b=souvScore1(id);
+  if(b.v<=3)return b;
+  if(st.souvs.includes(id))return {v:3,why:[why('You already hold this souvenir.','game')]};
+  const s=setVal(id),offer=comboOffer(id),clash=s.w.some(x=>x.v<0);
+  const extra=offer.v+bdSouv(id)+cmSouv(id);
+  const v=comboRating(b.v,s.v+(clash?Math.min(0,extra):extra),clash);
+  const pairs=s.w.filter(x=>x.t).map(x=>why((x.v<0?'Clashes with ':'With ')+S[x.s].n+'. '+x.t,'tip'));
+  return {...b,v,why:[...pairs,...offer.why,...(clash?[]:cmWhySouv(id)),...svSay(b.why,v)],set:s.w}
+}
 function souvScore1(id){if(cfg.dmg)return dmSouv(id);const b=souvScore0(id);if(b.v<=3)return b;const h=hero(),q=souvInfo(id),l=links(sNeed(id),flow(sGive(id)),x=>x.s===id),n=native('s',id,h);
   // measured win rates count, but how it goes with the hero, the items, the augments and the other souvenirs counts as much
   let tm;const v=56+(b.v+roleVal(q.r)*2-53)*1.3+n*(h.ss[id]?5:9)+clamp(sumV(l)*5,-14,24)+(tm=souvTeam(id)).v+Math.min(5,(+V3[st.hero]?.s[id]||0)*.25)+svWin(id,h);
@@ -1113,13 +1772,13 @@ function souvScore1(id){if(cfg.dmg)return dmSouv(id);const b=souvScore0(id);if(b
 // So an augment on a strong skill brings more of the same, and one on a weak skill crowds the strong ones out
 const MOREW=[0,0,0,.25,.25,.5,.5,.75,.75,1,1,1.5,1.5,2];let bkKey='',bk_=null;
 const bucket=a=>a.gen?null:a.ab?'a:'+a.ab:'s:'+a.souv;
-function buckets(){const k=st.hero+'|'+st.souvs+'|'+st.augs.length;if(k===bkKey)return bk_;bkKey=k;const h=hero(),o={},mid=l=>l.reduce((s,x)=>s+x,0)/l.length;
+function buckets(){const k=comboKey();if(k===bkKey)return bk_;bkKey=k;const h=hero(),o={},mid=l=>l.reduce((s,x)=>s+x,0)/l.length;
   h.ab.forEach((a,i)=>{if(a.g.length)o['a:'+a.n]={v:mid(a.g.map((g,j)=>augBase(`a:${h.id}:${i}:${j}`,2).v))}});for(const s of st.souvs)if(S[s]?.g?.length)o['s:'+s]={v:mid(S[s].g.map((g,i)=>augBase(`s:${s}:${i}`,2).v))};
   for(const x of st.augs){const b=o[bucket(aug(x.k))];if(b)b.n=(b.n||0)+1}// skills that still need Aghanim's do not count for the middle
   const l=Object.keys(o).filter(x=>x[0]==='a'&&o[x].v>20).map(x=>o[x].v);return bk_={o,avg:l.length?mid(l):50}}
 function steer(k){const B=buckets(),b=B.o[bucket(aug(k))],r=st.round;if(!b||r>=12||(b.n||0)*.25>=MOREW[Math.min(13,r+3)])return 0;return clamp((b.v-B.avg)/7,-1,1)*3*(1-r/14)}
 const augBase=(k,r)=>cfg.dmg?dmAug(k,r):augScore0(k,r);
-function augScore(k,r){const b=augBase(k,r);if(b.v<=16)return b;const a=aug(k),h=hero(),la=leanAdj(a);let v=steer(k)+la+svAug(a)+cmAug(a,k);v+=pwAug(a,k);const bw=pwWhy('a',k)||bdWhyAug(a)||cmWhyAug(a,k);if(bw)b.why.unshift(why(bw+'.','tip'));if(Math.abs(la)>=3)b.why.push(leanWhy(a,la));if(v>=1.5)b.why.push(why(`Once it is in a socket, shops offer more ${a.ab||S[a.souv].n} augments.`,'game'));const g=augGives(k,r),hl=held(),w=[];
+function augScore(k,r){const b=augBase(k,r);if(b.v<=16)return b;const a=aug(k),h=hero(),la=leanAdj(a);let v=steer(k)+la+svAug(a)+cmAug(a,k);v+=pwAug(a,k);const bw=pwWhy('a',k)||bdWhyAug(a)||cmWhyAug(a,k);if(bw)b.why.unshift(why(bw+'.','tip'));const record=comboEvidence(k);if(record)b.why.push(why(record,'stats'));if(Math.abs(la)>=3)b.why.push(leanWhy(a,la));if(v>=1.5)b.why.push(why(`Once it is in a socket, shops offer more ${a.ab||S[a.souv].n} augments.`,'game'));const g=augGives(k,r),hl=held(),w=[];
   const l=a.l.map(x=>x[0].toLowerCase()).join(' ');if(/damage|cooldown|charge|count|critical|projectile|bounce|attack speed/.test(l))v+=2;if(!cfg.dmg&&/heal|barrier|all(y|ies)/.test(l))v+=HELPERS.includes(st.hero)?5:2;
   // souvenirs that change this skill, and souvenirs and items that live on what the augment brings
   const on=a.ab?st.souvs.filter(s=>S[s]?.ab?.includes(a.ab)):[];if(on.length){v+=6+2*r+(on.length-1)*3;w.push(...on.map(s=>S[s].n))}
@@ -1127,7 +1786,7 @@ function augScore(k,r){const b=augBase(k,r);if(b.v<=16)return b;const a=aug(k),h
   // and the skill itself is fed by what you hold
   const s=a.ab?skills(h).find(x=>x.n===a.ab):null,nd=s?s.w:a.souv?sNeed(a.souv):null;if(nd){let f=0;for(const x of hl)if((x.i&&I[x.i].p)||(x.s&&x.s!==a.souv))f+=dot(nd,x.g);v+=clamp(f*1.6,-3,8)*(.5+.17*r)}
   const tm=cfg.dmg?{v:0,p:[]}:augTeam(k,r),tw=teamWhy(tm.p,1.8);v+=tm.v;if(tw)b.why.unshift(why(tw+'.','tip'));
-  return{v:clamp(bdAugV(a,r,b.v+v),2,99),why:w.length?[why(`Goes with your ${[...new Set(w)].slice(0,3).join(', ')}.`,'tip'),...b.why]:b.why}}
+  return{v:exampleRating(k,clamp(bdAugV(a,r,b.v+v),2,99)),why:w.length?[why(`Goes with your ${[...new Set(w)].slice(0,3).join(', ')}.`,'tip'),...b.why]:b.why}}
 // an augment for one of the souvenirs you have, which one is not known: the middle of what it could be; early on another souvenir is worth more
 function souvAug(r){const v=st.souvs.flatMap(s=>(S[s]?.g||[]).map((g,i)=>augScore('s:'+s+':'+i,r).v));return v.length?v.reduce((a,b)=>a+b,0)/v.length-(st.round<8?10:0):4}
 const TN='SABCD',tierNo=v=>v>=77?0:v>=67?1:v>=55?2:v>=42?3:4,tierL=v=>TN[tierNo(v)];
@@ -1176,7 +1835,7 @@ const dmNt={};function dmSeen(id,h){const o=dmNt[h.id]??=(()=>{const l=[...new S
   if(!o['']||o[''].n[id]==null)return{k:1};const n=o[''].n[id],l=h===hero()?st.souvs.filter(s=>S[s]?.ab&&o[s]).map(s=>({s,n:o[s].n[id],c:o[s].c})):[],e=l.length?l.reduce((t,x)=>t+x.n+.25*Math.max(0,n-x.n),0)/l.length:n;return{k:e/(e+(l.length?15:8)),n,l}}
 // held in fewer than 3 of 100 runs with a souvenir you hold
 const dmRare=(id,h)=>dmSeen(id,h).l?.find(x=>x.n<x.c*.03);
-function dmFin(id,h){const m=dmTable('i',h)[id],b=m?59+11*m.z*(m.z>0?dmSeen(id,h).k:1):42;if(h!==hero())return clamp(b,4,99);const k=st.hero+'|'+st.owned+'|'+st.souvs+'|'+st.round+'|'+st.augs.map(a=>a.k)+(dmAim()?.k||'');if(k!==fvKey){fvKey=k;fv={}}
+function dmFin(id,h){const m=dmTable('i',h)[id],b=m?59+11*m.z*(m.z>0?dmSeen(id,h).k:1):42;if(h!==hero())return clamp(b,4,99);const k=comboKey()+'|'+(dmAim()?.k||'');if(k!==fvKey){fvKey=k;fv={}}
   // measured first; how it goes with what you hold is worked out from the game's texts and counts less
   return fv[id]??=pwItem(id,clamp(b+svItem(id)+cmItem(id)+dmFitV(id,h)+clamp(synergy(id),-6,14)*.6+dmHeld(id).reduce((s,x)=>s+x.v*(S[x.x]?dmPts(h)/100:1.3),0)-twice(id)+sockAdj(id),4,99))}
 function dmWhy(id,w){const h=hero(),t=dmTable('i',h),m=t[id],o=[],fx=100*dmFit(id);if(m&&mine().s==null&&Math.abs(fx)>=1)o.push(why(`Measured: about ${dmPct(fx)} with your ${styWord(dmCtx())} build than with a usual one.`,'stats'));if(m){o.push(why(dmSay(m,`the average item of ${h.n}`),'stats'));for(const q of dmHeld(id).filter(q=>q.v>=1.5).slice(0,2))o.push(why(`Measured: about ${Math.round(q.v)}% more on top together with ${S[q.x]?.n||I[q.x].n}.`,'stats'))}
@@ -1251,13 +1910,14 @@ const svGood=v=>v==null||/[SAB]/.test(tierL(v));
 // the same sentence again when other souvenirs or a drawback moved the grade afterwards
 const svYes='Build around it.',svNo='Only for a run built around it, others start better.',svSay=(l,v)=>l.map(x=>{const a=svGood(v)?svNo:svYes,b=svGood(v)?svYes:svNo;return x.t?.startsWith(a)?{...x,t:b+x.t.slice(a.length)}:x});
 function svLine(id,r=svRoad(id),grade){const n=S[id].n,h=hero().n;if(!r)return'';if(r.v===2)return`${svGood(grade)?svYes:svNo} ${svSrc(r)}: with four of its augments ${h} deals about ${dmPct(r.all)} damage and ${dmPct(r.boss)} in boss rounds than with the same number of augments on the best skills.`;
-  if(r.late)return`It could carry a build, but there are too few shops left to get its augments. Stay with your usual build.`;
-  if(r.v===1)return`Take its augments when they come, but do not change your items for it. ${svSrc(r)}: about ${dmPct(r.g)} damage with four of them.`;
-  return r.g<=-3?`Stay with your usual build. ${svSrc(r)}: ${h} dealt less damage when augments went into ${n} instead of the best skills.`:`Stay with your usual build. Its augments do no more than augments on your best skills.`}
+  if(r.late)return'Shops are running out. Favor items and skills that support it now over trying to collect four of its augments.';
+  const source=r.c===2?'Recorded runs show':r.c===1?'Runs and estimates suggest':'The game numbers suggest';
+  if(r.v===1)return`Take its augments when they come. ${source} about ${dmPct(r.g)} damage with four of them.`;
+  return r.g<=-3?`Favor skill augments. ${source} less damage for ${h} with four augments on ${n} than with four on the best skills.`:'Its own augments give about as much damage as augments on your best skills.'}
 const svWhy=(id,grade)=>{const r=svRoad(id);return r?[why(svLine(id,r,grade),svSrcS(r)),...(r.how?[why(r.how,'tip')]:[])]:[]};
 // the souvenir you hold that is most worth building around, or null
 let sbKey='',sb_=null;
-function svBest(){const k=st.hero+'|'+st.souvs+'|'+st.round+'|'+dmW()+'|'+st.augs.map(a=>a.k)+(mine().f||'');if(k===sbKey)return sb_;sbKey=k;const bf=bdFocus();if(bf)return sb_=bf.id?{s:bf.id,...(svRoad(bf.id)||{g:0,n:svOwn(bf.id),swap:[],items:[],how:'',all:0,boss:0}),v:2}:null;return sb_=st.souvs.filter(s=>S[s]).map(s=>({s,...svRoad(s)})).filter(r=>r.v===2).sort((a,b)=>b.g+b.n*6-a.g-a.n*6)[0]||null}
+function svBest(){const k=st.hero+'|'+st.souvs+'|'+st.round+'|'+dmW()+'|'+st.augs.map(a=>a.k)+(mine().f||'');if(k===sbKey)return sb_;sbKey=k;const bf=bdFocus();if(bf)return sb_=bf.id?{s:bf.id,...(svRoad(bf.id)||{g:0,n:svOwn(bf.id),swap:[],items:[],how:'',all:0,boss:0}),v:2}:null;return sb_=comboHeld().map(s=>({s,...svRoad(s)})).filter(r=>r.v===2).sort((a,b)=>b.g+b.n*6-a.g-a.n*6)[0]||null}
 // points for an augment: more on the souvenir that carries the build and on the skills it changes, less on one that does not pay
 function svAug(a){if(a.gen)return 0;const q=cfg.dmg?1:.6,b=svBest();if(a.souv){if(!st.souvs.includes(a.souv))return 0;const r=svRoad(a.souv);return!r?0:q*(b?.s===a.souv?clamp(4+r.g*.18,5,13):r.v===2?4:r.v===1?2:clamp(r.g*.4,-9,-2))}
   return b&&S[b.s].ab?.includes(a.ab)?3*q:0}
@@ -1400,14 +2060,6 @@ const exTag=x=>x?`<span class="xv x${x.ok}">${esc(exShort(x))}</span>`:'';
 function exHtml(){if(adv.mode!=='shop'||!live.shop)return'';const seen=new Set(),l=[];for(const c of live.shop.cols)for(const p of c.parts){if(p.owned||p.done||p.unseen&&!p.solved)continue;const x=extra(p);if(!x)continue;const k=p.id+x.a.k+x.a.r+x.a.pen;if(seen.has(k))continue;seen.add(k);l.push(x)}
   return l.length?card('Augments and drawbacks here',`<div class="row">${l.sort((a,b)=>b.v-a.v).slice(0,8).map(x=>`<div class="it" title="${tip(x.a.k?aug(x.a.k).n:'Eldritch',[augTxt(x.a),...exWhy(x)])}"><span class="p">${x.a.k?augP(x.a.k,x.a.r):'<span class="ph eld">−</span>'}${tb(tierL(x.v))}<span class="ag">${iP(x.id)}</span></span>${exTag(x)}${pen(x.a.pen?[x.a.pen]:[])}</div>`).join('')}</div>`,'exs'):''}
 /* ---------- big damage combos: builds behind the runs that dealt far more than others ---------- */
-// D.cmb per hero, strongest first: [souvenir s:id or skill a:number, augments the skill needs, why it works, damage against the average run of this hero in
-// percent with it at all and with the build that suits it best, runs, best run, do its own augments pay (2 yes, 1 a little or unknown, 0 no), percent with 0-1,
-// 2-4 and 5+ of its own augments, items, augments (a.skill.number or v.souvenir.number), souvenirs that go with it (each with percent), items that did worse].
-// Source: 4,557 finished runs up to Puppet King (umidsodikov/midway-of-madness-plus, MIT). The percent of the best build come from runs it was not learnt from.
-let cmU={};
-function cmAll(h=hero()){return cmU[h.id]??=(D.cmb?.[h.id]||[]).map(r=>{const s=r[0][0]==='s',id=r[0].slice(2),ab=s?null:h.ab[id]?.n;if(s?!S[id]:!ab)return null;
-  const key=k=>{const p=k.split('.');return p[0]==='a'?`a:${h.id}:${p[1]}:${p[2]}`:`s:${p[1]}:${p[2]}`};
-  return{f:s?'s:'+id:'a:'+ab,id:s?id:null,ab,i:s?null:id,n:s?S[id].n:ab,thr:r[1],how:r[2],all:r[3],best:r[4],runs:r[5],top:r[6],pay:r[7],d:r[8],it:r[9].filter(x=>I[x[0]]),au:r[10].map(([k,v])=>[key(k),v]),sv:r[11].filter(x=>S[x[0]]),low:r[12].filter(x=>I[x])}}).filter(Boolean)}
 const cmN=c=>st.augs.filter(a=>{const x=aug(a.k);return c.id?x.souv===c.id:x.ab===c.ab}).length,cmLeft=()=>Math.max(0,13-st.round);
 // how much of it you have, 0 to 1: its own augments count most where they pay, then the augments and items that went with it
 function cmHave(c){const own=cmN(c),part=(l,has,n)=>{const w=l.map(x=>x[1]).sort((a,b)=>b-a).slice(0,n).reduce((a,b)=>a+b,0);return w?Math.min(1,l.reduce((t,x)=>t+(has(x[0])?x[1]:0),0)/w):null};
@@ -1439,33 +2091,20 @@ function cmStack(c){const n=cmN(c),[a,b,d]=c.d;if(!c.id){const m=c.thr-n;return 
 const cmPic=c=>c.id?vP(c.id):img('a_'+st.hero+'_'+c.i,c.n);
 function cmHtml(){if(!live.on&&!live.shop&&!live.choice)return'';const l=cmAll();if(!l.length)return'';const c=cmBest(),P=pool(),big=n=>(n/1e6).toFixed(1)+' million';
   const chip=(x,t)=>`<span class="cmo" title="${tip(x.n,[x.how,`Runs built for it dealt about ${cmSay(x,x.best)}. ${x.runs} runs had it, the best dealt ${big(x.top)}.`])}">${st.souvs.includes(x.id)||!x.id?`<button class="bf" data-bf="${esc(x.f)}" aria-label="Build around ${esc(x.n)}">${cmPic(x)}</button>`:cmPic(x)}<span>${esc(x.n)}<b>+${x.best}%</b></span></span>`;
-  let t='';const sv=c?c.sv:[];if(c){const it=c.it.map(x=>x[0]).filter(x=>I[x].p&&P.includes(x)).slice(0,5),au=c.au.slice(0,5);
+  let t='';const canUse=s=>pbPool(hero()).includes(s)&&comboFits(s);
+  const sv=c?c.sv.filter(([s])=>canUse(s)):[];if(c){const it=c.it.map(x=>x[0]).filter(x=>I[x].p&&P.includes(x)).slice(0,5),au=c.au.slice(0,5);
     t=`<div class="cmh">${cmPic(c)}<div><p class="cmn">${esc(c.n)}</p><p class="sm">Runs built for it dealt about ${cmSay(c,c.best)}. The best one: ${big(c.top)}.</p></div></div><p class="cmw">${esc(c.how)}</p><p class="sm">${cmStack(c)}</p>`
      +(au.length?`<h3 class="rh">Augments to look for</h3><div class="ro6">${au.map(([k])=>{const a=aug(k),n=st.augs.filter(x=>x.k===k).length,q=k.split(':');return`<div title="${tip(a.n)}"><span class="sk1">${a.souv?vP(a.souv):img('a_'+q[1]+'_'+q[2],a.ab)}${n?`<b>${n}</b>`:''}</span><span>${esc(a.l[0][0].replace(/ reduction$/,''))}${a.ab&&au.some(([y])=>y!==k&&aug(y).l[0][0]===a.l[0][0])?`<small>${esc(a.ab)}</small>`:''}</span></div>`}).join('')}</div>`:'')
      +(it.length?`<h3 class="rh">Items</h3><div class="row">${it.map(x=>small(x,{has:st.owned.includes(x)})).join('')}</div>`:'')
      +(sv.length?`<h3 class="rh">Goes with</h3><div class="row">${sv.map(([s])=>svP(s,{has:st.souvs.includes(s)})).join('')}</div>`:'')}
   // others: held ones first, to switch to with a click, then the ones to take when they are offered and there is still time to build them
-  const o=l.filter(x=>x!==c&&x.best>=10),held=o.filter(x=>x.id&&st.souvs.includes(x.id)||!x.id&&cmCan(x)),off=cmLeft()>=3?o.filter(x=>x.id&&!st.souvs.includes(x.id)&&!sv.some(y=>y[0]===x.id)).slice(0,4):[];
+  const o=l.filter(x=>x!==c&&x.best>=10),held=o.filter(x=>x.id&&st.souvs.includes(x.id)||!x.id&&cmCan(x)),off=cmLeft()>=3?o.filter(x=>x.id&&!st.souvs.includes(x.id)&&canUse(x.id)&&!sv.some(y=>y[0]===x.id)).slice(0,4):[];
   if(held.length)t+=`<h3 class="rh">You could also build</h3><div class="cml">${held.map(x=>chip(x)).join('')}</div>`;
   if(off.length)t+=`<h3 class="rh">${c?'Take if offered':'Take one of these if offered'}</h3><div class="cml">${off.map(x=>chip(x)).join('')}</div>`;
   return t?card(c?'Big damage combo':'Big damage combos',t,'cm'):''}
 /* ---------- your build: spells or right-click, and what to build around ---------- */
 // Not a third way to rate: both modes keep their ratings, and the build only shifts them. What you hold says where the build goes, one click corrects it.
 // st.bd holds the choices per hero, so watching someone else does not mix them up: s style (-1 right-click, 0 both, 1 spells), f 's:souvenir' or 'a:skill'.
-// SB is judgement from the souvenirs' texts. Per souvenir the skills it lives on (number in the hero's list) with what counts there, most important first:
-// d damage, c cooldown, r reach, t duration, n number of hits or charges, l skill level, a attack speed or damage, h healing or barrier, m speed, p chance.
-// After @ the kind of build it wants, when that is not simply the damage type of the first skill.
-const SB=Object.fromEntries(`flux_repulsor 1dcrl,double_bubble 2ctal@-1,blastfire_wraith 3drln@-1,attunement_core 4ctl@0,raging_rotor 3drl@0,red_mist_war_drum 1trlc/3dr@0,executioners_whetstone 4dl@1,bloody_stew 2htcl@0,
-bloated_bilesac 0drcl,fertile_wraps 1rcl/0dl,curse_whistle 2dcrl,engorgers_orb 3tdcl,frosty_locket 1dcrl/0h,miniature_igloo 2dtcl,chilling_cane 4dc/1dc/2d,arctic_coat 4drcl,damathryx_belt 3mtcl@0,quantum_knuckles 1crl@-1,ishkafels_kaleidoscope 2drcl,pocket_mirror 4dl/2c@0,
-gleaming_hammer 4dl/1cr/0d,sunward_armor 0drl/2dl@-1,pulsar_explosion 1dlr/4cl/3d,solar_battery 2dhl@-1,dezun_charm 4d/2cnl@0,gravediggers_cloak 1tcl@0,hexbloom_orchid 0dnl/4d@-1,nothl_sigil 3tcl@-1,rocket_rig 1dcrl,aviators_radio 2cdl/4dr,napalm_array 3nlc@-1,wingmans_badge 1drl/4dcl,
-seed_repeater 0dnl@-1,bandits_net 1drl,conifer_caltrops 0dnl/2mtl@0,squirrel_scope 3dcl@1,frostbound_compass 3dc/11d/0l,resounding_gong 12cd/0l,emberfall_gauntlets 7atcd/9d/2l@-1,meteoric_lodestone 8dc/2l,solar_mirror 9cdr/8d/2l,celestial_saddle 0cdr,sanctified_shroud 1dctl,prayer_beads 2cl@1,wizards_staff 3tcl/0c/1c@1,
-adepts_talon 5dpl@-1,kraws_old_faithful 2clr/6dl@-1,resonant_uchigatana 0dcnl@-1,shadowhawks_charm 7tcl/5c@-1,sea_legs 1drl/3ml,captains_wheel 4cl/1drl,claddish_cutlass 2drcl@-1,tiny_boat 4dlr/1cr,bottomless_gullet 1cdl,frogling_flippers 2dcl,swan_song_score 3dl,stomping_metronome 2drl/4l,
-pyrebrand 1htl@0,bronze_legion_emblem 0dcal,stonehall_gauntlet 2dhl@-1,commanders_warhorn 3dtcl@-1,dancing_dragon 1crl/2dl,brightest_core 2crl@-1,smoldering_soul 3nal/0d@-1,splintered_bolt 4dcl,porters_gauntlets 0drcl@0,springstep_boots 1cl/3drl@-1,royal_escort_sash 2hal@-1,tempest_wraps 3dtcl@-1,
-boomstick 0dcnl,total_rebuke 1dcl@-1,legion_standard 2ml/1d/0c@-1,colosseum 4dcl@0,starcallers_sight 1drcl,moonlit_fletching 2dcl,moonstrider_saddle 3namtl@-1,sunburst_quiver 4tacl/0d@-1,revenant_charm 0dnrcl,deadeye_flintlocks 2pnl/1dl@-1,restless_round 1ncrl/0dl,veilwalkers_shroud 3tdcl@-1,
-wheel_of_fortune 1dcrl,fatespinners_threads 2ctq/3dl,pyromancers_flint 3dl/1c/2c,false_prophets_manuscripts 4cl@0,lifeline_chain 2dcl,warped_saw 4drl/6r@1,barbed_plate 4dl/3ntl@1,whirlwind_rig 2cl/1drl@1,spread_shooter 3dncl@-1,sugarsnaps 2dcl,autocannon 1drl/4ctl,dragon_shells 1cdrl/4dt,
-drum_magazine 3tl@-1,sawed_off_barrel 2dl@-1,training_scope 4dcl@0,flak_bombs 1drcl,frenzied_whistle 0cml/2d@0,imperators_regalia 1mtcl/2dl@0,heavy_dice 2pdl@-1,planeshifting_gauntlets 3cl/2pd@-1,medic_spring 2cdl,spare_coil 1dtl,cluster_charge 0dcrl,bombastic_ordnance 3drnl,
-trick_hatchets 1dl/2dl@0,berserkers_kit 4pdl/1cn/2c@-1,rage_band 3nal@-1,hypnotic_salts 5tacl@-1,rampage_paws 1drl/4ct@0,bear_scouts_sash 3dn@-1,dirty_claws 1cr/3d@0,sharp_shredders 2nca@-1,miasma_fang 0dcrl,serpent_locket 1tacl/3d@0,nesting_urn 2cdl@0,spiteblood_gland 4dnl,
-dimensional_blade 4cdl@-1,rift_aid_kit 2cdl,reverberating_gloves 3hcnl@-1,aether_echoes 1dl/2cl/4cl,sunbreeze_twine 1ctdl@0,behemoths_sinew 2drcl,bladed_fletchettes 3tcl@-1,scattering_prism 4tqcl@-1`.replace(/\n/g,'').split(',').map(x=>{const[id,v]=x.trim().split(' '),[a,s]=v.split('@');return[id,{l:a.split('/').map(p=>{const m=/^(\d+)([a-z]+)$/.exec(p);return[+m[1],m[2]]}),s:s==null?null:+s}]}));
 // the souvenirs any hero can have: which kind of build they want
 const SBG=Object.fromEntries('moon_glaive -10,side_gunner -10,gatling_core -10,trample_hooves -7,admirals_cutlass -6,mark -10,healing_hammer -10,tailwind -10,kazurai_katana -10,old_pebble -7,tag_team -10,juxtapose -10,blade_dance -10,gummy_vitamin -7,counter_helix -7,berserkers_blood -5,lightning_hands -5,dark_rift_scythe -8,jaw_of_the_vile -3,eldwurms_heart -6,aggrons_lucky_tibia 9,overload 2,gorgons_gem 9,frostbite_skull 8,nishai_totem 8,sun_beam 8,curiosity 9,whirling_death 8,death_ward 7,froglings 5,deploy_turrets 8,arcane_bolt 5,strygwyrs_tooth 5,caustic_finale 4,fatal_bonds 5'.split(',').map(x=>{const[a,b]=x.split(' ');return[a,b/10]}));
 // items whose numbers alone say little about who buys them
@@ -1490,8 +2129,6 @@ const bdSty=()=>{const s=mine().s;if(s!=null)return s;return bdSee().l};
 // how hard the build pulls the ratings: fully when you said so, by how clear it is when the guide found out
 function bdPull(){const s=mine().s;if(s!=null)return s;const b=bdSee();return b.l?b.l*clamp(.3+(Math.abs(b.x)-.2)*1.1,0,1)*clamp(b.n/2.2,.4,1):0}
 // ---- what to build around
-const LK=[['q',/damage reduction/],['c',/cooldown reduction|charge restore/],['l',/ability level/],['a',/attack speed|attack damage|bonus damage per/],['h',/heal|lifesteal|regen|barrier/],['m',/speed|movement/],['p',/chance/],['d',/damage|dps|strikes|instances|per second|explosions|armor change/],['t',/duration/],['r',/radius|width|range|spread|distance/],['n',/count|charges|targets|bounce|total|additional|max|attacks|gunners/]];
-const lineK=n=>LK.find(x=>x[1].test(n))?.[0]||'x';
 // the choice as {k, n name, s style, w(key of an augment) weight 0 to 1, sk names of its skills with their letters}
 let bfKey='',bf_=null;
 function bdFocus(){const f=mine().f||null,k=st.hero+'|'+f+'|'+st.souvs;if(k===bfKey)return bf_;bfKey=k;return bf_=(()=>{if(!f)return null;const h=hero(),id=f.slice(2);
@@ -1505,7 +2142,7 @@ function bdNeed(){const f=bdFocus();if(!f)return null;const h=hero(),o={};f.sk.f
     if(l[0]==='d'||l[1]==='d')if(y>.3){o.spell=Math.max(o.spell||0,q);o.int=.25}else if(y<-.3){o.dmg=.7;o.crit=.5}});
   if(f.s<-.4)Object.assign(o,{as:.8,dmg:.7,crit:.5,hit:.3});if(f.id)for(const[k,v]of Object.entries(sNeed(f.id)))if(k!=='main')o[k]=Math.max(o[k]||0,v*.6);if(!Object.keys(o).length)o.cdr=.5;return o}
 let biKey='',bi_=null;
-function bdItems(){const f=bdFocus();if(!f)return{};const k=st.hero+f.k;if(k===biKey)return bi_;biKey=k;const w=bdNeed(),P=pool().filter(x=>I[x]),v=P.map(x=>dot(w,gives(x))),m=v.reduce((a,b)=>a+b,0)/v.length,d=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1,o={};P.forEach((x,i)=>{o[x]=clamp((v[i]-m)/d,-1,2.4)});
+function bdItems(){const f=bdFocus();if(!f||f.id==='shopkeepers_favor')return{};const k=st.hero+f.k;if(k===biKey)return bi_;biKey=k;const w=bdNeed(),P=pool().filter(x=>I[x]),v=P.map(x=>dot(w,gives(x))),m=v.reduce((a,b)=>a+b,0)/v.length,d=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1,o={};P.forEach((x,i)=>{o[x]=clamp((v[i]-m)/d,-1,2.4)});
   // Aghanim's gives some of its skills an augment or a second part
   const h=hero();if(o.ultimate_scepter!=null&&f.sk.some(([n])=>h.ab.find(a=>a.n===n)?.g.some(g=>g.p==='Scepter')))o.ultimate_scepter=Math.max(o.ultimate_scepter,1.2);if(f.id)for(const x of svRoad(f.id)?.items||[])if(o[x]!=null)o[x]=Math.max(o[x],.6)+.4;
   pbFocusItems().forEach((x,i)=>{if(o[x]!=null)o[x]=Math.max(o[x],1.6-i*.1)});return bi_=o}
@@ -1794,44 +2431,94 @@ function candidates(R){const o=[];
   if(typeof R.life==='number'){const s=serviceScore('life');o.push({key:'life',gain:[],lose:[],n:'an extra life',verb:'Buy',price:R.life,sure:true,v:s.v,why:s.why,augs:[],at:mark(R.lifeAt.x-.125,R.lifeAt.y,.25,R.lifeAt.h)})}
   return o}
 function decide(R){ // buy the best thing, look again with it in the bag, and so on
-  const keep=st.owned,g0=st.gold,last=st.round>=13;let gold=g0;const buys=[],used=new Set(),floor=last?32:st.round<=4?42:50;let all=candidates(R);const first=all;
+  const keep=st.owned,souvs=st.souvs,augs=st.augs,g0=st.gold,last=st.round>=13;let gold=g0;const buys=[],used=new Set(),floor=last?32:st.round<=4?42:50;let all=candidates(R);const first=all;
   // from act 2 on: a top item that the next shop's gold can finish is worth more than small things now
   const aim=last||st.round<4?null:all.filter(c=>c.ci!=null&&!c.part&&c.sure&&c.price>g0&&c.v>=69&&c.price<=g0+roundGold(1)).sort((a,b)=>b.v-a.v)[0];
   // a top item you cannot pay in full: its parts bring it back far more often than a pin alone, so start with them
   const lead=last?null:all.filter(c=>c.ci!=null&&!c.part&&c.sure&&c.price>g0&&c.v>=67&&c.price<=g0+roundGold(2)).sort((a,b)=>b.v-a.v)[0];
   const lift=l=>{if(lead)for(const c of l)if(c.part&&c.ci===lead.ci)c.v=Math.max(c.v,lead.v-15);return l};lift(all);
-  const spoils=c=>aim&&c.key!=='life'&&c.ci!==aim.ci&&c.v<aim.v+4&&gold-c.price+roundGold(1)<aim.price;
+  const spoils=c=>aim&&c.key!=='life'&&c.ci!==aim.ci&&c.v+examplePriority(c)<aim.v+4&&gold-c.price+roundGold(1)<aim.price;
   try{for(let i=0;i<(last?8:5);i++){
     const ok=all.filter(c=>c.sure&&c.price<=gold&&c.v>=floor-(!last&&c.price<=gold*.12?6:0)&&!spoils(c)&&!used.has(c.key)&&!(c.ci!=null&&(used.has('col'+c.ci)||(!c.part&&used.has('any'+c.ci)))))
-      .map(c=>({...c,z:c.v+(c.part?0:c.ci!=null?5:0)})).sort((a,b)=>b.z-a.z);
+      .map(c=>({...c,z:c.v+examplePriority(c)+(c.part?0:c.ci!=null?5:0)})).sort((a,b)=>b.z-a.z);
     if(!ok.length)break;const b=ok[0];buys.push(b);used.add(b.key);if(b.ci!=null){used.add('any'+b.ci);if(!b.part)used.add('col'+b.ci)}
     gold-=b.price;st.gold=gold;const bag=st.owned.slice();for(const x of b.lose){const k=bag.indexOf(x);if(k>=0)bag.splice(k,1)}st.owned=bag.concat(b.gain);
+    if(b.id?.startsWith('v:')&&!st.souvs.includes(b.id.slice(2)))st.souvs=st.souvs.concat(b.id.slice(2));
+    if(b.augs.length)st.augs=st.augs.concat(b.augs.map(a=>({k:a.k,r:a.r,on:b.gain[0]||b.so?.h?.id})));
     all=lift(candidates(R));}
   const spare=gold,pin=last?null:all.filter(c=>c.ci!=null&&!c.part&&c.sure&&!used.has('any'+c.ci)&&c.price>gold&&c.v>=60&&c.price<=gold+roundGold(2)).map(c=>({c,q:c.v+(c.price<=gold+roundGold(1)?6:0)+(live.shop===R&&live.pinWas===c.id?5:0)})).sort((a,b)=>b.q-a.q)[0]?.c; // the one advised a moment ago stays unless another is clearly better
   if(live.shop===R)live.pinWas=pin?.id;
   // free rerolls do most in act 3; paid ones in act 1 never paid off
-  let roll=null;if(R.free){if(last||(st.round>=10&&spare>=500)||!buys.length&&!pin)roll='free'}else if(R.rr!=null&&st.round>=5&&!pin&&spare>=R.rr+(last?400:buys.length?1200:700)&&R.rr<=spare*(last?.45:.2))roll='pay';
+  let roll=null;if(R.free){if(last||st.souvs.includes('shopkeepers_favor')&&spare>=400&&!pin||(st.round>=10&&spare>=500)||!buys.length&&!pin)roll='free'}else if(R.rr!=null&&st.round>=5&&!pin&&spare>=R.rr+(last?400:buys.length?1200:700)&&R.rr<=spare*(last?.45:.2))roll='pay';
   // what a new page is likely to bring: a part of the plan that the rest of the gold pays for
   const after=spare-(roll==='free'?0:R.rr||0),odds=st.plan?.length?chance(id=>st.plan.some(t=>helps(id,t)&&(id===t&&need(t,st.owned).cost<=after||partsOf(id).some(p=>contains(t,p)&&!st.owned.includes(p)&&cost(p)<=after))),{gold:after,roll:true}):null;
   if(odds!=null&&!last){if(roll==='pay'&&odds<.3)roll=null;else if(!roll&&!pin&&R.rr!=null&&st.round>=5&&odds>=.6&&R.rr<=spare*.3&&after>=600)roll=R.free||!R.rr?'free':'pay'}
   if(pin)pin.back=chance(id=>id===pin.id,{gold:spare+roundGold(1),round:st.round+1});
   const save=!last&&!roll&&!pin&&!buys.length?aim||null:null;
   return{buys,pin,roll,odds,save,left:spare,all:first.sort((a,b)=>b.v-a.v),want:nextWant(),wantId:wantId()}}
-  finally{st.owned=keep;st.gold=g0}}
+  finally{st.owned=keep;st.souvs=souvs;st.augs=augs;st.gold=g0}}
 const roundGold=k=>{let g=0;for(let i=st.round;i<Math.min(13,st.round+k);i++)g+=D.rounds[i].gold;return g};
 function sellTip(){const h=hero(),full=live.slots>=9;if(!full)return null;const gem=st.round<=12?oldGem():null;const b=[...new Set(st.owned)].filter(x=>I[x]&&x!==gem&&x!=='aghanims_shard'&&!BOOTS.includes(x)&&!x.startsWith('dark_carnival')).map(x=>({x,v:keepVal(x)})).sort((a,b)=>a.v-b.v)[0];return b?`Your bag is full. Sell ${I[b.x].n} first if a purchase does not combine.`:null}
 // skills that the game files call something else
 const SKN={arcaneaura:'brillianceaura',starstorm:'starfall',sacredarrow:'miranaarrow',dispose:'grapple',rebound:'companionrun',spearofmars:'marsspear',blastoff:'suicide',proximitymines:'landmines',starbreaker:'firewreath',shriekofshuggoth:'bexshriek',thehowlingmass:'howlingmass',gladiators:'gladiatorsunite'};
-function nextSkill(){const a=live.ab,h=hero();if(!a.length||!live.level||!h.sk)return null;const spent=a.reduce((s,x)=>s+x.level,0);if(spent>=live.level||spent>=h.sk.s.length)return null;
-  // an ultimate opens at hero levels 6, 12 and 18. A point that has to wait for it is not worth a call
-  const at=n=>a.find(x=>{const q=nk(x.name.replace(/^item_|_dc$/g,''));return q.endsWith(nk(n))||SKN[nk(n)]&&q.endsWith(SKN[nk(n)])}),shut=n=>{const m=at(n);return!!m&&(m.ultimate?m.level>2||live.level<6*(m.level+1):m.level>=(st.hero==='invoker'?7:4))};
-  const lv=h.sk.n.map(n=>at(n)?.level??null);
-  if(lv.every(x=>x!=null)){const c=[0,0,0,0,0];for(const ch of h.sk.s){const i=+ch-1;c[i]++;if(c[i]>lv[i]&&!shut(h.sk.n[i]))return h.sk.n[i]}return h.sk.n.find(n=>!shut(n))||null}
-  const n=h.sk.n[+h.sk.s[spent]-1];return n&&!shut(n)?n:null}
-
+function nextSkill(){
+  const h=hero(),a=live.ab;
+  if(!a.length||!live.level||!h.sk)return null;
+  const at=n=>a.find(x=>{
+    const q=nk(x.name.replace(/^item_|_dc$/g,''));
+    return q.endsWith(nk(n))||SKN[nk(n)]&&q.endsWith(SKN[nk(n)])
+  });
+  // Kez's stances and both versions of Whirling Axes share ranks.
+  const axes=h.id==='troll_warlord';
+  const alt=h.id==='kez'?['Falcon Rush','Shodo Sai',"Raven's Veil",'Talon Toss']:axes?[h.sk.n[4]]:[];
+  const names=h.sk.n.slice(0,4).map((n,i)=>alt[i]&&!at(n)&&at(alt[i])?alt[i]:n);
+  const slots=names.map(at),known=slots.every(Boolean);
+  const spent=(known?slots:a).reduce((s,x)=>s+x.level,0);
+  const order=axes?h.sk.s.replaceAll('5','1'):h.sk.s;
+  // Some hero souvenirs unlock the first ultimate rank at 1. Only those
+  // that also raise the cap allow a fourth point at 18.
+  const early=comboHeld().filter(s=>S[s].h===h.id&&/can be learned at level 1\b/i.test(S[s].d));
+  const extra=early.some(s=>/\+1 max level/i.test(S[s].d));
+  if(spent>=live.level||spent>=(order.length||15)+Number(extra))return null;
+  const ultimate=i=>slots[i]?.ultimate||st.hero!=='invoker'&&i===2;
+  const locked=i=>{
+    const m=slots[i];
+    if(!m)return false;
+    if(!ultimate(i))return m.level>=(st.hero==='invoker'?7:4);
+    return m.level>=3+Number(extra)||live.level<6*(m.level+(early.length?0:1))
+  };
+  const open=slots.findIndex((x,i)=>x&&ultimate(i)&&!locked(i));
+  if(early.length&&open>=0)return names[open];
+  if(!known){
+    const i=+order[spent]-1;
+    return names[i]&&!locked(i)?names[i]:null
+  }
+  // Keep the normal order as a tie breaker, protect ultimate levels and
+  // promote only skills the feed confirms are available.
+  const seen=slots.map(()=>0),choices=[];
+  for(const digit of order){
+    const i=+digit-1;
+    if(++seen[i]>slots[i].level&&!locked(i)&&!choices.includes(i))choices.push(i)
+  }
+  slots.forEach((_,i)=>{if(!locked(i)&&!choices.includes(i))choices.push(i)});
+  if(!choices.length)return null;
+  const regular=names[choices[0]];
+  if(!comboHeld().length&&!bdFocus())return order?regular:null;
+  if(open>=0)return names[open];
+  const scored=choices.map((i,index)=>{
+    const name=names[i];
+    const bonus=Math.max(...[h.sk.n[i],alt[i]].filter(Boolean).map(n=>{
+      if(bdFocus()?.k==='a:'+n)return 20;
+      const q=comboState().score('a:'+abIdx(n));
+      return exampleBoost('a:'+abIdx(n))+(q.v?Math.max(0,q.v+(q.result?.points||0)*.45):0)
+    }));
+    return {name,available:live.level>=2*slots[i].level+1,bonus,v:bonus-index*2}
+  }).filter(x=>x.available).sort((a,b)=>b.v-a.v);
+  return scored.length&&(scored[0].bonus||order)?scored[0].name:null
+}
 // what a purchase leads to: the best item that still needs it
 function goalOf(id){const h=hero();if(!I[id])return null;let b=null;for(const x of targets(id,h)){if(x.t===id||st.owned.includes(x.t))continue;const a=need(x.t,st.owned).cost,z=need(x.t,[...st.owned,id]).cost;if(a<=z)continue;const v=x.v*(.66+.32*(1-z/(need(x.t,[]).cost||1)));if(!b||v>b.v)b={t:x.t,v}}return b?b.t:null}
-function wantId(){const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
+function wantId(){const want=exampleWant();if(want)return want.id||null;const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
 // the ways to go from here: how good the finished item is for this hero, souvenirs and items, and how close it is
 function builds(){const h=hero(),reach=st.gold+futureGold();return pool(h).filter(t=>!st.owned.includes(t)&&I[t].p).map(t=>{const n=need(t,st.owned),p=n.used/((n.used+n.cost)||1);return{t,n,p,v:clamp(finVal(t,h)*(n.cost>reach?.7:.5+.5*soon(n.cost))+p*12,2,99)}}).sort((a,b)=>b.v-a.v)}
 
@@ -1858,11 +2545,21 @@ const helps=(id,t,bag=st.owned)=>id===t||partsOf(id).some(p=>!bag.includes(p)&&c
 const pct=p=>Math.max(5,Math.min(95,Math.round(p*20)*5));
 let plKey='',pl_=null;
 // up to four finished items to end with: what suits the hero, what is begun, and what the gold of this run still pays for
-function planAll(){const key=[st.hero,st.owned,st.souvs,st.round,st.augs.length,Math.round(st.gold/400),live.boss?.n,st.team.map(a=>a.h+a.it),safeKey()].join('|');if(key===plKey)return pl_;plKey=key;
-  const h=hero(),keep=st.owned,sk_=st.hero+'|'+st.souvs,had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
+function planAll(){const key=[comboKey(),st.gold,live.boss?.n,st.team.map(a=>a.h+a.it),safeKey()].join('|');if(key===plKey)return pl_;plKey=key;
+  const h=hero(),keep=st.owned,sk_=st.hero+'|'+comboHeld()+'|'+(examples().active?.id||''),had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
   const whole=keep.filter(x=>I[x].p&&cost(x)>=3500).length,boots=keep.some(x=>BOOTS.includes(x)&&I[x].p);let bt=boots;
+  // Keep room for the core when a cheaper generic purchase would otherwise
+  // consume its last slot, a required part, or the remaining gold.
+  const path=examples().active;
+  const target=path&&!path.owned&&exampleBoost('i:'+path.item)?path.item:null;
+  if(target&&path.gate&&path.gate!==target&&!I[path.gate].p)left-=need(path.gate,keep).cost;
   for(let i=0;i<Math.min(4,7-whole);i++){let b=null;for(const t in val){if(out.some(o=>o.t===t||contains(o.t,t)||contains(t,o.t))||bt&&BOOTS.includes(t)&&!keep.some(x=>BOOTS.includes(x)&&contains(t,x)))continue;const n=need(t,bag);if(!n.cost||n.cost>left)continue;
-      if(cfg.dmg&&val[t]<80&&dmRare(t,h))continue;const v=val[t]+18*n.used/(n.used+n.cost)+(had.includes(t)?9:0)-(n.cost/Math.max(left,1))*14;if(!b||v>b.v)b={t,v,n}}
+      if(cfg.dmg&&val[t]<80&&dmRare(t,h)&&comboState().score('i:'+t).v<8)continue;
+      if(target&&t!==target&&!out.some(o=>o.t===target)&&val[target]>=48){
+        if(i+1===Math.min(4,7-whole)||contains(target,t)||contains(t,target)
+          ||BOOTS.includes(t)&&BOOTS.includes(target)||n.cost+need(target,n.bag).cost>left)continue
+      }
+      const v=val[t]+.65*exampleBoost('i:'+t)+18*n.used/(n.used+n.cost)+(had.includes(t)?9:0)-(n.cost/Math.max(left,1))*14;if(!b||v>b.v)b={t,v,n}}
     if(!b||val[b.t]<48)break;left-=b.n.cost;sum+=b.n.cost;bag=b.n.bag;if(BOOTS.includes(b.t))bt=true;
     let g=st.gold,r=st.round;while(g<sum&&r<13){g+=D.rounds[r].gold;r++}out.push({t:b.t,cost:b.n.cost,miss:b.n.miss,p:b.n.used/(b.n.used+b.n.cost),by:r,v:val[b.t]})}
   st.plan=out.map(x=>x.t);st.planS=sk_;/* a new souvenir is a new build: the old plan has no head start then */const g1=st.gold+roundGold(1);
@@ -1897,12 +2594,16 @@ function shortWhy(c){const g=c.gain?.[0],h=hero();
   if(c.key==='life')return'Too few lives left';
   if(c.so){const s=c.so;if(s.h)return`Put it in ${I[s.h.id].n}`;if(s.wait)return`Hold it for ${I[s.wait].n}`;if(/^No free/.test(s.w[0]?.t))return'No free socket'}
   if(g&&I[g]){if(c.ci!=null&&!c.part&&/^Finish/.test(c.verb)&&I[g].p)return'Finishes it now';const t=goalOf(g),n=t&&need(t,[...st.owned,g]);if(n&&!n.miss.length)return`Last part for ${I[t].n}`;
-    const bw=bdWhyItem(I[g].p||!t?g:t);if(bw&&bdFocus())return bw;if(cfg.dmg){const d=dmShort(g,t);if(d)return d}const b=cfg.dmg?null:nextBoss();if(b&&guards(g,b.m)>=1.5)return b.m>=.7?'Guards against magic, boss soon':b.m<=.3?'Guards against hits, boss soon':'Guards you, boss soon';
+    const target=I[g].p||!t?g:t,bw=bdWhyItem(target);if(bw&&(bdFocus()||pwWhy('i',target)))return bw;if(cfg.dmg){const d=dmShort(g,t);if(d)return d}const b=cfg.dmg?null:nextBoss();if(b&&guards(g,b.m)>=1.5)return b.m>=.7?'Guards against magic, boss soon':b.m<=.3?'Guards against hits, boss soon':'Guards you, boss soon';
     const f=(I[g].p?fits(g):t?fits(t):[])[0];if(f)return`Feeds ${S[f.s].n}`;
     const tw=st.team.length&&!cfg.dmg?teamWhy(itemTeam(I[g].p||!t?g:t)):null;if(tw)return tw;
     if(!cfg.dmg&&I[g].p&&RI[g]?.[2]>=2&&teamNeed()>1&&st.team.length>2)return'Your team has no healer';
     if(st.plan?.includes(g)||t&&st.plan?.includes(t))return t&&t!==g?`For ${I[t].n}, in your plan`:'In your plan';
     const s=!cfg.dmg&&h.si[g];if(s&&s[1]-h.b>=2)return`Wins ${(s[1]-h.b).toFixed(0)} points more often`;return t&&t!==g?`Toward ${I[t].n}`:bw||'Suits this hero'}
+  if(c.id?.startsWith('v:')){
+    const s=c.id.slice(2);
+    return pwWhy('s',s)||dmShortS(s)||c.why?.[0]?.t||'Suits this hero'
+  }
   const w0=(c.why||[]).map(x=>x.t).find(t=>/^Serves your/.test(t));if(w0)return w0.replace(/\.$/,'');const w=(c.why||[]).map(x=>x.t).find(t=>/^Goes with your/.test(t));if(w)return w.replace(/\.$/,'').replace(/^(Goes with your [^,]+),.*/,'$1');
   if(c.id?.startsWith('a:')){const e=augGain(c.id,c.augs[0]?.r??0);return e?gainTxt(aug(c.id),e).replace('gets about','about'):`Boosts ${aug(c.id).ab}`}if(c.id?.startsWith('s:'))return`Boosts ${S[c.id.split(':')[1]].n}`;return'Suits this hero'}
 /* ---------- the team: who fits whom, and what that means for every item ---------- */
@@ -2209,17 +2910,17 @@ function teamHtml(){if(!st.team.length||cfg.dmg)return'';const m=mates(),f=fitW(
   ${b.map(q=>`<div class="gain"><div>${q.l.map(o=>`<span title="${tip(I[o.x].n,o.p.filter(x=>x[0]>1).map(x=>x[1]+'.'))}">${iP(o.x)}</span>`).join('')}</div><span>${esc(q.t)}</span></div>`).join('')}`)}
 const allSouv=()=>[...new Set([...hero().so,...hero().fx])].filter(x=>S[x]&&!st.souvs.includes(x)).map(x=>({x,q:souvScore(x)})).sort((a,b)=>b.q.v-a.q.v).map(x=>({...x,T:souvT(x.q.v)}));
 function setHtml(x){const q=[[0,1],[0,2],[1,2]].map(([i,j])=>[x.l[i],x.l[j],pair(x.l[i],x.l[j])]).filter(y=>y[2].v>0),b=q.map(y=>[y[2].v-(st.souvs.includes(y[0])&&st.souvs.includes(y[1])?9:0),y[2].t]).sort((a,b)=>b[0]-a[0])[0];
-  return`<div class="set">${x.l.map(s=>svP(s,{has:st.souvs.includes(s)})).join('<i>+</i>')}<p class="sm">${esc(b?.[1]||'')}</p></div>`}
+  return`<div class="set">${x.l.map(s=>svP(s,{has:st.souvs.includes(s)})).join('<i>+</i>')}<p class="sm">${esc(x.reason||b?.[1]||'')}</p></div>`}
 function souvHtml(){const l=allSouv().filter(x=>x.T<'B'||x.T==='S').slice(0,5),b=bestSets().slice(0,1);
   if(cfg.dmg&&cfg.aim)l.length=0;if(!l.length&&!st.souvs.length)return b.length?card('Best together',b.map(setHtml).join('')):'';
   return card(st.souvs.length?'Your souvenirs':'Souvenirs to look for',(st.souvs.length?`<div class="row">${st.souvs.map(s=>svP(s,{has:1})).join('')}</div>`:'')+(l.length?`${st.souvs.length?'<h2 style="margin-top:16px">Look for</h2>':''}<div class="row">${l.map(x=>svP(x.x,{t:x.T,why:x.q.why})).join('')}</div>`:'')+(b.length?`<div class="best"><h2 style="margin-top:16px">Best together</h2>${b.map(setHtml).join('')}</div>`:''))}
 // the augments that do most for this hero with what you hold now, rated at rare; the reasons name every rarity
 let abKey='',ab_=[];
-function augBest(){const k=st.hero+'|'+st.souvs+'|'+st.owned+'|'+st.round+'|'+JSON.stringify(st.augs)+st.team.map(a=>a.h);if(k===abKey)return ab_;abKey=k;const o=[];
+function augBest(){const k=comboKey()+'|'+st.team.map(a=>a.h+a.it);if(k===abKey)return ab_;abKey=k;const o=[];
   hero().ab.forEach((a,i)=>a.g.forEach((g,j)=>{const k=`a:${st.hero}:${i}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown').replace(/^Ability Level$/,'Skill level'),
-    why:[RN.map((n,r)=>{const e=augGain(k,r);return e>=1?`${n} ${Math.round(e)}%`:''}).filter(Boolean).join(', ')+' stronger, roughly.',...q.why.slice(1).filter(w=>!/^At rare|gets about/.test(w.t))]})}));
+    why:[RN.map((n,r)=>{const e=augGain(k,r);return e>=1?`${n} ${Math.round(e)}%`:''}).filter(Boolean).join(', ')+' stronger, roughly.',...q.why.filter(w=>!/^At rare|gets about/.test(w.t))]})}));
   // and the augments of the souvenirs you hold
-  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...svWhy(s).slice(0,1),...q.why.slice(1)].map(w=>w.t||w)})});
+  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...svWhy(s).slice(0,1),...q.why].map(w=>w.t||w)})});
   for(const g of['base','amp']){const h=hostFor('g:'+g,2),t=h?.t||(!h&&waitFor(g,2)),f=t?genFit(g,t,2,h?augsOn(h.id):[]):null;if(f>=5){const v=augScore('g:'+g,2).v+clamp(f*.65,-8,9);o.push({k:'g:'+g,v,T:tierL(v),n:(g==='base'?'Stats of ':'Boosts ')+I[t].n,why:socketOffer('g:'+g,2).w})}}
   return ab_=o.sort((a,b)=>b.v-a.v)}
 const augT=x=>`<div class="it" title="${tip(aug(x.k).n,x.why)}"><span class="p">${augP(x.k,2)}${tb(x.T)}</span><span class="rs">${esc(x.n.replace(/\//g,'/\u200b'))}</span></div>`;
@@ -2324,13 +3025,13 @@ function shopStage(){
 // what you are saving for: its picture, its parts, how far you are
 function aimRow(id){const n=need(id,st.owned),x={t:id,cost:n.cost};return`<div class="aimr"><span class="p" title="${tip(I[id].n,itemScore(id).why)}">${iP(id)}${tb(tierL(finVal(id,hero())))}</span><div><b>${esc(I[id].n)}</b><div class="parts">${partsHtml(id)}</div>${goalRow(x)}<p class="rs">${coin}${n.cost<=st.gold?'You can pay for all of it':`${fmt(n.cost-st.gold)} more gold`}</p></div>${aw(eff('i',id),'S')}</div>`}
 function souvStage(){const l=adv.why_||[],c=live.choice;
-  return stg('take','Take this souvenir',`<span class="after">${esc(c.who||'')}</span>`,`<div class="hand sv3">${l.map((e,i)=>{const r=D.pb&&e.id?pbOf(e.id):null,E=e.id&&eff('s',e.id),w=e.id&&D.pb?st.souvs.filter(s=>s!==e.id).map(s=>pbClash(s,e.id)?[-1,s,pbClash(s,e.id)]:pbLink(s,e.id)?[1,s,pbCap(pbLink(s,e.id))]:null).filter(Boolean).sort((a,b)=>a[0]-b[0])[0]:null;
-    return`<article class="bc vc${i?'':' one'}" title="${tip(e.n,e.why)}"><span class="p">${e.id?vP(e.id):st.souvs.length?vP(st.souvs[st.souvs.length-1]):`<span class="ph sym">${ico('l')}</span>`}${tb(souvT(e.v))}</span><div class="sb"><b>${esc(e.n)}</b>${r&&!i?`<p class="rs">${esc(r[4].match(/^.*?[.!?](?=\s|$)/)?.[0]||r[4])}</p>`:''}${e.pen?`<p class="pen">${eye([e.pen])}${esc(e.pen)}</p>`:''}<div class="ln">${aw(E,i?souvT(e.v):'S')}${w?`<span class="to${w[0]<0?' no':''}" title="${tip((w[0]<0?'Works against ':'Works with ')+S[w[1]].n,[w[2]])}">${ico(w[0]<0?'x':'h',w[0]<0?'against':'with')}${vP(w[1])}</span>`:e.id?withP(e).replace('>+ ',`>${ico('h','with')}`):''}</div></div></article>`}).join('')}</div>`)}
+  return stg('take','Take this souvenir',`<span class="after">${esc(c.who||'')}</span>`,`<div class="hand sv3">${l.map((e,i)=>{const r=D.pb&&e.id?pbOf(e.id):null,E=e.id&&eff('s',e.id),best=e.set?.[0],w=best?[best.v,best.s,best.t]:null;
+    return`<article class="bc vc${i?'':' one'}" title="${tip(e.n,e.why)}"><span class="p">${e.id?vP(e.id):st.souvs.length?vP(st.souvs[st.souvs.length-1]):`<span class="ph sym">${ico('l')}</span>`}${tb(souvT(e.v))}</span><div class="sb"><b>${esc(e.n)}</b>${r&&!i?`<p class="rs">${esc(best?.t||r[4].match(/^.*?[.!?](?=\s|$)/)?.[0]||r[4])}</p>`:''}${e.pen?`<p class="pen">${eye([e.pen])}${esc(e.pen)}</p>`:''}<div class="ln">${aw(E,i?souvT(e.v):'S')}${w?`<span class="to${w[0]<0?' no':''}" title="${tip((w[0]<0?'Works against ':'Works with ')+S[w[1]].n,[w[2]])}">${ico(w[0]<0?'x':'h',w[0]<0?'against':'with')}${vP(w[1])}</span>`:e.id?withP(e).replace('>+ ',`>${ico('h','with')}`):''}</div></div></article>`}).join('')}</div>`)}
 function visitStage(){const[a,b,c]=adv.lines;return stg('take',adv.lines.length>1&&/^Leave/.test(b?.[1]||'')?'Leave':/^Your choice/.test(b?.[1]||'')?'Your choice':'Take',`<span class="after">${esc(a?.[1]||'')}</span>`,`<p class="say">${adv.give?iP(adv.give):''}${esc(b?.[1]||'')}</p>${c?`<p class="note">${esc(c[1])}</p>`:''}`)}
 const TY={magic:['mag','Mostly magic'],physical:['d','Mostly hits'],both:['boss','Magic and hits']};
 function bossStage(){const b=live.boss,q=bossPrep(),t=q?.known&&q.l[0]===b?TY[q.t]:null;return stg('boss',esc(b.n),t?`<span class="after">${ico(t[0])}${t[1]}</span>`:'',`<ul class="do">${b.do.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}${b.watch.slice(0,1).map(x=>`<li class="w">${arw(-1,'Watch out')}${esc(x)}</li>`).join('')}</ul>`)}
 function restStage(){const l=planAll()||[];if(!l.length)return'';const x=l[0],can=x.cost<=st.gold;return stg('next',can?'Finish next shop':'Next item',`<span class="after">${x.odds?`${pct(x.odds)}% chance in the next shop`:''}</span>`,aimRow(x.t))}
-const skTile=()=>adv.sk&&abIdx(adv.sk)>=0?`<div class="lvl" title="Level up ${esc(adv.sk)}">${img('a_'+st.hero+'_'+abIdx(adv.sk),adv.sk)}<div><small>${ico('l')}Level up</small><b>${esc(adv.sk)}</b></div></div>`:'';
+const skTile=()=>adv.sk&&abIdx(adv.sk)>=0?`<div class="lvl" title="${tip('Level up '+adv.sk,[comboReason('a:'+abIdx(adv.sk))])}">${img('a_'+st.hero+'_'+abIdx(adv.sk),adv.sk)}<div><small>${ico('l')}Level up</small><b>${esc(adv.sk)}</b></div></div>`:'';
 function stageHtml(known){const s=adv.mode==='shop'&&adv.plan?shopStage():adv.mode==='choice'?live.choice?.souv?souvStage():visitStage():live.boss?bossStage():known?restStage():'';const k=skTile();return s||k?`<div class="top">${s}${k}</div>`:''}
 // ---- the panels under it
 const pan=(t,b,c='',side='')=>b?`<section class="pan ${c}"><h2>${panelIcon(c)}${t}${side?`<span>${side}</span>`:''}</h2>${b}</section>`:'';
@@ -2360,8 +3061,10 @@ function feedPanel(){const l=st.souvs.filter(x=>S[x]);if(!l.length)return'';cons
   hot=y=>!y.has&&(y.i?now_.some(c=>c.gain?.includes(y.i)||c.id===y.i):y.a?now_.some(c=>c.id===y.a||(c.augs||[]).some(a=>a.k===y.a)):now_.some(c=>c.id==='v:'+y.s)||off.some(c=>c.id===y.s)),
   pic=y=>`<span class="fd${y.has?' has':''}${hot(y)?' lit':''}" title="${tip(y.i?I[y.i].n:y.s?S[y.s].n:aug(y.a).n,hot(y)?['On offer right now']:[])}">${y.i?iP(y.i):y.s?vP(y.s):augPic(y.a)+augIc(y.a)}${y.has?okM:''}</span>`;
   const side=l.filter(x=>x!==m),e=eff('s',m),rows=P.filter(x=>!x.amp).slice(0,4),amp=P.find(x=>x.amp);
-  return pan('Souvenir synergies',`<div class="eng"><div class="core"><button class="corep" data-bf="s:${m}" aria-pressed="${mine().f==='s:'+m}" title="${tip(S[m].n,[D.pb&&pbOf(m)?pbOf(m)[5]:S[m].d,mine().f==='s:'+m?'Everything is rated for this souvenir. Click to let the guide choose again':'Click to build around it: everything is then rated for this souvenir'])}">${vP(m)}<i>${ico('pin')}</i></button><b>${esc(S[m].n)}${qm(m)}</b>${aw(e)}${side.length?`<div class="side">${side.map(s=>{const c=D.pb&&pbClash(m,s),k=D.pb&&(pbLink(m,s)||pbEng(m,s));return`<button data-pbl="${s}" title="${tip(S[s].n,[c||(typeof k==='string'?pbCap(k):''),'Click to see what feeds it'])}">${vP(s)}${qm(s)}${c?arw(-1,'Works against it'):k?arw(1,'Works with it'):''}</button>`}).join('')}</div>`:''}</div>
-  <div class="feeds">${rows.length?'<h3>Sets it off</h3>':''}${rows.map(x=>`<div class="fr" title="${tip(x.ab||'Sets it off',[x.t])}">${x.ab?`<span class="fd k">${img('a_'+st.hero+'_'+x.i,x.ab)}</span>${ico('h')}`:''}${x.p.slice(0,4).map(pic).join('')}</div>`).join('')}${amp?`<h3>Makes it stronger</h3><div class="fr">${amp.p.slice(0,4).map(pic).join('')}</div>`:''}</div></div>`,'eng1','<button class="inline" data-page="blb">Build '+glyph('E76C')+'</button>')}
+  const example=examples().active;
+  const hint=example?`<p class="sm run-hint"><b>${esc(exampleRoles[example.x.r])}</b> · ${esc(example.skill.n)} + ${esc(I[example.item].n)}</p>`:'';
+  return pan('Souvenir synergies',`<div class="eng"><div class="core"><button class="corep" data-bf="s:${m}" aria-pressed="${mine().f==='s:'+m}" title="${tip(S[m].n,[D.pb&&pbOf(m)?pbOf(m)[5]:S[m].d,mine().f==='s:'+m?'This souvenir has extra weight. Click to clear your focus.':'Click to give this souvenir extra weight in your build.'])}">${vP(m)}<i>${ico('pin')}</i></button><b>${esc(S[m].n)}${qm(m)}</b>${aw(e)}${side.length?`<div class="side">${side.map(s=>{const p=pair(m,s),c=p.v<0&&p.t,k=p.v>0&&p.t;return`<button data-pbl="${s}" title="${tip(S[s].n,[c||(typeof k==='string'?pbCap(k):''),'Click to see what feeds it'])}">${vP(s)}${qm(s)}${c?arw(-1,'Works against it'):k?arw(1,'Works with it'):''}</button>`}).join('')}</div>`:''}</div>
+  <div class="feeds">${rows.length?'<h3>Works with</h3>':''}${rows.map(x=>`<div class="fr" title="${tip(x.ab||'Sets it off',[x.t])}">${x.ab?`<span class="fd k">${img('a_'+st.hero+'_'+x.i,x.ab)}</span>${ico('h')}`:''}${x.p.slice(0,4).map(pic).join('')}</div>`).join('')}${amp?`<h3>Makes it stronger</h3><div class="fr">${amp.p.slice(0,4).map(pic).join('')}</div>`:''}</div></div>${hint}`,'eng1','<button class="inline" data-page="blb">Build '+glyph('E76C')+'</button>')}
 function lookPanel(){const s=allSouv().filter(x=>x.T<'B'||x.T==='S').slice(0,6),a=augBest().filter(x=>x.T<'C'||x.T==='S').slice(0,6),off=soldNow();
   return pan('Look for',(s.length||a.length)?`<div class="lkg">${a.length?`<div class="look">${a.map(x=>`<span class="fd${off.some(c=>c.id===x.k||(c.augs||[]).some(y=>y.k===x.k))?' lit':''}" title="${tip(aug(x.k).n,x.why)}">${augPic(x.k)}${augIc(x.k)}${tb(x.T)}</span>`).join('')}</div>`:''}${s.length?`<div class="look">${s.map(x=>`<span class="fd r" title="${tip(S[x.x].n,x.q.why)}">${vP(x.x)}${tb(x.T)}</span>`).join('')}</div>`:''}</div>`:'','lk')}
 // your items and their sockets: a full light is an augment, an empty ring is room for one
@@ -2389,7 +3092,7 @@ function liveHtml(known){
   </div>`
 }
 // ---- everything behind it, for when there is time to read
-function buildHtml(h,r){const q=shopRest();restShop=q?q.l:[];return`<div class="grid"><div class="col">${pbHtml()}${pbOffer()}${exHtml()}${aimHtml()}${fcHtml()}${dmHtml()}${augHtml()}</div><div class="col">${bdHtml()}${cmHtml()}${sockHtml()}${bossHtml()}${teamHtml()}${safeHtml()}${D.pb?'':svHtml()}${souvHtml()}</div></div>${moreHtml(h,r)}`}
+function buildHtml(h,r){const q=shopRest();restShop=q?q.l:[];return`<div class="grid"><div class="col">${publicBuildHtml()}${pbPlan()}${pbHtml()}${pbOffer()}${exHtml()}${aimHtml()}${fcHtml()}${dmHtml()}${augHtml()}</div><div class="col">${bdHtml()}${cfg.dmg||!st.souvs.length?cmHtml():''}${sockHtml()}${bossHtml()}${teamHtml()}${safeHtml()}${D.pb?'':svHtml()}${souvHtml()}</div></div>${moreHtml(h,r)}`}
 
 /* ---------- the antiques shop: every antique, its parts, and what each part can become ---------- */
 let aq={tab:'tier',id:'',hero:'',back:[],q:''},UP=null,GENV=null;
@@ -2740,13 +3443,13 @@ const hvPic=x=>x.i?'i_'+x.i:x.s?'v_'+x.s:x.ab&&abIdx(x.ab)>=0?'a_'+st.hero+'_'+a
 function hvInto(id){const h=hero(),l=targets(id,h).filter(x=>x.t!==id&&I[x.t].p&&!st.owned.includes(x.t)).map(x=>({...x,c:need(x.t,[...st.owned,id]).cost,p:st.plan?.includes(x.t)?1:0}));
   return l.sort((a,b)=>b.p-a.p||b.v-a.v).slice(0,4).map(x=>`i_${x.t}|${tierL(x.v)}|${fmt(x.c)}|${x.p}`)}
 // souvenirs, skills and finished items it works with
-function hvFits(id){const seen=new Set(),o=[];for(const x of links(tags(IW[id]),flow(gives(id)),x=>x.i&&(x.i===id||!I[x.i].p))){const p=x.v>.25&&hvPic(x);if(p&&!seen.has(p)){seen.add(p);o.push(p)}if(o.length>3)break}return o}
+function hvFits(id){const o=comboState().score('i:'+id).sources.slice(0,4).map(x=>'v_'+x.s),seen=new Set(o);for(const x of links(tags(IW[id]),flow(gives(id)),x=>x.i&&(x.i===id||!I[x.i].p))){const p=x.v>.25&&hvPic(x);if(p&&!seen.has(p)){seen.add(p);o.push(p)}if(o.length>3)break}return o}
 function hvItem(c){const id=c.gain?.[0],aug_=c.id?.startsWith('a:')||c.id?.startsWith('s:')?c.id:null,k=c.augs?.find(a=>a.k),into=id&&I[id]?hvInto(id):[];let fit=[];
   if(aug_){const a=aug(aug_);fit=[a.ab&&abIdx(a.ab)>=0?'a_'+st.hero+'_'+abIdx(a.ab):a.souv?'v_'+a.souv:''].filter(Boolean)}
   else if(c.id?.startsWith('v:')){const s=c.id.slice(2);fit=links(sNeed(s),flow(sGive(s)),x=>x.s===s||x.i&&!I[x.i].p).filter(x=>x.v>.25).map(hvPic).filter(Boolean)}
   else if(id&&I[id])fit=hvFits(I[id].p||!into.length?id:into[0].split('|')[0].slice(2));
   const g=c.sure&&c.price!=null?st.gold-c.price:null;
-  const X_=c.ex;let line=c.key==='life'?st.lives<=1?'Too few lives left':'You have enough lives for now':c.id?.startsWith('v:')&&dmShortS(c.id.slice(2))||shortWhy(c);if(!aug_&&k&&(k.v??0)>=55){const e=augGain(k.k,k.r);if(e)line+='. '+gainTxt(aug(k.k),e).replace('gets about','about')}
+  const X_=c.ex;let line=c.key==='life'?st.lives<=1?'Too few lives left':'You have enough lives for now':shortWhy(c);if(!aug_&&k&&(k.v??0)>=55){const e=augGain(k.k,k.r);if(e)line+='. '+gainTxt(aug(k.k),e).replace('gets about','about')}
   if(X_)line=(line?line+'. ':'')+exLine(X_);
   // the pictures below already say what it feeds or leads to
   if(/^Finish/.test(line)&&g<0)line=line.replace('Finishes it now','Would finish it');if(into.length&&/^Toward /.test(line)||fit.length&&/^(Feeds|Goes with) /.test(line))line=line.replace(/^[^.]*(\. )?/,'');
@@ -2755,11 +3458,11 @@ function hvItem(c){const id=c.gain?.[0],aug_=c.id?.startsWith('a:')||c.id?.start
 // parts without a place of their own, mostly owned ones: only those below the last seen one need room
 function gone(l){const y=l.filter(p=>p.y).map(p=>p.y),n=l.filter(p=>!p.y).length;return y.some((v,i)=>i&&v<y[i-1])?n:l.length-1-l.findLastIndex(p=>p.y)}
 function hoverRows(){if(!cfg.hover||adv.mode!=='shop'&&!(adv.mode==='choice'&&live.choice?.souv))return'';const ar=live.ar||16/9,f=n=>n.toFixed(4),X=x=>f(.5+x/ar),shop=adv.mode==='shop',l=shop?adv.all||[]:adv.why_||[];
-  const k=[st.hero,st.gold,st.owned,st.souvs,st.augs.length,st.plan,ar,adv.plan?.roll,live.shop?.rr,l.map(c=>[c.key||c.id,Math.round(c.v),c.price,c.x])].join();if(k===hvKey)return hv_;hvKey=k;const o=[],row=(m,a)=>{if(isFinite(m.x+m.y+m.w+m.h))o.push(['H',X(m.x),f(m.y),f(m.w/ar),f(m.h),...a.map(hvTxt0)].join('\t'))};
+  const k=[comboKey(),st.gold,st.plan,ar,adv.plan?.roll,live.shop?.rr,l.map(c=>[c.key||c.id,Math.round(c.v),c.price,c.x])].join();if(k===hvKey)return hv_;hvKey=k;const o=[],row=(m,a)=>{if(isFinite(m.x+m.y+m.w+m.h))o.push(['H',X(m.x),f(m.y),f(m.w/ar),f(m.h),...a.map(hvTxt0)].join('\t'))};
   if(shop){for(const c of l){let m=c.at;if(c.ci!=null&&!c.part)m={...m,y:.085,h:.155};row(m,hvItem(c))}
     const s=live.shop,q=adv.plan;if(s.rrAt&&q)row(rrMark(s),['',q.roll?q.odds?`About ${pct(q.odds)}% to help your plan`:'Reroll now':q.buys.length?'Buy first, then look again':q.pin?'Better keep the gold for your pin':'Better save the gold',(st.plan||[]).slice(0,4).map(t=>`i_${t}|${tierL(finVal(t,hero()))}|${fmt(need(t,st.owned).cost)}|0`).join(';'),'','',s.rr!=null&&!s.free?st.gold<s.rr?`-${fmt(s.rr-st.gold)} gold short`:`+${fmt(st.gold-s.rr)} gold left`:''])}
   else for(const e of l){if(!e.id){row(mark(...e.b),[souvT(e.v),e.why[0]?.t||'','','',e.pen||'','','']);continue}
-    const p=(e.set||[]).filter(x=>x.v>0),w=(svRoad(e.id)?.v===2&&svGood(e.v)?'Build around it':'')||dmShortS(e.id)||p[0]?.t||e.why.find(x=>x.s!=='stats'&&x.t.length<75)?.t||'';row(mark(...e.b),[souvT(e.v),w,'',[...new Set([...p.map(x=>'v_'+x.s),...(e.l||[]).filter(x=>x.v>.25).map(hvPic).filter(Boolean)])].slice(0,4).join(';'),e.pen||'','','v_'+e.id,'',hvArw(eff('s',e.id),souvT(e.v),e===l[0])])}
+    const p=(e.set||[]).filter(x=>x.v>0),w=e.set?.[0]?.t||(svRoad(e.id)?.v===2&&svGood(e.v)?'Build around it':'')||dmShortS(e.id)||e.why.find(x=>x.s!=='stats'&&x.t.length<75)?.t||'';row(mark(...e.b),[souvT(e.v),w,'',[...new Set([...p.map(x=>'v_'+x.s),...(e.l||[]).filter(x=>x.v>.25).map(hvPic).filter(Boolean)])].slice(0,4).join(';'),e.pen||'','','v_'+e.id,'',hvArw(eff('s',e.id),souvT(e.v),e===l[0])])}
   // where the card may stand: the bare wood under a column (middle, from, to), else the strip right of the shop, from below the replay buttons. V, strip, from, to, places
   if(shop){const s=live.shop,rx=s.lifeAt?.x??s.offers[0]?.x,pl=[];for(const c of s.cols){if(!c.parts.length||c.parts.every(p=>!p.y))continue;const end=Math.max(...c.parts.filter(p=>p.y).map(p=>p.y-.018+p.h))+.13*gone(c.parts);pl.push([X(c.c),f(c.bot+(I[c.id].r&&c.bot<=end+.002?.075:0)),'.79'])}
     if(rx!=null){const e=Math.max(...s.offers.map(q=>q.y+q.h),0);if(e&&s.lifeAt)pl.push([X(rx),f(e),f(s.lifeAt.y-.03)])}
@@ -2826,7 +3529,7 @@ function checks(){const s=net.s,y=s?.sys||{},gsi=s&&s.gsiAge<30,ocr=s&&s.ocrAge<
   A(shopSeen?'ok':'wait',shopSeen?'Shop recognised':'Waiting for the first shop','Open a shop in a Midway of Madness run. Dota must be in English.');return o}
 const checkHtml=()=>checks().map(([k,t,f])=>`<li class="ck ${k}"><b>${k==='ok'?'✓':k==='no'?'✕':'…'}</b><span>${esc(t)}${f?`<small>${esc(f)}</small>`:''}</span></li>`).join('');
 const day=t=>new Date(t+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
-function ageText(){const u=net.s?.sys?.game,ok=/^\d{4}-\d\d-\d\d$/.test(u||'');return`Ratings from ${day(RATED)}.`+(ok?` Dota last updated ${day(u)}.${u>RATED?' Prices are read live, but ratings may be behind.':''}`:'')}
+function ageText(){const u=net.s?.sys?.game,ok=/^\d{4}-\d\d-\d\d$/.test(u||'');return`Base ratings from ${day(RATED)}.${D.results?.through?' Souvenir results through '+day(D.results.through)+'.':''}`+(ok?` Dota last updated ${day(u)}.${u>RATED?' Prices are read live, but ratings may be behind.':''}`:'')}
 // no screen text, no names, no match number: only what the guide made of it
 function report(log){const s=net.s||{},c=live.shop;return[`${document.title} ${VER}, ratings ${RATED}`,`Browser: ${(navigator.userAgent.match(/Edg?\/[\d.]+/)||['?'])[0]}`,`Helper: ${JSON.stringify(s.sys||{})}`,`Game feed ${s.gsiAge??'?'} s ago, screen ${s.ocrAge??'?'} s ago, picture ${s.ocr?s.ocr.w+'x'+s.ocr.h:'none'}`,`Settings: ${JSON.stringify(cfg)}`,`Hero ${st.hero}, stage ${D.rounds?.[st.round]?.n}, gold ${st.gold}, lives ${st.lives}, difficulty ${st.diff}, watching ${!!live.watch}`,`Items: ${st.owned.join(', ')}`,`Souvenirs: ${st.souvs.join(', ')}`,`Augments: ${st.augs.map(a=>a.k).join(', ')}`,`Shop: ${c?JSON.stringify({cols:c.cols?.map(x=>[x.id,x.total,x.parts?.map(p=>[p.id,p.price,p.owned?1:0,p.aug?.k||0])]),offers:c.offers?.map(f=>[f.k,f.price]),rr:c.rr,life:c.life}):'none'}`,'','Log:',log||'could not be read'].join('\n')}
 let setOpen=false,ckHtml='';
@@ -3059,119 +3762,157 @@ document.addEventListener('click',e=>{
 /* ---------- souvenir playbook: how to make each souvenir work ---------- */
 // D.pb.s per souvenir: [kind C build around / S on the side / W needs its setup / T team, evidence yes / mid / no, players who had it, their damage against the usual in percent,
 // why it breaks, how to play it, best heroes (general ones), items, augments best first, partners [souvenir, why], watch out, damage with 0 / 1 / 2-3 / 4+ of its augments, best [hero, million]].
-// eng groups that feed each other, clash pairs that work against each other, trio one plan per hero. Texts are ideas checked against recorded runs, no build was tried in a game.
-// It is advice to read. Ratings only follow it for the souvenir you chose under Build around.
-const PBK={C:'Build around it',S:'Strong on the side',W:'Needs its setup',T:'For the team'},PBE={yes:'Runs back it',mid:'Runs are split',no:'Theory so far'};
+// The playbook explains mechanics. D.builds supplies actual individual wins.
+// Shared ratings use the playbook for each held souvenir, with extra weight for a manual focus.
+const PBK={C:'Build around it',S:'Strong on the side',W:'Needs its setup',T:'For the team'},PBE={yes:'High damage potential',mid:'Mixed damage',no:'Lower average damage'};
 let pb={id:'',hero:'',q:'',live:null};
-const pbOf=id=>S[id]&&D.pb?.s[id]||null,pbSg=n=>n>0?`+${n}%`:n<0?`−${-n}%`:'0%';
+const pbSg=n=>n>0?`+${n}%`:n<0?`−${-n}%`:'0%';
 const pbNum=r=>r[3]?`${r[2]} players dealt ${Math.abs(r[3])}% ${r[3]>0?'more':'less'} damage than usual`:`${r[2]} players dealt the usual damage`;
-const pbEv=r=>`<span class="pbe ${r[1]}" title="${tip(PBE[r[1]],[pbNum(r)+'.','The build itself has not been tried in a game.'])}">${PBE[r[1]]}</span>`;
+const pbEv=r=>`<span class="pbe ${r[1]}" title="${tip(PBE[r[1]],[pbNum(r)+'.','These results cover the souvenir across builds.'])}">${PBE[r[1]]}</span>`;
 // runs back some only with many of their own augments: then that is the number to show
 const pbDmg=r=>r[1]==='yes'&&r[3]<8&&r[11][3]>0?`${pbSg(r[11][3])} damage with four or more of its own augments`:`${pbSg(r[3])} damage`;
-const pbLink=(a,b)=>(pbOf(a)?.[9].find(x=>x[0]===b)||pbOf(b)?.[9].find(x=>x[0]===a))?.[1]||'';
-const pbClash=(a,b)=>D.pb?.clash.find(c=>c.includes(a)&&c.includes(b))?.[2]||'';
-const pbEng=(a,b)=>D.pb?.eng.find(e=>e[3].includes(a)&&e[3].includes(b))||null;
-const pbCap=t=>t?t[0].toUpperCase()+t.slice(1)+(/[.!?]$/.test(t)?'':'.'):'';
-const pbPool=h=>[...new Set([...h.so,...h.fx])].filter(x=>pbOf(x));
 // what the choice under Build around takes from the playbook
 function pbFocusItems(){const f=bdFocus();return f?.id?pbOf(f.id)?.[7]||[]:[]}
 function pbAugW(a){const f=bdFocus(),l=f?.id&&pbOf(f.id)?.[8];if(!l)return 0;const i=l.findIndex(k=>{const b=aug(k);return b.n===a.n&&b.ab===a.ab&&b.souv===a.souv});return i<0?0:1-i*.1}
 function pbSouvV(id){const f=bdFocus();if(!f?.id||f.id===id)return 0;return pbClash(f.id,id)?-7:pbLink(f.id,id)?4:0}
 // pictures of the build
-function pbBuild(id,h,held){const r=pbOf(id),P=pool(h);let it=r[7].filter(x=>P.includes(x));if(!it.length)it=r[7];const own=held?st.owned:[];return`<h3 class="rh">Items</h3><div class="row">${it.map(x=>small(x,{has:own.includes(x)})).join('')}</div>
+function pbBuild(id,h,held){const r=pbOf(id),P=pool(h);const items=id==='shopkeepers_favor'?[]:r[7];
+  let it=items.filter(x=>P.includes(x));if(!it.length)it=items.filter(x=>PWL.has(x));
+  const own=held?st.owned:[];
+  return`${it.length?`<h3 class="rh">Items</h3><div class="row">${it.map(x=>small(x,{has:own.includes(x)})).join('')}</div>`:''}
   <h3 class="rh">Augments, best first</h3><div class="ro6">${r[8].map(k=>{const a=aug(k),q=k.split(':'),n=held?st.augs.filter(x=>x.k===k).length:0;return`<div title="${tip(a.n)}"><span class="sk1">${a.souv?vP(a.souv):img('a_'+q[1]+'_'+q[2],a.ab)}${n?`<b>${n}</b>`:''}</span><span>${esc(a.l[0][0].replace(/ reduction$/,''))}<small>${esc(a.souv?'its own':a.ab)}</small></span></div>`}).join('')}</div>`}
-function pbPartners(id,h){const P=pbPool(h),l=pbOf(id)[9].filter(x=>P.includes(x[0]));return l.length?`<h3 class="rh">Goes well with</h3>${l.map(([s,t])=>`<div class="set">${svP(s,{has:st.souvs.includes(s)})}<p class="sm"><b>${esc(S[s].n)}</b><br>${esc(pbCap(t))}</p></div>`).join('')}`:''}
+function pbPartners(id,h){const P=pbPool(h),l=pbOf(id)[9].filter(([s])=>P.includes(s)&&!pbClash(id,s)&&(h.id!==st.hero||comboFits(s)));return l.length?`<h3 class="rh">Goes well with</h3>${l.map(([s,t])=>`<div class="set">${svP(s,{has:st.souvs.includes(s)})}<p class="sm"><b>${esc(S[s].n)}</b><br>${esc(pbCap(t))}</p></div>`).join('')}`:''}
 // measured on this hero: do its own augments pay, or are they better spent on skills
 function pbRoad(id){const r=svRow(id,hero())?svRoad(id):null;if(!r)return'';if(r.late)return'There is no time left to collect four of its own augments. Take one or two if they come.';if(r.v===2)return`You have ${r.n} of 4 of its own augments. ${svSrc(r)}: with four about ${dmPct(r.all)} damage, ${dmPct(r.boss)} in boss rounds.`;return r.g<=-3?'On this hero, augments on your best skills gave more damage than its own.':''}
 // ---- while playing: the souvenirs you hold
 function pbMain(){const a=st.souvs.filter(pbOf),c=a.filter(x=>x!==st.sg),l=c.length&&!a.includes(pb.live)?c:a;if(pb.live&&l.includes(pb.live))return pb.live;const f=bdFocus()?.id||svBest()?.s||cmBest()?.id;if(l.includes(f))return f;const e={yes:2,mid:1,no:0},k={C:2,S:1,W:1,T:0};return l.slice().sort((a,b)=>e[pbOf(b)[1]]*2+k[pbOf(b)[0]]-e[pbOf(a)[1]]*2-k[pbOf(a)[0]])[0]||''}
-function pbTogether(l){const o=[];l.forEach((a,i)=>l.slice(i+1).forEach(b=>{const c=pbClash(a,b),k=!c&&pbLink(a,b),g=!c&&!k&&pbEng(a,b);if(c||k||g)o.push({a,b,c,o:c?0:k?1:2,t:c||pbCap(k)||`Both belong to "${g[0]}", so the same items help both.`})}));
-  return o.sort((x,y)=>x.o-y.o).slice(0,3).map(x=>`<div class="set">${svP(x.a,{has:1})}<i>${x.c?'×':'+'}</i>${svP(x.b,{has:1})}<p class="sm${x.c?' bad':''}">${esc(x.t)}</p></div>`).join('')}
-function pbHtml(){if(!D.pb||!live.on&&!live.shop&&!live.choice)return'';const l=st.souvs.filter(pbOf),m=pbMain();if(!m)return'';const r=pbOf(m),f=mine().f==='s:'+m,road=pbRoad(m),both=pbTogether(l);
+function pbTogether(l){
+  const matches=[];
+  for(const [i,a] of l.entries())for(const b of l.slice(i+1)){
+    const p=pair(a,b);
+    if(p.v)matches.push({a,b,...p})
+  }
+  return matches.sort((x,y)=>(y.v<0)-(x.v<0)||y.v-x.v).map(x=>
+    `<div class="set">${svP(x.a,{has:1})}<i>${x.v<0?'&times;':'+'}</i>${svP(x.b,{has:1})}<p class="sm${x.v<0?' bad':''}">${esc(x.t)}</p></div>`).join('')
+}
+
+// The three highlighted pieces come from one win. Show the entire known
+// loadout separately, so one player's exact item list isn't a shopping list.
+function publicBuildHtml(){
+  if(cfg.dmg||!comboHeld().length||!live.on&&!live.shop&&!live.choice)return '';
+  const {options,active,automatic,selected}=examples(),choice=exampleGoal();
+  if(!options.length)return card('Public builds','<p class="sm">No standout win matched this hero and souvenir. Your plan uses the available combinations and game mechanics.</p>');
+  const opt=(id,t)=>`<option value="${esc(id)}" ${choice===id?'selected':''}>${esc(t)}</option>`;
+  const picker=`<select id="public-build" aria-label="Public build to follow">
+    ${opt('auto','Auto · '+(automatic?exampleRoles[automatic.x.r]+' with '+S[automatic.s].n:'No repeated match'))}
+    ${options.map(p=>opt(p.id,exampleRoles[p.x.r]+' · '+S[p.s].n+' + '+I[p.item].n+(p.blocked?' (unavailable)':p.auto?'':' (example)'))).join('')}
+    ${opt('off','Off · Standard ratings')}</select>`;
+  const show=selected||active||options[0];
+  const {s,x,item,skill,owned,copies,gate,blocked}=show;
+  const progress='Have '+copies+' · Example had '+x.a[x.k];
+  const detail=blocked||(!active?'Example only. Auto needs a repeated result and a build you can reach.':
+    selected&&!selected.auto?'Following your choice. Evidence for this combination is limited or mixed.':'');
+  const line=(pic,title,note,done)=>`<div class="run-piece ${done?'has':''}">${pic}<div><b>${esc(title)}</b><small>${esc(note)}</small></div></div>`;
+  const body=choice==='off'?'<p class="sm">Public builds are off for this hero. Souvenir interactions still count.</p>':
+    `<div class="run-stat"><b>${esc(exampleRoles[x.r])} · ${esc(exampleDifficulty(x))}</b><p class="sm">${esc(exampleStat(show))}</p></div>
+    ${detail?`<p class="sm run-flag">${esc(detail)}</p>`:''}
+    <div class="run-core">
+    ${line(vP(s),S[s].n,s===st.sg?'Unconfirmed':'Your souvenir',s!==st.sg)}
+    ${line(augPic(x.k),skill.n,gate?'Requires '+I[gate].n+' first':progress,copies>=x.a[x.k])}
+    ${line(iP(item),I[item].n,owned?'Owned':fmt(need(item,st.owned).cost)+' gold to finish',owned)}
+    </div>
+    <p class="sm">${esc(exampleRepeat(show))} ${esc(exampleCheck(show))}</p>
+    <details><summary>See the winning build</summary>
+    ${publicLoadout(x,true)}
+    <p class="sm run-foot">Only the three highlighted pieces were checked together. One copy of the upgrade counts. The rest shows what this player had at the finish.</p></details>`;
+  return card('Public builds',picker+body,'run-build')
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='public-build')bdSet({route:e.target.value})
+});
+function publicLoadout(x,liveRun){
+  return `<p class="sm">This player held ${esc(x.s.map(s=>S[s].n).join(', '))}.</p>
+    <div class="row">${x.i.map(i=>small(i,{has:liveRun&&exampleOwn(i)})).join('')}</div>
+    <h3 class="rh">Recorded upgrades</h3>
+    ${exampleAugs(x).map(([k,n])=>`<p class="sm"><b>${n}×</b> ${esc(aug(k).n)}</p>`).join('')}`
+}
+function publicLibrary(id,h){
+  const paths=D.builds?.h?.[h.id]?.[id];
+  if(!paths)return '<p class="sm">No standout public example for this hero and souvenir yet.</p>';
+  return `<h3 class="rh">Public wins on ${esc(h.n)}</h3>${paths.map(x=>`
+    <details class="public-example"><summary>${esc(exampleRoles[x.r])} · ${esc(I[x.i[0]].n)} + ${esc(aug(x.k).n)}</summary>
+    <p class="sm"><b>${esc(exampleDifficulty(x))}</b> · ${esc(exampleStat({x},h))}</p>
+    <p class="sm">${esc(exampleRepeat({x}))} ${esc(exampleCheck({x}))}</p>
+    ${publicLoadout(x,false)}</details>`).join('')}`
+}
+
+// The plan always follows the whole build. Tabs below it only change which
+// souvenir's mechanics are open. Describe subsets and records as such.
+function pbPlan(){
+  const {ids,score,groups,gear}=comboState();
+  if(!ids.length||!live.on&&!live.shop&&!live.choice)return '';
+  const h=hero(),plan=planAll(),match=comboResult(groups,'',gear);
+  const items=plan.filter(x=>(score('i:'+x.t).v>0||exampleBoost('i:'+x.t))).slice(0,3);
+  const skills=augBest().filter(x=>x.k[0]==='a'&&(score(x.k).v>0||exampleBoost(x.k))).slice(0,3);
+  const next=st.round>=13?null:allSouv().find(x=>x.q.v>=55&&x.q.set?.some(p=>p.v>0)&&!x.q.set.some(p=>p.v<0));
+  const proof=[];
+  if(ids.includes('shopkeepers_favor'))proof.push('Use the free rerolls from Shopkeeper\'s Favor to find parts for your next item or upgrades for your best skill.');
+  if(match)proof.push(comboRecord(match));
+  if(!cfg.dmg&&ids.length>1&&(!match||match.ids.length<ids.length))proof.push('Too few public finales to rate the full set together.');
+  const trio=D.pb?.trio?.[h.id];
+  if(trio&&trio[0].every(s=>ids.includes(s))){
+    proof.push(trio[1]);
+    if(trio[3]!=null)proof.push(trio[2]+' players holding at least two of these three averaged '+pbSg(trio[3])+' damage.')
+  }
+  const boss=cfg.dmg&&cfg.aim,r=(boss?D.dmg?.rb:D.dmg?.r)?.[h.id];
+  if(r&&ids.length>=2&&ids.every(s=>r.at(-1).split(' ').includes(s))){
+    proof.push('One recorded '+h.n+' run with these souvenirs dealt '+fmt(r[0]*1000)+(boss?' boss':'')+' damage. The median was '+fmt(r[1]*1000)+'.')
+  }
+  const row=(key,name,pic)=>`<div class="set" title="${tip(name,[comboEvidence(key)])}">${pic}<p class="sm"><b>${esc(name)}</b><br>${esc(comboReason(key))}</p></div>`;
+  const body=pbTogether(ids)
+    +proof.map(t=>`<p class="sm">${esc(t)}</p>`).join('')
+    +(items.length?'<h3 class="rh">Items in your plan</h3>'+items.map(x=>row('i:'+x.t,I[x.t].n,small(x.t))).join(''):'')
+    +(skills.length?'<h3 class="rh">Spell upgrades</h3>'+skills.map(x=>row(x.k,aug(x.k).n,augPic(x.k))).join(''):'')
+    +(next?`<h3 class="rh">If offered</h3><div class="set">${svP(next.x,{t:next.T,why:next.q.why})}<p class="sm"><b>${esc(S[next.x].n)}</b><br>${esc(next.q.why[0].t)}</p></div>`:'');
+  return card('Your souvenir plan',body,'pb combo-plan')
+}
+function pbHtml(){if(!D.pb||!live.on&&!live.shop&&!live.choice)return'';const l=st.souvs.filter(pbOf),m=pbMain();if(!m)return'';const r=pbOf(m),f=mine().f==='s:'+m,road=pbRoad(m);
   return card(l.length>1?'How to play your souvenirs':'How to play your souvenir',`${l.length>1?`<div class="pbt" role="group" aria-label="Souvenir">${l.map(s=>`<button data-pbl="${s}" aria-pressed="${s===m}" title="${tip(S[s].n)}">${vP(s)}</button>`).join('')}</div>`:''}
   <div class="cmh">${vP(m)}<div><p class="cmn">${esc(S[m].n)}</p>${pbEv(r)}<span class="sm"> ${pbDmg(r)}</span></div></div>${m===st.sg?`<p class="sm">Assumed from your mouse, not seen on the screen yet. <button class="lkb" data-nosv="${m}">Not mine</button></p>`:''}<p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>${pwHtml()||pbBuild(m,hero(),true)}${road?`<p class="sm" style="margin-top:10px">${esc(road)}</p>`:''}
-  ${f||!svRoad(m)?.late?`<button class="fcx" data-bf="s:${m}" aria-pressed="${f}">${f?'Building around it. Click to stop':'Build around it'}</button>`:''}${both?`<h3 class="rh">Together</h3>${both}`:''}`,'pb')}
+  ${f||!svRoad(m)?.late?`<button class="fcx" data-bf="s:${m}" aria-pressed="${f}">${f?'Building around it. Click to stop':'Build around it'}</button>`:''}`,'pb')}
 // ---- a souvenir choice: what each one on offer could do
-function pbOffer(){if(!D.pb||adv.mode!=='choice'||!live.choice?.souv)return'';const l=(adv.why_||[]).filter(e=>e.id&&pbOf(e.id));if(!l.length)return'';
-  return card('What they could do',l.map(e=>{const r=pbOf(e.id),w=st.souvs.filter(s=>s!==e.id).map(s=>pbClash(s,e.id)?[0,s,pbClash(s,e.id)]:pbLink(s,e.id)?[1,s,pbCap(pbLink(s,e.id))]:null).filter(Boolean).sort((a,b)=>a[0]-b[0])[0];
-    return`<div class="set pbo">${svP(e.id)}<div><p><b>${esc(S[e.id].n)}</b> ${pbEv(r)}</p><p>${esc(r[4])}</p>${w?`<p class="sm${w[0]?'':' bad'}">${w[0]?'With':'Against'} your ${esc(S[w[1]].n)}: ${esc(w[2])}</p>`:''}</div></div>`}).join(''),'pbs')}
+function pbOffer(){
+  if(!D.pb||adv.mode!=='choice'||!live.choice?.souv)return '';
+  const offers=(adv.why_||[]).filter(e=>e.id&&pbOf(e.id));
+  return card('What they could do',offers.map(e=>{
+    const r=pbOf(e.id);
+    const pairs=(e.set||[]).map(x=>`<p class="sm${x.v<0?' bad':''}"><b>${esc(S[x.s].n)}</b> ${esc(x.t)}</p>`).join('');
+    const evidence=comboOffer(e.id).why.map(w=>`<p class="sm">${esc(w.t)}</p>`).join('');
+    return `<div class="set pbo">${svP(e.id)}<div><p><b>${esc(S[e.id].n)}</b> ${pbEv(r)}</p><p>${esc(r[4])}</p>${pairs}${evidence}</div></div>`
+  }).join(''),'pbs')
+}
 // ---- the whole playbook
 function pbRow(id,h){const r=pbOf(id),open=pb.id===id,d=r[11].map((v,i)=>v==null?'':`${['none','one','two to three','four or more'][i]} ${pbSg(v)}`).filter(Boolean);
-  return`<div class="rn1${open?' open':''}"><button class="pbh" data-pb="${id}" aria-expanded="${open}">${vP(id)}<span><b>${esc(S[id].n)}${arw(lvN(r[3],4,12),pbDmg(r))}</b><small>${PBK[r[0]]}${h.id===st.hero&&st.souvs.includes(id)?', you hold it':''}</small></span><span class="pbw">${esc(r[4])}</span>${glyph(open?'E70E':'E70D')}</button>${open?`<div class="rnb"><p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>${pbBuild(id,h,h.id===st.hero)}${pbPartners(id,h)}
+  return`<div class="rn1${open?' open':''}"><button class="pbh" data-pb="${id}" aria-expanded="${open}">${vP(id)}<span><b>${esc(S[id].n)}${arw(lvN(r[3],4,12),pbDmg(r))}</b><small>${PBK[r[0]]}${h.id===st.hero&&st.souvs.includes(id)?', you hold it':''}</small></span><span class="pbw">${esc(r[4])}</span>${glyph(open?'E70E':'E70D')}</button>${open?`<div class="rnb"><p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>${publicLibrary(id,h)}${pbBuild(id,h,h.id===st.hero)}${pbPartners(id,h)}
     ${!S[id].h&&r[6].length?`<h3 class="rh">Best heroes</h3><div class="row">${r[6].map(x=>`<span class="al" title="${esc(H[x].n)}">${img('h_'+x,H[x].n)}</span>`).join('')}</div>`:''}<h3 class="rh">What runs show</h3><p class="sm">${pbNum(r)}. Best: ${r[12][1]} million by ${esc(H[r[12][0]]?.n||'')}.${d.length>1?` Damage by number of its own augments: ${d.join(', ')}.`:''}</p><h3 class="rh">What it does</h3><p class="sm">${esc(S[id].d)}</p></div>`:''}</div>`}
 function pbookHtml(){const h=H[pb.hero]||hero(),P=pbPool(h),q=pb.q.trim().toLowerCase(),t=D.pb.trio[h.id],l=P.filter(x=>!q||[S[x].n,S[x].d,...pbOf(x).slice(4,6)].join(' ').toLowerCase().includes(q)).sort((a,b)=>pbOf(b)[3]-pbOf(a)[3]);
-  const sec=(k,n)=>{const x=l.filter(y=>pbOf(y)[1]===k);return x.length?`<h2 class="pbg">${n} <small>${x.length}</small></h2>${x.map(y=>pbRow(y,h)).join('')}`:''};
+  const group=id=>{
+    if(cfg.dmg)return pbOf(id)[1];
+    const paths=D.builds?.h?.[h.id]?.[id];
+    return paths?.some(exampleRepeated)?'yes':paths?.length?'mid':'no'
+  };
+  const labels=cfg.dmg?PBE:{yes:'Repeated standout builds',mid:'Individual examples',no:'No standout example yet'};
+  const sec=(k,n)=>{const x=l.filter(y=>group(y)===k);return x.length?`<h2 class="pbg">${n} <small>${x.length}</small></h2>${x.map(y=>pbRow(y,h)).join('')}`:''};
   return`<div class="rns1"><div class="bh pbb">${img('h_'+h.id,h.n)}<select id="pbh" aria-label="Hero">${Object.keys(H).sort((a,b)=>H[a].n<H[b].n?-1:1).map(x=>`<option value="${x}"${x===h.id?' selected':''}>${esc(H[x].n)}</option>`).join('')}</select><input id="pbq" type="search" placeholder="Search souvenirs" aria-label="Find a souvenir" autocomplete="off" spellcheck="false" value="${esc(pb.q)}"></div>
   ${t&&!q?card(`Three that go together on ${esc(h.n)}`,`<div class="set">${t[0].map(s=>svP(s,{has:h.id===st.hero&&st.souvs.includes(s)})).join('<i>+</i>')}<p class="sm">${esc(t[1])} ${t[3]==null?`Theory: ${t[2]?`only ${t[2]} ${t[2]===1?'player':'players'}`:'no player'} held two of them.`:`${t[2]} players held two or more of them: ${pbSg(t[3])} damage.`}</p></div>`):''}
-  ${card('',l.length?sec('yes','Runs back it')+sec('mid','Runs are split')+sec('no','Theory so far'):'<p class="sm">No matching souvenirs. Try another name or hero.</p>','pbl')}
-  <p class="sm">Theory means players who had it dealt at least 10% less damage than usual. None of these builds has been tried in a game yet. Runs up to Puppet King.</p></div>`}
+  ${card('',l.length?Object.entries(labels).map(([k,n])=>sec(k,n)).join(''):'<p class="sm">No matching souvenirs. Try another name or hero.</p>','pbl')}
+  <p class="sm">Open a souvenir to see public wins for this hero. A standout finished in the top 20% of similar wins for wave clear, boss rounds, healing or survival. Average damage figures cover many builds up to Puppet King.</p></div>`}
 function pbOpen(on){showPage(on?'pbb':'lvb')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.pb){pb.id=pb.id===b.dataset.pb?'':b.dataset.pb;render()}else if(b.dataset.nosv){dropGuess();saveRun();dmReset()}else if(b.dataset.pbl){pb.live=b.dataset.pbl;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='pbh'){pb.hero=e.target.value;pb.id='';render()}});
 document.addEventListener('input',e=>{if(e.target.id==='pbq'){pb.q=e.target.value;render()}});
 /* ---------- pathways: what sets off the souvenir you hold, and what makes that happen more often ---------- */
-// PWH per hero: number of the skill, what it brings, cooldown and duration at its top level (seconds). Numbers from the game files of 30 December 2026.
-// t5 damages the same enemy 5 times a second with magical or pure damage, n many such hits, s one such hit per use, b puts a debuff on enemies, c cheap to cast often,
-// m covers ground, a more or faster attacks, g gets you hit, k kills groups, h heals, p moves you at once, u ultimate. S or C behind it: only with Aghanim's Shard or Scepter.
-const PWH=Object.fromEntries(`arc_warden 1 t2 b1 12 6/2 a3 15 7/3 s b1 c3 k2 3/4 a2 u 45 20
-axe 1 g3 b2 12 3.3/2 b2 c2 6/3 s k2/4 c2 u 10
-bex 0 b2 k1 16/1 n b2 14 3/2 n b1 k3 12/3 t4 b2 u 90 14
-crystal_maiden 1 s b3 k2 c2 8/2 t4 b1 c2 6 3/4 n b2 k3 u 60 10
-dark_seer 1 s k1 12/2 t5 k3 9 26/3 t2S m3 9 6/4 s b2 u 100 21
-dawnbreaker 0 k3 11/1 t2 b2 12/2 h2/4 t2 h2 u 90
-dazzle 0 b3 15 8/1 h1 18 5.5/2 k2 h3 c3 7/3 a2 u 40 12/4 b1
-gyrocopter 1 n k2 c3 5.5 3/2 s b1/3 a3 k3/4 s b2 u 55
-hoodwink 0 b1 k2 c2 10/1 s b3 12/2 m3/3 s u 45
-invoker 3 n b1 15 6.2/5 s b2 17/7 a3 15 9/8 t2 k3 b1 20/9 s 12/11 t2 b3 23 11/12 s b3 36
-keeper_of_the_light 0 s k3 13/1 s b3 15/2 c3 11/3 u 75 50/4 sC b2C 55
-kez 0 k3 a2 12/1 a2 12 6/2 c3 7/3 b1 c3 7/4 b2 6/6 k2 u 30/7 b2 m1 u 30 12
-kunkka 1 n b3 k2 10/2 k3 a1 4/3 p1 12/4 s b2 u 70/5 sS b2S 12
-largo 1 s c2 6/2 t1 k3 14 7/3 b1 25/6 h2/7 m2
-legion_commander 0 s k3 13/1 h3 13 5/2 a2/3 u 60 12
-lina 0 n b2/1 s k3 c3 8/2 s b2 c2 7/3 a2/4 s u 50
-marci 0 s b1 9/1 s b2 p1 12/3 a3 b1 u 60 16
-mars 0 t2S s b2 k2 11/1 k3 b1 c2 8/2 g3/4 b1 u 45
-mirana 0 n/1 s k3/2 s 16/3 m2 a2/4 a2 u 100 16
-muerta 0 s b3 24 8/1 s b1 c2 10/2 a3/3 n a2 u 45 8/5 sS 12
-oracle 1 s b2 k2 c2 6/2 c3 h1/3 s h3 c3 2.5/4 h3 u 60 9/5 t1S h2S 30 7
-shredder 1 s k2 c3 4/2 s m2 c3 4/3 g3/4 t2 b2 k3 u 8/5 nS b1S 20 8
-snapfire 1 s b3 k2 c2 8/2 s b1 14/3 a3 b1 12 6/4 t2 b2 k3 u 100
-sniper 1 n b3 k2/2 a2 b1/3 a3 14 4/4 s c1 u 10/5 sS b2S 10
-spirit_breaker 0 m3 s 13/1 m3 16 7/2 s b2/3 s u 20
-techies 0 s b2 k2 c3 7/1 s b2 13 6/2 s 25/3 s k2 c3 u 12
-troll_warlord 1 s b2 c2 9/2 s b2 k2 9/3 a3/5 a3 u 70 6.5
-ursa 1 s b2 k2 c2 9/2 a3 9/3 a2 b1/4 u 30 5
-venomancer 0 b2 s 18 15/1 h2 a1 14 7/2 c3 k1 5 40/3 n b3/4 t4 b3 u 80
-void_spirit 1 s b1 11/2 s p3 b1 11/3 s k2 18/4 s p3 b2 u
-windrunner 1 b2 10/2 s k3 c2 8/3 m3 11 6/4 a3 u 40 16`.split('\n').map(l=>{const i=l.indexOf(' ');return[l.slice(0,i),l.slice(i+1).split('/').map(q=>{const p=q.split(' '),c=p.slice(1).map(x=>/^([a-z])([\d.]*)([SC]?)$/.exec(x)).filter(Boolean),n=p.slice(1).filter(x=>/^[\d.]+$/.test(x)).map(Number);return{i:+p[0],c:Object.fromEntries(c.map(m=>[m[1],{v:+m[2]||1,g:m[3]}])),cd:n[0]||0,dur:n[1]||0}})]}));
-// what sets a souvenir off. One that belongs to a skill of a hero and is not here lives on that skill (SB)
-const PWS=Object.fromEntries('frostbite_skull t,caustic_finale b,fatal_bonds b,curiosity c,deploy_turrets c,froglings c,aggrons_lucky_tibia c,nishai_totem c,overload c,whirling_death c,sun_beam c,pocket_mirror c,pyromancers_flint c,wizards_staff c,death_ward u,proximity_mine m,trample_hooves m,spectral_prowlers m,imperators_regalia m,damathryx_belt m,conifer_caltrops m,moon_glaive a,side_gunner a,gummy_vitamin a,gatling_core a,lightning_hands a,healing_hammer a,tailwind a,kazurai_katana a,juxtapose a,berserkers_blood a,tag_team a,counter_helix a,blastfire_wraith a,seed_repeater a,hexbloom_orchid a,smoldering_soul a,deadeye_flintlocks a,stonehall_gauntlet a,bristleback g,stormcrafters_armor g,shadow_wave g,clasureme_cloak g,barbed_plate g,eldwurms_heart k,bone_guard k,holy_persuasion k,dark_rift_scythe k,goblins_greed k,purification h,fire_remnant p,aether_echoes p'.split(',').map(x=>x.split(' ')));
-// items that set it off, strongest first, 1 to 3. A * only on heroes who live on attacks
-const PWI=Object.fromEntries(`t:radiance 3,dc_vermillion_robe 3,dc_giants_ring 2,mjollnir* 2,hydras_breath* 2,dc_ballista* 1
-b:shivas_guard 3,bloodstone 2,assault 2,radiance 2,gungir 2,veil_of_discord 1
-c:dc_spell_prism 3,octarine_core 3,dc_quickening_charm 2
-u:octarine_core 3,dc_spell_prism 3,dc_quickening_charm 2
-m:dc_force_boots 3,slippers_of_the_abyss 3,treads_of_ermacor 2,dc_boots_of_bearing 2,berserkers_sabatons 2,dc_minotaur_horn 2
-a:mjollnir 3,moon_shard 3,hydras_breath 2,butterfly 2,treads_of_ermacor 2
-g:dc_arcanists_armor 3,dc_vermillion_robe 3,crimson_guard 2,satanic 2
-h:guardian_greaves 3,wand_of_the_brine 2,dc_boots_of_bearing 2,pipe 2
-p:dc_force_boots 3,arcane_blink 3,swift_blink 3,overwhelming_blink 3,force_staff 2`.split('\n').map(l=>[l[0],l.slice(2).split(',').map(x=>{const[a,b]=x.split(' ');return{id:a.replace('*',''),at:a.includes('*'),v:+b}})]));
-// souvenirs that set off others
-const PWO=Object.fromEntries(`t:proximity_mine 3,deploy_turrets 3,ishkafels_kaleidoscope 2,spectral_prowlers 2,death_ward 2,sun_beam 2,fire_remnant 2,arcane_bolt 2,lightning_hands 2,stormcrafters_armor 1,unicycle 1
-b:frostbite_skull 3,proximity_mine 2,berserkers_blood 2,tag_team 1
-c:aggrons_lucky_tibia 3,runic_infusion 1
-u:aggrons_lucky_tibia 2
-m:unicycle 3,tailwind 3,shukuchi 2,clasureme_cloak 2,frenzied_whistle 3,spectral_prowlers 2
-a:gatling_core 3,side_gunner 2,blade_dance 1
-g:red_mist_war_drum 3
-k:caustic_finale 3,moon_glaive 2
-h:pyromancers_flint 3,curse_whistle 3,shadow_wave 2
-p:`.split('\n').map(l=>[l[0],l.slice(2).split(',').filter(Boolean).map(x=>{const[a,b]=x.split(' ');return{id:a,v:+b}})]));
-// finished items any hero can meet as a limited offer (dark_carnival_game_mode.vdata)
-const PWL=new Set('blink force_staff black_king_bar cyclone wind_waker swift_blink octarine_core solar_crest dagon_5 arcane_blink consecrated_wraps overwhelming_blink assault crimson_guard vladmir moon_shard radiance dc_boots_of_bearing guardian_greaves aether_lens pipe ultimate_scepter'.split(' '));
-// which kind of augment on the skill helps most, by what it is used for
-const PWA={t:'ctrld',n:'ctrnld',s:'cnrld',b:'crtnl',c:'cnl',m:'ctm',a:'catn',g:'ctr',k:'drcnl',h:'hcl',p:'cnl',u:'ctl'};
 const pwCut=x=>+(/(\d+)% cooldown reduction/i.exec((I[x]?.s||[]).join(' '))?.[1]||0);
 const pwAtk=h=>h.dt==='p'||bdSty()===-1;
 // how long it runs of its own cooldown, with the augments and items you hold
@@ -3180,42 +3921,72 @@ function pwTime(f,ab){let cut=0,add=0;for(const q of st.augs){const a=aug(q.k);i
 const pwN=x=>x.toFixed(1).replace('.0','');
 // two words on how far it is from never ending
 function pwUp(f,ab){if(!f.cd||!f.dur)return'';const t=pwTime(f,ab),n=Math.floor(t.dur/t.cd);if(n>1)return`Keep ${n} running at once.`;if(t.dur>=t.cd-.05)return'It never has to stop.';if(t.dur/t.cd<.25)return'';return`At top level it runs ${pwN(t.dur)} s of every ${pwN(t.cd)} s.${t.dur/t.cd<.5?'':` ${Math.ceil((1-t.dur/t.cd)*100)}% less cooldown and it never stops.`}`}
-// the ratings follow the main souvenir, not the one whose tab you happen to look at
-function pwMain(){const l=pb.live;pb.live=null;try{return pbMain()}finally{pb.live=l}}
+// Browsing a souvenir changes the diagram only.
 let pwKey='',pwM={};
 // the pathways of the main souvenir. {n the start, v how strong 1 to 3, p parts [{i item, a augment, s souvenir, has, g needed first}], t one line}
-function pwAll(id=D.pb&&st.souvs.length?pwMain():''){if(!id)return[];const h=hero(),k=[st.hero,st.souvs,st.owned,st.augs.map(a=>a.k+a.r),st.round,mine().s,mine().f].join('|');if(k!==pwKey){pwKey=k;pwM={}}if(pwM[id])return pwM[id];const o=[],own=x=>st.owned.includes(x),r=pbOf(id),ch=PWS[id],used=new Set(),C=new Set(catalog(h)),get=x=>I[x]&&(own(x)||C.has(x)||PWL.has(x));
-  const augsOf=(i,L,open)=>h.ab[i].g.map((g,j)=>({k:`a:${h.id}:${i}:${j}`,p:g.p,w:Math.min(...g.l.map(l=>{const q=L.indexOf(lineK(l[0].toLowerCase()));return q<0?99:q}))})).filter(x=>x.w<99&&(!x.p||open.includes(x.p)||own(x.p==='Shard'?'aghanims_shard':'ultimate_scepter'))).sort((a,b)=>a.w-b.w).slice(0,3).map(x=>({a:x.k,has:st.augs.some(y=>y.k===x.k)}));
+function pwAll(id=D.pb&&st.souvs.length?pbMain():''){if(!id)return[];const h=hero(),k=comboKey();if(k!==pwKey){pwKey=k;pwM={}}if(pwM[id])return pwM[id];const o=[],own=x=>st.owned.includes(x),r=pbOf(id),ch=PWS[id],used=new Set(),C=new Set(catalog(h)),get=x=>I[x]&&(own(x)||C.has(x)||PWL.has(x));
+  const augsOf=(i,L,open)=>h.ab[i].g.map((g,j)=>({k:`a:${h.id}:${i}:${j}`,p:g.p,w:comboRank(g.l,L)})).filter(x=>x.w<99&&(!x.p||open.includes(x.p)||own(x.p==='Shard'?'aghanims_shard':'ultimate_scepter'))).sort((a,b)=>a.w-b.w).slice(0,3).map(x=>({a:x.k,has:st.augs.some(y=>y.k===x.k)}));
   const cdr=()=>{const l=['dc_quickening_charm','dc_spell_prism','octarine_core'].filter(get);return l.find(own)||l.find(x=>!own(x))},gate=g=>g==='S'?['aghanims_shard','Shard']:['ultimate_scepter','Scepter'];
   const skill=(f,c,v,g,t,L)=>{const ab=h.ab[f.i]?.n;if(!ab)return;const T=f.dur?pwTime(f,ab):null,p=[],q=g?gate(g):null;if(q)p.push({i:q[0],has:own(q[0]),g:1});p.push(...augsOf(f.i,L,q?[q[1]]:[]));const x=L.indexOf('c')>=0&&L.indexOf('c')<3&&f.cd&&(!T||T.dur<T.cd-.05)&&cdr();if(x)p.push({i:x,has:own(x)});if(p.length)o.push({c,v,b:v,T,ab,i:f.i,p,t:[t,pwUp(f,ab)].filter(Boolean).join(' ')})};
-  if(ch){const w=f=>{const c=f.c;if(ch==='t'){const x=c.t||c.n||c.s;return x?{x,v:c.t?(c.t.v>=4?3:c.t.v>=2?2.5:2):c.n?2.5:1+(c.c?.5:0)}:null}return c[ch]?{x:c[ch],v:c[ch].v}:null};
-    // an ultimate with a long cooldown sets it off too rarely
-    const F=(PWH[h.id]||[]).map(f=>({f,...w(f)})).filter(x=>x.v).map(x=>({...x,v:x.v-(x.f.c.u&&ch!=='u'&&x.f.cd>=45?1:0)})).sort((a,b)=>b.v-a.v);
-    for(const{f,x,v}of F.slice(0,2)){if(v<1.5&&o.length)continue;const c=f.c,t=ch==='t'?(c.t?`${pwN(c.t.v)} ${c.t.v===1?'hit':'hits'} a second, about ${Math.round(c.t.v*4)} stacks on each enemy.`:c.n?'Many small hits, each one a stack.':'One stack for each enemy it hits.'):{b:'Marks every enemy it touches.',c:'Cheap to cast again and again.',m:'Covers the most ground.',a:'More attacks, so it goes off more often.',g:'Makes the pack hit you.',k:'Kills the pack.',h:'Heals the most.',p:'Moves you in an instant.',u:'It goes off with this one.'}[ch];
-      skill(f,ch,v,x.g,t,ch==='t'?PWA[c.t?'t':c.n?'n':'s']:PWA[ch])}}
-  else if(SB[id])SB[id].l.slice(0,2).forEach(([i,l],n)=>{const f=(PWH[h.id]||[]).find(x=>x.i===i)||{i,c:{},cd:0,dur:0};skill(f,'x',n?2:3,'',({c:'It goes off with this skill, so cast it more often.',n:'It goes off with this skill, so cast it more often.',d:'It grows with the damage of this skill.',r:'The wider this skill, the more it hits.',t:'The longer this skill lasts, the more you get.',l:'It grows with the level of this skill.'}[l[0]]||'It runs on this skill.'),l)});
+  for(const {f,v,g,L,ch:type} of comboSkills(id,h)){
+    if(o.length>=3||v<1.5&&o.length||o.some(p=>p.i===f.i))continue;
+    const c=f.c;
+    const t=type==='x'?({c:'Cast it more often.',n:'Cast it more often.',d:'It grows with the damage of this skill.',r:'The wider this skill, the more it hits.',t:'The longer this skill lasts, the more you get.',l:'It grows with the level of this skill.'}[L[0]]||'It runs on this skill.'):
+      type==='t'?(c.t?pwN(c.t.v)+' hits a second, about '+Math.round(c.t.v*4)+' stacks on each enemy.':c.n?'Many small hits, each one a stack.':'One stack for each enemy it hits.'):
+      {first:'Cast your first ability to place Blood Rite.',target:'Cast it on a unit to fire a beam.',b:'Marks every enemy it touches.',c:'Cheap to cast again and again.',m:'Covers the most ground.',a:'More attacks, so it goes off more often.',g:'Makes the pack hit you.',k:'Kills the pack.',h:'Heals the most.',p:'Moves you in an instant.',u:'It goes off with this one.'}[type];
+    skill(f,type,v,g,t,L)
+  }
   for(const x of o)x.p.forEach(y=>used.add(y.i||y.a));
   // Gatling Core and the Drum Magazine reach the attack speed limit on their own; a limited offer that has yet to come is no pathway late in the run
-  const full=ch==='a'&&(id==='drum_magazine'||st.souvs.includes('gatling_core')),late=x=>st.round>10&&!own(x)&&!C.has(x);
+  const full=ch==='a'&&(id==='gatling_core'||st.souvs.includes('drum_magazine')||st.souvs.includes('gatling_core')),late=x=>st.round>10&&!own(x)&&!C.has(x);
   const it=(PWI[ch]||[]).filter(x=>get(x.id)&&(!x.at||pwAtk(h))&&!used.has(x.id)&&(x.v>1)&&!late(x.id)&&!(full&&!own(x.id)&&(gives(x.id).as||0)>.15)).sort((a,b)=>b.v+own(b.id)-a.v-own(a.id)).slice(0,2);
   if(it.length){const a=it[0],far=!C.has(a.id)&&!own(a.id);it.forEach(x=>used.add(x.id));o.push({c:ch,v:a.v-(far?.5:0),it:1,p:it.map(x=>({i:x.id,has:own(x.id),v:x.v})),t:{t:/radiance|robe/.test(a.id)?'Burns everyone within 650 once a second: 4 stacks for standing there.':'Every hit adds magical damage, so every hit adds a stack.',b:'Puts its debuff on the whole pack.',c:'Shorter cooldowns, more casts.',u:'Your ultimate comes back sooner.',m:'Every step comes faster.',a:'More attacks, more chances.',g:'Lets you stand in the pack.',h:'More healing, more damage.',p:'Another way to move at once.'}[ch]+(far?` ${I[a.id].n} only comes as a limited offer.`:'')})}
-  const P=pbPool(h),so=[...new Map((PWO[ch]||[]).concat(ch?[]:r[9].map(([s])=>({id:s,v:2}))).map(x=>[x.id,x])).values()].filter(x=>x.id!==id&&P.includes(x.id)&&(st.souvs.includes(x.id)||st.round<13)&&!pbClash(id,x.id)).sort((a,b)=>b.v+st.souvs.includes(b.id)*3-a.v-st.souvs.includes(a.id)*3).slice(0,2);
-  if(so.length){const s=so[0].id,m=s==='proximity_mine'&&ch==='t';o.push({c:ch,v:so[0].v,p:so.map(x=>({s:x.id,has:st.souvs.includes(x.id),v:x.v})),t:m?'A mine is only one stack, but it takes 10% magic resistance, so every burn hurts more.':pbCap(pbLink(id,s))||{t:'Its hits add stacks.',b:'Its debuff counts too.',c:'More casts from the same skills.',u:'It can bring your ultimate back.',m:'Covers ground for you.',a:'More attacks for it.',g:'The pack comes to you.',k:'Kills more for it.',h:'It heals for you.'}[ch]||''})}
+  const so=pbPool(h).filter(s=>s!==id&&(st.souvs.includes(s)||st.round<13)&&comboFits(s))
+    .map(s=>({id:s,v:pair(id,s).v})).filter(x=>x.v>0)
+    .sort((a,b)=>b.v+st.souvs.includes(b.id)*3-a.v-st.souvs.includes(a.id)*3).slice(0,2);
+  if(so.length){const s=so[0].id,m=s==='proximity_mine'&&ch==='t';o.push({c:ch,v:so[0].v,p:so.map(x=>({s:x.id,has:st.souvs.includes(x.id),v:x.v})),t:m?'A mine is only one stack, but it takes 10% magic resistance, so every burn hurts more.':pair(id,s).t||''})}
   o.forEach(x=>{x.v+=.9*x.p.filter(y=>y.has).length/x.p.length});o.sort((a,b)=>b.v-a.v);o.splice(4);
   // and what makes each one count for more
-  const au=[...new Set(r[8].filter(k=>k[0]==='s'))].slice(0,2),am=r[7].filter(x=>get(x)&&!used.has(x)&&!late(x)).slice(0,3);if(au.length+am.length)o.push({amp:1,v:0,p:[...au.map(k=>({a:k,has:st.augs.some(y=>y.k===k)})),...am.map(x=>({i:x,has:own(x)}))],t:'Makes each one count for more.'});
+  const au=[...new Set(r[8].filter(k=>k[0]==='s'))].slice(0,2),am=r[7].filter(x=>id!=='shopkeepers_favor'&&get(x)&&!used.has(x)&&!late(x)).slice(0,3);if(au.length+am.length)o.push({amp:1,v:0,p:[...au.map(k=>({a:k,has:st.augs.some(y=>y.k===k)})),...am.map(x=>({i:x,has:own(x)}))],t:'Makes each one count for more.'});
   return pwM[id]=o}
-// ---- the points. Only what other parts of the guide have not already given for the same reason
-const pwQ=()=>cfg.dmg?1:.6;
-const pwOf=(k,x)=>{for(const p of pwAll())if(!p.amp){const y=p.p.find(y=>y[k]===x);if(y)return{p,y,n:p.p.indexOf(y)}}return null};
-// an item that opens a pathway but has no measured damage of its own would stay at the bottom: the Shard, and Radiance as a limited offer
-function pwFloor(id){if(st.owned.includes(id))return 0;const q=pwOf('i',id);if(!q)return 0;if(q.y.g)return id==='aghanims_shard'?(q.p.b>=2.5?81:72)-Math.max(0,st.round-11)*10:0;if(q.p.it&&!pool().includes(id)&&PWL.has(id))return id==='radiance'?(st.round<9?72:st.round<11?60:0):q.y.v>=3?68:0;return 0}
-function pwItem(id,v){const f=pwFloor(id);if(f>v)return f;const q=!st.owned.includes(id)&&pwOf('i',id);if(!q||id==='aghanims_shard'||v>=90)return v;const w=q.p.it?2+q.y.v:q.y.g?6:5;return v+pwQ()*Math.max(0,w-Math.max(0,svItem(id)+cmItem(id)+(bdItems()[id]||0)*6.5))}
-function pwAug(a,k){if(a.gen||a.souv)return 0;const q=pwOf('a',k);if(!q||bdFocus()&&bdAug(a)>=.5)return 0;const w=[9,8,6][Math.min(2,q.p.p.filter(y=>y.a).indexOf(q.y))]*Math.min(1,q.p.v/2.5)
-  // the Shard or Scepter it needs is there: now the skill should never stop. Until then only half
-  ,z=q.p.p.find(y=>y.g),u=!z?1:z.has?(q.p.T&&q.p.T.dur<q.p.T.cd-.05&&/[ct]/.test(a.l.map(l=>lineK(l[0].toLowerCase())).join(''))?1.5:1.2):.5;return pwQ()*Math.max(0,w*u-Math.max(0,svAug(a)+cmAug(a,k)))}
-function pwSouv(id){const m=st.souvs.length&&D.pb?pwMain():'';if(!m||st.souvs.includes(id))return 0;const q=pwOf('s',id);if(!q||pair(id,m).v>0)return 0;return pwQ()*Math.max(0,3+q.y.v*2-Math.max(0,cmSouv(id)+pbSouvV(id)))}
-function pwWhy(k,x){const q=pwOf(k,x);if(!q||k==='i'&&st.owned.includes(x))return'';const n=S[pwMain()].n;return q.y.g?`Opens ${q.p.ab} for ${n}`:k==='a'?`${q.p.ab} sets off ${n}`:q.p.ab?`More ${q.p.ab} for ${n}`:`Sets off ${n}`}
+// The playbook, measured combos and manual focus often name the same piece.
+const pwQ=()=>cfg.dmg?1:.8;
+function pwFloor(id){
+  if(st.owned.includes(id))return 0;
+  const {sources}=comboState().score('i:'+id);
+  const gate=sources.find(x=>x.gate);
+  if(gate)return (gate.strength>=2.5?81:72)-Math.max(0,st.round-11)*10;
+  const q=sources.find(x=>x.trigger);
+  if(q&&!pool().includes(id)&&PWL.has(id))
+    return id==='radiance'?(st.round<9?72:st.round<11?60:0):q.v>=8?68:0;
+  return 0
+}
+function pwItem(id,v){
+  if(st.owned.includes(id)||!st.souvs.length)return v;
+  const q=comboState().score('i:'+id);
+  const counted=svItem(id)+cmItem(id)+(bdItems()[id]||0)*6.5+(q.first?.stats?Math.max(0,synergy(id))*.6:0);
+  const boost=q.v<0?Math.min(0,q.v-Math.min(0,counted)):Math.max(0,pwQ()*q.v-Math.max(0,counted));
+  return exampleRating('i:'+id,clamp(Math.max(pwFloor(id),v+boost+(q.result?.points||0)),4,99))
+}
+function pwAug(a,k){
+  if(a.gen||!st.souvs.length)return 0;
+  const q=comboState().score(k);
+  let benefit=q.v;
+  if(a.souv){
+    const road=svRoad(a.souv),c=cmAll().find(x=>x.id===a.souv);
+    if(road?.late||road?.g<0||c?.pay===0)benefit=0
+  }else if(q.first?.gateItem&&st.owned.includes(q.first.gateItem)){
+    benefit*=1.2
+  }
+  const counted=svAug(a)+cmAug(a,k)+(bdFocus()?bdAug(a)*8:0);
+  return Math.max(0,pwQ()*benefit-Math.max(0,counted))+(q.result?.points||0)*.7
+}
+const pwSouv=id=>comboOffer(id).v;
+function pwWhy(kind,x){
+  if(kind==='s')return setVal(x).w[0]?.t||'';
+  if(kind==='i'&&st.owned.includes(x))return '';
+  return comboReason(kind==='i'?'i:'+x:x)
+}
 // ---- the rows on the souvenir card: the start, then what to add. A ring marks what the shop has now
 function pwHtml(){const l=pwAll(pbMain());if(!l.length)return'';const now_=adv.mode==='shop'?adv.all||[]:[],off=adv.mode==='choice'&&live.choice?.souv||[],hot=y=>!y.has&&(y.i?now_.some(c=>c.gain.includes(y.i)||c.id===y.i):y.a?now_.some(c=>c.id===y.a||(c.augs||[]).some(a=>a.k===y.a)):now_.some(c=>c.id==='v:'+y.s)||off.some(c=>c.id===y.s));
   const pic=y=>{const h=hot(y),c=`pwx${y.has?' has':''}${h?' hot':''}`,s=h?['In this shop now']:[];if(y.i)return`<span class="${c}" title="${tip(I[y.i].n,[...s,I[y.i].g])}">${iP(y.i)}${y.has?okM:''}</span>`;if(y.s)return`<span class="${c} r" title="${tip(S[y.s].n,[...s,S[y.s].d])}">${vP(y.s)}${y.has?okM:''}</span>`;const a=aug(y.a),q=y.a.split(':');return`<span class="${c} w" title="${tip(a.n,s)}">${a.souv?vP(a.souv):img('a_'+q[1]+'_'+q[2],a.ab)}${y.has?okM:''}<small>${esc(a.l[0][0].replace(/ reduction$/,''))}</small></span>`};
@@ -3242,7 +4013,7 @@ async function loop(){let sent='',at=0;for(;;){try{const r=await fetch('state?se
   NI=Object.keys(I).sort((a,b)=>I[a].c-I[b].c).map(k=>[nk(I[k].n),k]).filter(x=>!x[1].startsWith('recipe_'));NH=Object.keys(H).map(k=>[nk(H[k].n),k]);NS=Object.keys(S).map(k=>[nk(S[k].n),'v:'+k]);
   try{const o=JSON.parse(localStorage.getItem(RUN));if(o&&H[o.st.hero]&&D.rounds[o.st.round]&&['owned','souvs','augs','team'].every(k=>Array.isArray(o.st[k]))){st={...st,...o.st};live.match=o.match}}catch(e){}
   loadCfg();if(D.fc)rnAll();
-  window.__live={rrMark,decide,still,seat,readChoice,pwAll,pwHtml,pwFloor,pwItem,pwAug,pwSouv,pwWhy,candidates,cmAll,cmBest,cmHave,cmAug,cmItem,cmSouv,cmHtml,pbHtml,pbOffer,pbookHtml,pbOf,pbOpen,pbPool,pb,safeNeed,safeVal,safeOf,safeHtml,lsWho,onMap,step,bdSee,bdPull,bdFocus,bdAug,bdItems,bdItem,bdSet,bdSouv,bdPlan,styItem,stySkill,stySouv,SB:()=>SB,aug,augBest,abTy,fcModel,fcRead,fcParse,fcBias,fcNear,fcAll,svRoad,svDmg,svBest,svHtml,svItem,svAug,svLine,cfg,dmReset,dmTable,report,checks,onGsi,onOcr,advise,adviceText,render,get st(){return st},get live(){return live},get adv(){return adv},toLines,readShop,itemScore,finVal,souvScore,planAll,chance,bare,nextBoss,bossPrep,bossVal,teamNeed,teamHas,teamVal,itemTeam,souvTeam,augTeam,teamCtx,teamFit,bestPicks,pairFit,trait,shortWhy,decide,bestSets,pair,setVal,solo,poolS,SETS,S:()=>S,augScore,tierL,pool,H:()=>H,I:()=>I};
+  window.__live={examples,exampleBoost,rrMark,decide,still,seat,readChoice,pwAll,pwHtml,pwFloor,pwItem,pwAug,pwSouv,pwWhy,candidates,cmAll,cmBest,cmHave,cmAug,cmItem,cmSouv,cmHtml,pbHtml,pbOffer,pbookHtml,pbOf,pbOpen,pbPool,pb,safeNeed,safeVal,safeOf,safeHtml,lsWho,onMap,step,bdSee,bdPull,bdFocus,bdAug,bdItems,bdItem,bdSet,bdSouv,bdPlan,styItem,stySkill,stySouv,SB:()=>SB,aug,augBest,abTy,fcModel,fcRead,fcParse,fcBias,fcNear,fcAll,svRoad,svDmg,svBest,svHtml,svItem,svAug,svLine,cfg,dmReset,dmTable,report,checks,onGsi,onOcr,advise,adviceText,render,get st(){return st},get live(){return live},get adv(){return adv},toLines,readShop,itemScore,finVal,souvScore,planAll,chance,bare,nextBoss,bossPrep,bossVal,teamNeed,teamHas,teamVal,itemTeam,souvTeam,augTeam,teamCtx,teamFit,bestPicks,pairFit,trait,shortWhy,decide,bestSets,pair,setVal,solo,poolS,SETS,S:()=>S,augScore,tierL,pool,H:()=>H,I:()=>I};
   if(demoMode){startDemo();return}
   render();
   if(!fileMode)loop()

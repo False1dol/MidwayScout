@@ -19,7 +19,7 @@ The game files were read with the help of [SteamTracking/GameTracking-Dota2](htt
 
 ## Data under the MIT licence
 
-- [umidsodikov/midway-of-madness-plus](https://github.com/umidsodikov/midway-of-madness-plus), © 2026 Umid Sodikov. Recorded runs: damage and deaths per player, held items, souvenirs and augments, big damage combos. How the shop is laid out on the screen.
+- [umidsodikov/midway-of-madness-plus](https://github.com/umidsodikov/midway-of-madness-plus), © 2026 Umid Sodikov. Recorded runs, damage, healing and deaths per player, items, souvenirs, augments, big damage combinations and shop layout. The public build library uses [5,987 winning replays](https://github.com/umidsodikov/midway-of-madness-plus/tree/9f395e4d81e8fa8755a0dda17cc5c9152f0af048/replays) and the [item and upgrade dictionaries](https://github.com/umidsodikov/midway-of-madness-plus/tree/c1c8b95f32ab7da279fc33b9a7bf7225800a266b/data).
 - [JOA0O/midway-of-madness](https://github.com/JOA0O/midway-of-madness), © 2026 JOA0O. Numbers per hero for visitors, single souvenirs and pairs of souvenirs. That project took them from a count of three million runs by thewondercow on Bilibili (BV1YJCiz7EKX).
 - [MicaDota2/cosmicchaos](https://github.com/MicaDota2/cosmicchaos), © 2026 MicaDota2. Rules of the shop and of sockets, checked against the game files.
 - [odota/dotaconstants](https://github.com/odota/dotaconstants), © 2017 The OpenDota Project. Base stats of heroes.
@@ -47,14 +47,14 @@ code and documentation. It lists separate terms for underlying game content and 
 
 ## Figures from other places
 
-These state no licence. Only figures and facts from them are used, no code and no texts. All were read in December 2026.
+These state no licence. Only figures and facts from them are used. Sources were consulted in December 2026 and January 2027.
 
 | Source | What Midway Scout uses |
 | --- | --- |
 | [midwaystats.com](https://midwaystats.com/win-rates) | Win rates of heroes, items, souvenirs and augments |
 | [dotacounterpick.com](https://dotacounterpick.com/midway-of-madness) | How much late items, souvenirs and augments change the chance to win |
 | [midwaymadness.org](https://midwaymadness.org/antiques) | Good souvenirs for each hero, order of antiques |
-| [madonchik123/dc-build-brain](https://github.com/madonchik123/dc-build-brain) | Results of 317,000 replays: early items, pairs of heroes, some visitors |
+| [madonchik123/dc-build-brain](https://github.com/madonchik123/dc-build-brain) | Early items, hero pairs and visitors from 317,000 replays. Souvenir, item and spell comparisons from [public replay summaries](https://github.com/madonchik123/dc-build-brain/releases/tag/dc-brain-rows) covering 33,837 matches that reached the finale through 1 January 2027 |
 | [karyaboyraz/dota-shop-advisor](https://github.com/karyaboyraz/dota-shop-advisor) | How the shop is laid out on the screen |
 | [wardbook.win](https://wardbook.win/midway/tier-list/), [teamsmurf.com](https://teamsmurf.com/midway-of-madness-puppet-king-insanity/) | Background for the reference page |
 

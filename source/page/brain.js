@@ -259,43 +259,93 @@ function candidates(R){const o=[];
   if(typeof R.life==='number'){const s=serviceScore('life');o.push({key:'life',gain:[],lose:[],n:'an extra life',verb:'Buy',price:R.life,sure:true,v:s.v,why:s.why,augs:[],at:mark(R.lifeAt.x-.125,R.lifeAt.y,.25,R.lifeAt.h)})}
   return o}
 function decide(R){ // buy the best thing, look again with it in the bag, and so on
-  const keep=st.owned,g0=st.gold,last=st.round>=13;let gold=g0;const buys=[],used=new Set(),floor=last?32:st.round<=4?42:50;let all=candidates(R);const first=all;
+  const keep=st.owned,souvs=st.souvs,augs=st.augs,g0=st.gold,last=st.round>=13;let gold=g0;const buys=[],used=new Set(),floor=last?32:st.round<=4?42:50;let all=candidates(R);const first=all;
   // from act 2 on: a top item that the next shop's gold can finish is worth more than small things now
   const aim=last||st.round<4?null:all.filter(c=>c.ci!=null&&!c.part&&c.sure&&c.price>g0&&c.v>=69&&c.price<=g0+roundGold(1)).sort((a,b)=>b.v-a.v)[0];
   // a top item you cannot pay in full: its parts bring it back far more often than a pin alone, so start with them
   const lead=last?null:all.filter(c=>c.ci!=null&&!c.part&&c.sure&&c.price>g0&&c.v>=67&&c.price<=g0+roundGold(2)).sort((a,b)=>b.v-a.v)[0];
   const lift=l=>{if(lead)for(const c of l)if(c.part&&c.ci===lead.ci)c.v=Math.max(c.v,lead.v-15);return l};lift(all);
-  const spoils=c=>aim&&c.key!=='life'&&c.ci!==aim.ci&&c.v<aim.v+4&&gold-c.price+roundGold(1)<aim.price;
+  const spoils=c=>aim&&c.key!=='life'&&c.ci!==aim.ci&&c.v+examplePriority(c)<aim.v+4&&gold-c.price+roundGold(1)<aim.price;
   try{for(let i=0;i<(last?8:5);i++){
     const ok=all.filter(c=>c.sure&&c.price<=gold&&c.v>=floor-(!last&&c.price<=gold*.12?6:0)&&!spoils(c)&&!used.has(c.key)&&!(c.ci!=null&&(used.has('col'+c.ci)||(!c.part&&used.has('any'+c.ci)))))
-      .map(c=>({...c,z:c.v+(c.part?0:c.ci!=null?5:0)})).sort((a,b)=>b.z-a.z);
+      .map(c=>({...c,z:c.v+examplePriority(c)+(c.part?0:c.ci!=null?5:0)})).sort((a,b)=>b.z-a.z);
     if(!ok.length)break;const b=ok[0];buys.push(b);used.add(b.key);if(b.ci!=null){used.add('any'+b.ci);if(!b.part)used.add('col'+b.ci)}
     gold-=b.price;st.gold=gold;const bag=st.owned.slice();for(const x of b.lose){const k=bag.indexOf(x);if(k>=0)bag.splice(k,1)}st.owned=bag.concat(b.gain);
+    if(b.id?.startsWith('v:')&&!st.souvs.includes(b.id.slice(2)))st.souvs=st.souvs.concat(b.id.slice(2));
+    if(b.augs.length)st.augs=st.augs.concat(b.augs.map(a=>({k:a.k,r:a.r,on:b.gain[0]||b.so?.h?.id})));
     all=lift(candidates(R));}
   const spare=gold,pin=last?null:all.filter(c=>c.ci!=null&&!c.part&&c.sure&&!used.has('any'+c.ci)&&c.price>gold&&c.v>=60&&c.price<=gold+roundGold(2)).map(c=>({c,q:c.v+(c.price<=gold+roundGold(1)?6:0)+(live.shop===R&&live.pinWas===c.id?5:0)})).sort((a,b)=>b.q-a.q)[0]?.c; // the one advised a moment ago stays unless another is clearly better
   if(live.shop===R)live.pinWas=pin?.id;
   // free rerolls do most in act 3; paid ones in act 1 never paid off
-  let roll=null;if(R.free){if(last||(st.round>=10&&spare>=500)||!buys.length&&!pin)roll='free'}else if(R.rr!=null&&st.round>=5&&!pin&&spare>=R.rr+(last?400:buys.length?1200:700)&&R.rr<=spare*(last?.45:.2))roll='pay';
+  let roll=null;if(R.free){if(last||st.souvs.includes('shopkeepers_favor')&&spare>=400&&!pin||(st.round>=10&&spare>=500)||!buys.length&&!pin)roll='free'}else if(R.rr!=null&&st.round>=5&&!pin&&spare>=R.rr+(last?400:buys.length?1200:700)&&R.rr<=spare*(last?.45:.2))roll='pay';
   // what a new page is likely to bring: a part of the plan that the rest of the gold pays for
   const after=spare-(roll==='free'?0:R.rr||0),odds=st.plan?.length?chance(id=>st.plan.some(t=>helps(id,t)&&(id===t&&need(t,st.owned).cost<=after||partsOf(id).some(p=>contains(t,p)&&!st.owned.includes(p)&&cost(p)<=after))),{gold:after,roll:true}):null;
   if(odds!=null&&!last){if(roll==='pay'&&odds<.3)roll=null;else if(!roll&&!pin&&R.rr!=null&&st.round>=5&&odds>=.6&&R.rr<=spare*.3&&after>=600)roll=R.free||!R.rr?'free':'pay'}
   if(pin)pin.back=chance(id=>id===pin.id,{gold:spare+roundGold(1),round:st.round+1});
   const save=!last&&!roll&&!pin&&!buys.length?aim||null:null;
   return{buys,pin,roll,odds,save,left:spare,all:first.sort((a,b)=>b.v-a.v),want:nextWant(),wantId:wantId()}}
-  finally{st.owned=keep;st.gold=g0}}
+  finally{st.owned=keep;st.souvs=souvs;st.augs=augs;st.gold=g0}}
 const roundGold=k=>{let g=0;for(let i=st.round;i<Math.min(13,st.round+k);i++)g+=D.rounds[i].gold;return g};
 function sellTip(){const h=hero(),full=live.slots>=9;if(!full)return null;const gem=st.round<=12?oldGem():null;const b=[...new Set(st.owned)].filter(x=>I[x]&&x!==gem&&x!=='aghanims_shard'&&!BOOTS.includes(x)&&!x.startsWith('dark_carnival')).map(x=>({x,v:keepVal(x)})).sort((a,b)=>a.v-b.v)[0];return b?`Your bag is full. Sell ${I[b.x].n} first if a purchase does not combine.`:null}
 // skills that the game files call something else
 const SKN={arcaneaura:'brillianceaura',starstorm:'starfall',sacredarrow:'miranaarrow',dispose:'grapple',rebound:'companionrun',spearofmars:'marsspear',blastoff:'suicide',proximitymines:'landmines',starbreaker:'firewreath',shriekofshuggoth:'bexshriek',thehowlingmass:'howlingmass',gladiators:'gladiatorsunite'};
-function nextSkill(){const a=live.ab,h=hero();if(!a.length||!live.level||!h.sk)return null;const spent=a.reduce((s,x)=>s+x.level,0);if(spent>=live.level||spent>=h.sk.s.length)return null;
-  // an ultimate opens at hero levels 6, 12 and 18. A point that has to wait for it is not worth a call
-  const at=n=>a.find(x=>{const q=nk(x.name.replace(/^item_|_dc$/g,''));return q.endsWith(nk(n))||SKN[nk(n)]&&q.endsWith(SKN[nk(n)])}),shut=n=>{const m=at(n);return!!m&&(m.ultimate?m.level>2||live.level<6*(m.level+1):m.level>=(st.hero==='invoker'?7:4))};
-  const lv=h.sk.n.map(n=>at(n)?.level??null);
-  if(lv.every(x=>x!=null)){const c=[0,0,0,0,0];for(const ch of h.sk.s){const i=+ch-1;c[i]++;if(c[i]>lv[i]&&!shut(h.sk.n[i]))return h.sk.n[i]}return h.sk.n.find(n=>!shut(n))||null}
-  const n=h.sk.n[+h.sk.s[spent]-1];return n&&!shut(n)?n:null}
-
+function nextSkill(){
+  const h=hero(),a=live.ab;
+  if(!a.length||!live.level||!h.sk)return null;
+  const at=n=>a.find(x=>{
+    const q=nk(x.name.replace(/^item_|_dc$/g,''));
+    return q.endsWith(nk(n))||SKN[nk(n)]&&q.endsWith(SKN[nk(n)])
+  });
+  // Kez's stances and both versions of Whirling Axes share ranks.
+  const axes=h.id==='troll_warlord';
+  const alt=h.id==='kez'?['Falcon Rush','Shodo Sai',"Raven's Veil",'Talon Toss']:axes?[h.sk.n[4]]:[];
+  const names=h.sk.n.slice(0,4).map((n,i)=>alt[i]&&!at(n)&&at(alt[i])?alt[i]:n);
+  const slots=names.map(at),known=slots.every(Boolean);
+  const spent=(known?slots:a).reduce((s,x)=>s+x.level,0);
+  const order=axes?h.sk.s.replaceAll('5','1'):h.sk.s;
+  // Some hero souvenirs unlock the first ultimate rank at 1. Only those
+  // that also raise the cap allow a fourth point at 18.
+  const early=comboHeld().filter(s=>S[s].h===h.id&&/can be learned at level 1\b/i.test(S[s].d));
+  const extra=early.some(s=>/\+1 max level/i.test(S[s].d));
+  if(spent>=live.level||spent>=(order.length||15)+Number(extra))return null;
+  const ultimate=i=>slots[i]?.ultimate||st.hero!=='invoker'&&i===2;
+  const locked=i=>{
+    const m=slots[i];
+    if(!m)return false;
+    if(!ultimate(i))return m.level>=(st.hero==='invoker'?7:4);
+    return m.level>=3+Number(extra)||live.level<6*(m.level+(early.length?0:1))
+  };
+  const open=slots.findIndex((x,i)=>x&&ultimate(i)&&!locked(i));
+  if(early.length&&open>=0)return names[open];
+  if(!known){
+    const i=+order[spent]-1;
+    return names[i]&&!locked(i)?names[i]:null
+  }
+  // Keep the normal order as a tie breaker, protect ultimate levels and
+  // promote only skills the feed confirms are available.
+  const seen=slots.map(()=>0),choices=[];
+  for(const digit of order){
+    const i=+digit-1;
+    if(++seen[i]>slots[i].level&&!locked(i)&&!choices.includes(i))choices.push(i)
+  }
+  slots.forEach((_,i)=>{if(!locked(i)&&!choices.includes(i))choices.push(i)});
+  if(!choices.length)return null;
+  const regular=names[choices[0]];
+  if(!comboHeld().length&&!bdFocus())return order?regular:null;
+  if(open>=0)return names[open];
+  const scored=choices.map((i,index)=>{
+    const name=names[i];
+    const bonus=Math.max(...[h.sk.n[i],alt[i]].filter(Boolean).map(n=>{
+      if(bdFocus()?.k==='a:'+n)return 20;
+      const q=comboState().score('a:'+abIdx(n));
+      return exampleBoost('a:'+abIdx(n))+(q.v?Math.max(0,q.v+(q.result?.points||0)*.45):0)
+    }));
+    return {name,available:live.level>=2*slots[i].level+1,bonus,v:bonus-index*2}
+  }).filter(x=>x.available).sort((a,b)=>b.v-a.v);
+  return scored.length&&(scored[0].bonus||order)?scored[0].name:null
+}
 // what a purchase leads to: the best item that still needs it
 function goalOf(id){const h=hero();if(!I[id])return null;let b=null;for(const x of targets(id,h)){if(x.t===id||st.owned.includes(x.t))continue;const a=need(x.t,st.owned).cost,z=need(x.t,[...st.owned,id]).cost;if(a<=z)continue;const v=x.v*(.66+.32*(1-z/(need(x.t,[]).cost||1)));if(!b||v>b.v)b={t:x.t,v}}return b?b.t:null}
-function wantId(){const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
+function wantId(){const want=exampleWant();if(want)return want.id||null;const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
 // the ways to go from here: how good the finished item is for this hero, souvenirs and items, and how close it is
 function builds(){const h=hero(),reach=st.gold+futureGold();return pool(h).filter(t=>!st.owned.includes(t)&&I[t].p).map(t=>{const n=need(t,st.owned),p=n.used/((n.used+n.cost)||1);return{t,n,p,v:clamp(finVal(t,h)*(n.cost>reach?.7:.5+.5*soon(n.cost))+p*12,2,99)}}).sort((a,b)=>b.v-a.v)}

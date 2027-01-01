@@ -1,20 +1,6 @@
 /* ---------- your build: spells or right-click, and what to build around ---------- */
 // Not a third way to rate: both modes keep their ratings, and the build only shifts them. What you hold says where the build goes, one click corrects it.
 // st.bd holds the choices per hero, so watching someone else does not mix them up: s style (-1 right-click, 0 both, 1 spells), f 's:souvenir' or 'a:skill'.
-// SB is judgement from the souvenirs' texts. Per souvenir the skills it lives on (number in the hero's list) with what counts there, most important first:
-// d damage, c cooldown, r reach, t duration, n number of hits or charges, l skill level, a attack speed or damage, h healing or barrier, m speed, p chance.
-// After @ the kind of build it wants, when that is not simply the damage type of the first skill.
-const SB=Object.fromEntries(`flux_repulsor 1dcrl,double_bubble 2ctal@-1,blastfire_wraith 3drln@-1,attunement_core 4ctl@0,raging_rotor 3drl@0,red_mist_war_drum 1trlc/3dr@0,executioners_whetstone 4dl@1,bloody_stew 2htcl@0,
-bloated_bilesac 0drcl,fertile_wraps 1rcl/0dl,curse_whistle 2dcrl,engorgers_orb 3tdcl,frosty_locket 1dcrl/0h,miniature_igloo 2dtcl,chilling_cane 4dc/1dc/2d,arctic_coat 4drcl,damathryx_belt 3mtcl@0,quantum_knuckles 1crl@-1,ishkafels_kaleidoscope 2drcl,pocket_mirror 4dl/2c@0,
-gleaming_hammer 4dl/1cr/0d,sunward_armor 0drl/2dl@-1,pulsar_explosion 1dlr/4cl/3d,solar_battery 2dhl@-1,dezun_charm 4d/2cnl@0,gravediggers_cloak 1tcl@0,hexbloom_orchid 0dnl/4d@-1,nothl_sigil 3tcl@-1,rocket_rig 1dcrl,aviators_radio 2cdl/4dr,napalm_array 3nlc@-1,wingmans_badge 1drl/4dcl,
-seed_repeater 0dnl@-1,bandits_net 1drl,conifer_caltrops 0dnl/2mtl@0,squirrel_scope 3dcl@1,frostbound_compass 3dc/11d/0l,resounding_gong 12cd/0l,emberfall_gauntlets 7atcd/9d/2l@-1,meteoric_lodestone 8dc/2l,solar_mirror 9cdr/8d/2l,celestial_saddle 0cdr,sanctified_shroud 1dctl,prayer_beads 2cl@1,wizards_staff 3tcl/0c/1c@1,
-adepts_talon 5dpl@-1,kraws_old_faithful 2clr/6dl@-1,resonant_uchigatana 0dcnl@-1,shadowhawks_charm 7tcl/5c@-1,sea_legs 1drl/3ml,captains_wheel 4cl/1drl,claddish_cutlass 2drcl@-1,tiny_boat 4dlr/1cr,bottomless_gullet 1cdl,frogling_flippers 2dcl,swan_song_score 3dl,stomping_metronome 2drl/4l,
-pyrebrand 1htl@0,bronze_legion_emblem 0dcal,stonehall_gauntlet 2dhl@-1,commanders_warhorn 3dtcl@-1,dancing_dragon 1crl/2dl,brightest_core 2crl@-1,smoldering_soul 3nal/0d@-1,splintered_bolt 4dcl,porters_gauntlets 0drcl@0,springstep_boots 1cl/3drl@-1,royal_escort_sash 2hal@-1,tempest_wraps 3dtcl@-1,
-boomstick 0dcnl,total_rebuke 1dcl@-1,legion_standard 2ml/1d/0c@-1,colosseum 4dcl@0,starcallers_sight 1drcl,moonlit_fletching 2dcl,moonstrider_saddle 3namtl@-1,sunburst_quiver 4tacl/0d@-1,revenant_charm 0dnrcl,deadeye_flintlocks 2pnl/1dl@-1,restless_round 1ncrl/0dl,veilwalkers_shroud 3tdcl@-1,
-wheel_of_fortune 1dcrl,fatespinners_threads 2ctq/3dl,pyromancers_flint 3dl/1c/2c,false_prophets_manuscripts 4cl@0,lifeline_chain 2dcl,warped_saw 4drl/6r@1,barbed_plate 4dl/3ntl@1,whirlwind_rig 2cl/1drl@1,spread_shooter 3dncl@-1,sugarsnaps 2dcl,autocannon 1drl/4ctl,dragon_shells 1cdrl/4dt,
-drum_magazine 3tl@-1,sawed_off_barrel 2dl@-1,training_scope 4dcl@0,flak_bombs 1drcl,frenzied_whistle 0cml/2d@0,imperators_regalia 1mtcl/2dl@0,heavy_dice 2pdl@-1,planeshifting_gauntlets 3cl/2pd@-1,medic_spring 2cdl,spare_coil 1dtl,cluster_charge 0dcrl,bombastic_ordnance 3drnl,
-trick_hatchets 1dl/2dl@0,berserkers_kit 4pdl/1cn/2c@-1,rage_band 3nal@-1,hypnotic_salts 5tacl@-1,rampage_paws 1drl/4ct@0,bear_scouts_sash 3dn@-1,dirty_claws 1cr/3d@0,sharp_shredders 2nca@-1,miasma_fang 0dcrl,serpent_locket 1tacl/3d@0,nesting_urn 2cdl@0,spiteblood_gland 4dnl,
-dimensional_blade 4cdl@-1,rift_aid_kit 2cdl,reverberating_gloves 3hcnl@-1,aether_echoes 1dl/2cl/4cl,sunbreeze_twine 1ctdl@0,behemoths_sinew 2drcl,bladed_fletchettes 3tcl@-1,scattering_prism 4tqcl@-1`.replace(/\n/g,'').split(',').map(x=>{const[id,v]=x.trim().split(' '),[a,s]=v.split('@');return[id,{l:a.split('/').map(p=>{const m=/^(\d+)([a-z]+)$/.exec(p);return[+m[1],m[2]]}),s:s==null?null:+s}]}));
 // the souvenirs any hero can have: which kind of build they want
 const SBG=Object.fromEntries('moon_glaive -10,side_gunner -10,gatling_core -10,trample_hooves -7,admirals_cutlass -6,mark -10,healing_hammer -10,tailwind -10,kazurai_katana -10,old_pebble -7,tag_team -10,juxtapose -10,blade_dance -10,gummy_vitamin -7,counter_helix -7,berserkers_blood -5,lightning_hands -5,dark_rift_scythe -8,jaw_of_the_vile -3,eldwurms_heart -6,aggrons_lucky_tibia 9,overload 2,gorgons_gem 9,frostbite_skull 8,nishai_totem 8,sun_beam 8,curiosity 9,whirling_death 8,death_ward 7,froglings 5,deploy_turrets 8,arcane_bolt 5,strygwyrs_tooth 5,caustic_finale 4,fatal_bonds 5'.split(',').map(x=>{const[a,b]=x.split(' ');return[a,b/10]}));
 // items whose numbers alone say little about who buys them
@@ -39,8 +25,6 @@ const bdSty=()=>{const s=mine().s;if(s!=null)return s;return bdSee().l};
 // how hard the build pulls the ratings: fully when you said so, by how clear it is when the guide found out
 function bdPull(){const s=mine().s;if(s!=null)return s;const b=bdSee();return b.l?b.l*clamp(.3+(Math.abs(b.x)-.2)*1.1,0,1)*clamp(b.n/2.2,.4,1):0}
 // ---- what to build around
-const LK=[['q',/damage reduction/],['c',/cooldown reduction|charge restore/],['l',/ability level/],['a',/attack speed|attack damage|bonus damage per/],['h',/heal|lifesteal|regen|barrier/],['m',/speed|movement/],['p',/chance/],['d',/damage|dps|strikes|instances|per second|explosions|armor change/],['t',/duration/],['r',/radius|width|range|spread|distance/],['n',/count|charges|targets|bounce|total|additional|max|attacks|gunners/]];
-const lineK=n=>LK.find(x=>x[1].test(n))?.[0]||'x';
 // the choice as {k, n name, s style, w(key of an augment) weight 0 to 1, sk names of its skills with their letters}
 let bfKey='',bf_=null;
 function bdFocus(){const f=mine().f||null,k=st.hero+'|'+f+'|'+st.souvs;if(k===bfKey)return bf_;bfKey=k;return bf_=(()=>{if(!f)return null;const h=hero(),id=f.slice(2);
@@ -54,7 +38,7 @@ function bdNeed(){const f=bdFocus();if(!f)return null;const h=hero(),o={};f.sk.f
     if(l[0]==='d'||l[1]==='d')if(y>.3){o.spell=Math.max(o.spell||0,q);o.int=.25}else if(y<-.3){o.dmg=.7;o.crit=.5}});
   if(f.s<-.4)Object.assign(o,{as:.8,dmg:.7,crit:.5,hit:.3});if(f.id)for(const[k,v]of Object.entries(sNeed(f.id)))if(k!=='main')o[k]=Math.max(o[k]||0,v*.6);if(!Object.keys(o).length)o.cdr=.5;return o}
 let biKey='',bi_=null;
-function bdItems(){const f=bdFocus();if(!f)return{};const k=st.hero+f.k;if(k===biKey)return bi_;biKey=k;const w=bdNeed(),P=pool().filter(x=>I[x]),v=P.map(x=>dot(w,gives(x))),m=v.reduce((a,b)=>a+b,0)/v.length,d=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1,o={};P.forEach((x,i)=>{o[x]=clamp((v[i]-m)/d,-1,2.4)});
+function bdItems(){const f=bdFocus();if(!f||f.id==='shopkeepers_favor')return{};const k=st.hero+f.k;if(k===biKey)return bi_;biKey=k;const w=bdNeed(),P=pool().filter(x=>I[x]),v=P.map(x=>dot(w,gives(x))),m=v.reduce((a,b)=>a+b,0)/v.length,d=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1,o={};P.forEach((x,i)=>{o[x]=clamp((v[i]-m)/d,-1,2.4)});
   // Aghanim's gives some of its skills an augment or a second part
   const h=hero();if(o.ultimate_scepter!=null&&f.sk.some(([n])=>h.ab.find(a=>a.n===n)?.g.some(g=>g.p==='Scepter')))o.ultimate_scepter=Math.max(o.ultimate_scepter,1.2);if(f.id)for(const x of svRoad(f.id)?.items||[])if(o[x]!=null)o[x]=Math.max(o[x],.6)+.4;
   pbFocusItems().forEach((x,i)=>{if(o[x]!=null)o[x]=Math.max(o[x],1.6-i*.1)});return bi_=o}

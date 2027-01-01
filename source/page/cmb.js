@@ -1,12 +1,4 @@
 /* ---------- big damage combos: builds behind the runs that dealt far more than others ---------- */
-// D.cmb per hero, strongest first: [souvenir s:id or skill a:number, augments the skill needs, why it works, damage against the average run of this hero in
-// percent with it at all and with the build that suits it best, runs, best run, do its own augments pay (2 yes, 1 a little or unknown, 0 no), percent with 0-1,
-// 2-4 and 5+ of its own augments, items, augments (a.skill.number or v.souvenir.number), souvenirs that go with it (each with percent), items that did worse].
-// Source: 4,557 finished runs up to Puppet King (umidsodikov/midway-of-madness-plus, MIT). The percent of the best build come from runs it was not learnt from.
-let cmU={};
-function cmAll(h=hero()){return cmU[h.id]??=(D.cmb?.[h.id]||[]).map(r=>{const s=r[0][0]==='s',id=r[0].slice(2),ab=s?null:h.ab[id]?.n;if(s?!S[id]:!ab)return null;
-  const key=k=>{const p=k.split('.');return p[0]==='a'?`a:${h.id}:${p[1]}:${p[2]}`:`s:${p[1]}:${p[2]}`};
-  return{f:s?'s:'+id:'a:'+ab,id:s?id:null,ab,i:s?null:id,n:s?S[id].n:ab,thr:r[1],how:r[2],all:r[3],best:r[4],runs:r[5],top:r[6],pay:r[7],d:r[8],it:r[9].filter(x=>I[x[0]]),au:r[10].map(([k,v])=>[key(k),v]),sv:r[11].filter(x=>S[x[0]]),low:r[12].filter(x=>I[x])}}).filter(Boolean)}
 const cmN=c=>st.augs.filter(a=>{const x=aug(a.k);return c.id?x.souv===c.id:x.ab===c.ab}).length,cmLeft=()=>Math.max(0,13-st.round);
 // how much of it you have, 0 to 1: its own augments count most where they pay, then the augments and items that went with it
 function cmHave(c){const own=cmN(c),part=(l,has,n)=>{const w=l.map(x=>x[1]).sort((a,b)=>b-a).slice(0,n).reduce((a,b)=>a+b,0);return w?Math.min(1,l.reduce((t,x)=>t+(has(x[0])?x[1]:0),0)/w):null};
@@ -38,13 +30,14 @@ function cmStack(c){const n=cmN(c),[a,b,d]=c.d;if(!c.id){const m=c.thr-n;return 
 const cmPic=c=>c.id?vP(c.id):img('a_'+st.hero+'_'+c.i,c.n);
 function cmHtml(){if(!live.on&&!live.shop&&!live.choice)return'';const l=cmAll();if(!l.length)return'';const c=cmBest(),P=pool(),big=n=>(n/1e6).toFixed(1)+' million';
   const chip=(x,t)=>`<span class="cmo" title="${tip(x.n,[x.how,`Runs built for it dealt about ${cmSay(x,x.best)}. ${x.runs} runs had it, the best dealt ${big(x.top)}.`])}">${st.souvs.includes(x.id)||!x.id?`<button class="bf" data-bf="${esc(x.f)}" aria-label="Build around ${esc(x.n)}">${cmPic(x)}</button>`:cmPic(x)}<span>${esc(x.n)}<b>+${x.best}%</b></span></span>`;
-  let t='';const sv=c?c.sv:[];if(c){const it=c.it.map(x=>x[0]).filter(x=>I[x].p&&P.includes(x)).slice(0,5),au=c.au.slice(0,5);
+  let t='';const canUse=s=>pbPool(hero()).includes(s)&&comboFits(s);
+  const sv=c?c.sv.filter(([s])=>canUse(s)):[];if(c){const it=c.it.map(x=>x[0]).filter(x=>I[x].p&&P.includes(x)).slice(0,5),au=c.au.slice(0,5);
     t=`<div class="cmh">${cmPic(c)}<div><p class="cmn">${esc(c.n)}</p><p class="sm">Runs built for it dealt about ${cmSay(c,c.best)}. The best one: ${big(c.top)}.</p></div></div><p class="cmw">${esc(c.how)}</p><p class="sm">${cmStack(c)}</p>`
      +(au.length?`<h3 class="rh">Augments to look for</h3><div class="ro6">${au.map(([k])=>{const a=aug(k),n=st.augs.filter(x=>x.k===k).length,q=k.split(':');return`<div title="${tip(a.n)}"><span class="sk1">${a.souv?vP(a.souv):img('a_'+q[1]+'_'+q[2],a.ab)}${n?`<b>${n}</b>`:''}</span><span>${esc(a.l[0][0].replace(/ reduction$/,''))}${a.ab&&au.some(([y])=>y!==k&&aug(y).l[0][0]===a.l[0][0])?`<small>${esc(a.ab)}</small>`:''}</span></div>`}).join('')}</div>`:'')
      +(it.length?`<h3 class="rh">Items</h3><div class="row">${it.map(x=>small(x,{has:st.owned.includes(x)})).join('')}</div>`:'')
      +(sv.length?`<h3 class="rh">Goes with</h3><div class="row">${sv.map(([s])=>svP(s,{has:st.souvs.includes(s)})).join('')}</div>`:'')}
   // others: held ones first, to switch to with a click, then the ones to take when they are offered and there is still time to build them
-  const o=l.filter(x=>x!==c&&x.best>=10),held=o.filter(x=>x.id&&st.souvs.includes(x.id)||!x.id&&cmCan(x)),off=cmLeft()>=3?o.filter(x=>x.id&&!st.souvs.includes(x.id)&&!sv.some(y=>y[0]===x.id)).slice(0,4):[];
+  const o=l.filter(x=>x!==c&&x.best>=10),held=o.filter(x=>x.id&&st.souvs.includes(x.id)||!x.id&&cmCan(x)),off=cmLeft()>=3?o.filter(x=>x.id&&!st.souvs.includes(x.id)&&canUse(x.id)&&!sv.some(y=>y[0]===x.id)).slice(0,4):[];
   if(held.length)t+=`<h3 class="rh">You could also build</h3><div class="cml">${held.map(x=>chip(x)).join('')}</div>`;
   if(off.length)t+=`<h3 class="rh">${c?'Take if offered':'Take one of these if offered'}</h3><div class="cml">${off.map(x=>chip(x)).join('')}</div>`;
   return t?card(c?'Big damage combo':'Big damage combos',t,'cm'):''}

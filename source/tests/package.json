@@ -3,7 +3,7 @@
   "private": true,
   "description": "Tests and pictures for Midway Scout. The app itself needs none of this.",
   "scripts": {
-    "test": "node smoke.cjs && node inject.cjs && node journey.cjs",
+    "test": "node combos.cjs && node smoke.cjs && node inject.cjs && node journey.cjs",
     "test:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File windows.ps1",
     "compare": "node compare.cjs",
     "pictures": "node pictures.cjs"

@@ -43,7 +43,7 @@ const dmNt={};function dmSeen(id,h){const o=dmNt[h.id]??=(()=>{const l=[...new S
   if(!o['']||o[''].n[id]==null)return{k:1};const n=o[''].n[id],l=h===hero()?st.souvs.filter(s=>S[s]?.ab&&o[s]).map(s=>({s,n:o[s].n[id],c:o[s].c})):[],e=l.length?l.reduce((t,x)=>t+x.n+.25*Math.max(0,n-x.n),0)/l.length:n;return{k:e/(e+(l.length?15:8)),n,l}}
 // held in fewer than 3 of 100 runs with a souvenir you hold
 const dmRare=(id,h)=>dmSeen(id,h).l?.find(x=>x.n<x.c*.03);
-function dmFin(id,h){const m=dmTable('i',h)[id],b=m?59+11*m.z*(m.z>0?dmSeen(id,h).k:1):42;if(h!==hero())return clamp(b,4,99);const k=st.hero+'|'+st.owned+'|'+st.souvs+'|'+st.round+'|'+st.augs.map(a=>a.k)+(dmAim()?.k||'');if(k!==fvKey){fvKey=k;fv={}}
+function dmFin(id,h){const m=dmTable('i',h)[id],b=m?59+11*m.z*(m.z>0?dmSeen(id,h).k:1):42;if(h!==hero())return clamp(b,4,99);const k=comboKey()+'|'+(dmAim()?.k||'');if(k!==fvKey){fvKey=k;fv={}}
   // measured first; how it goes with what you hold is worked out from the game's texts and counts less
   return fv[id]??=pwItem(id,clamp(b+svItem(id)+cmItem(id)+dmFitV(id,h)+clamp(synergy(id),-6,14)*.6+dmHeld(id).reduce((s,x)=>s+x.v*(S[x.x]?dmPts(h)/100:1.3),0)-twice(id)+sockAdj(id),4,99))}
 function dmWhy(id,w){const h=hero(),t=dmTable('i',h),m=t[id],o=[],fx=100*dmFit(id);if(m&&mine().s==null&&Math.abs(fx)>=1)o.push(why(`Measured: about ${dmPct(fx)} with your ${styWord(dmCtx())} build than with a usual one.`,'stats'));if(m){o.push(why(dmSay(m,`the average item of ${h.n}`),'stats'));for(const q of dmHeld(id).filter(q=>q.v>=1.5).slice(0,2))o.push(why(`Measured: about ${Math.round(q.v)}% more on top together with ${S[q.x]?.n||I[q.x].n}.`,'stats'))}

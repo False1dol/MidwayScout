@@ -21,17 +21,17 @@ function teamHtml(){if(!st.team.length||cfg.dmg)return'';const m=mates(),f=fitW(
   ${b.map(q=>`<div class="gain"><div>${q.l.map(o=>`<span title="${tip(I[o.x].n,o.p.filter(x=>x[0]>1).map(x=>x[1]+'.'))}">${iP(o.x)}</span>`).join('')}</div><span>${esc(q.t)}</span></div>`).join('')}`)}
 const allSouv=()=>[...new Set([...hero().so,...hero().fx])].filter(x=>S[x]&&!st.souvs.includes(x)).map(x=>({x,q:souvScore(x)})).sort((a,b)=>b.q.v-a.q.v).map(x=>({...x,T:souvT(x.q.v)}));
 function setHtml(x){const q=[[0,1],[0,2],[1,2]].map(([i,j])=>[x.l[i],x.l[j],pair(x.l[i],x.l[j])]).filter(y=>y[2].v>0),b=q.map(y=>[y[2].v-(st.souvs.includes(y[0])&&st.souvs.includes(y[1])?9:0),y[2].t]).sort((a,b)=>b[0]-a[0])[0];
-  return`<div class="set">${x.l.map(s=>svP(s,{has:st.souvs.includes(s)})).join('<i>+</i>')}<p class="sm">${esc(b?.[1]||'')}</p></div>`}
+  return`<div class="set">${x.l.map(s=>svP(s,{has:st.souvs.includes(s)})).join('<i>+</i>')}<p class="sm">${esc(x.reason||b?.[1]||'')}</p></div>`}
 function souvHtml(){const l=allSouv().filter(x=>x.T<'B'||x.T==='S').slice(0,5),b=bestSets().slice(0,1);
   if(cfg.dmg&&cfg.aim)l.length=0;if(!l.length&&!st.souvs.length)return b.length?card('Best together',b.map(setHtml).join('')):'';
   return card(st.souvs.length?'Your souvenirs':'Souvenirs to look for',(st.souvs.length?`<div class="row">${st.souvs.map(s=>svP(s,{has:1})).join('')}</div>`:'')+(l.length?`${st.souvs.length?'<h2 style="margin-top:16px">Look for</h2>':''}<div class="row">${l.map(x=>svP(x.x,{t:x.T,why:x.q.why})).join('')}</div>`:'')+(b.length?`<div class="best"><h2 style="margin-top:16px">Best together</h2>${b.map(setHtml).join('')}</div>`:''))}
 // the augments that do most for this hero with what you hold now, rated at rare; the reasons name every rarity
 let abKey='',ab_=[];
-function augBest(){const k=st.hero+'|'+st.souvs+'|'+st.owned+'|'+st.round+'|'+JSON.stringify(st.augs)+st.team.map(a=>a.h);if(k===abKey)return ab_;abKey=k;const o=[];
+function augBest(){const k=comboKey()+'|'+st.team.map(a=>a.h+a.it);if(k===abKey)return ab_;abKey=k;const o=[];
   hero().ab.forEach((a,i)=>a.g.forEach((g,j)=>{const k=`a:${st.hero}:${i}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown').replace(/^Ability Level$/,'Skill level'),
-    why:[RN.map((n,r)=>{const e=augGain(k,r);return e>=1?`${n} ${Math.round(e)}%`:''}).filter(Boolean).join(', ')+' stronger, roughly.',...q.why.slice(1).filter(w=>!/^At rare|gets about/.test(w.t))]})}));
+    why:[RN.map((n,r)=>{const e=augGain(k,r);return e>=1?`${n} ${Math.round(e)}%`:''}).filter(Boolean).join(', ')+' stronger, roughly.',...q.why.filter(w=>!/^At rare|gets about/.test(w.t))]})}));
   // and the augments of the souvenirs you hold
-  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...svWhy(s).slice(0,1),...q.why.slice(1)].map(w=>w.t||w)})});
+  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...svWhy(s).slice(0,1),...q.why].map(w=>w.t||w)})});
   for(const g of['base','amp']){const h=hostFor('g:'+g,2),t=h?.t||(!h&&waitFor(g,2)),f=t?genFit(g,t,2,h?augsOn(h.id):[]):null;if(f>=5){const v=augScore('g:'+g,2).v+clamp(f*.65,-8,9);o.push({k:'g:'+g,v,T:tierL(v),n:(g==='base'?'Stats of ':'Boosts ')+I[t].n,why:socketOffer('g:'+g,2).w})}}
   return ab_=o.sort((a,b)=>b.v-a.v)}
 const augT=x=>`<div class="it" title="${tip(aug(x.k).n,x.why)}"><span class="p">${augP(x.k,2)}${tb(x.T)}</span><span class="rs">${esc(x.n.replace(/\//g,'/\u200b'))}</span></div>`;
