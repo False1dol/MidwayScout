@@ -28,7 +28,9 @@ async function screens(b){const p=await live(b),shot=async n=>{const f=path.join
   const order=path.join(DOCS,'buy-order.png');
   await p.locator('.live>.top').screenshot({path:order});
   console.log(kb(order));
-  for(const[id,n]of[['blb','build'],['aqb','items'],['pbb','souvenirs'],['rnb','runs']]){await p.click('#'+id);await wait(p,600);await shot(n)}
+  await p.click('[data-m="2"]');await p.click('#blb');await wait(p,600);await shot('build');
+  await p.click('[data-m="0"]');
+  for(const[id,n]of[['aqb','items'],['pbb','souvenirs'],['rnb','runs']]){await p.click('#'+id);await wait(p,600);await shot(n)}
   await p.click('#lvb');await p.click('#gear');await wait(p,500);await shot('settings');await p.close();
   const preview=await b.newPage({viewport:{width:1100,height:940}});
   preview.on('pageerror',e=>{throw e});

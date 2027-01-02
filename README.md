@@ -32,7 +32,7 @@ Start a *Midway of Madness* run. **Standby** is normal in the menu. When the fir
 
 *The real overlay is shown on a simulated shop. Midway Scout keeps its own marks out of screen captures so it can read the game.*
 
-The side window explains each pick. Switch between **Best to win** and **Max damage** to see how the plan changes. Open **More run details** in a short window, or scroll in a narrow one. Close the side window to stop the helper.
+The side window explains each pick. Choose **Best to win**, **Max damage** or **Fun build**. Fun build shows how to use the souvenir you rolled and changes your shopping list to support it. Open **More run details** in a short window, or scroll in a narrow one. Close the side window to stop the helper.
 
 ## From the first pick to the final boss
 
@@ -41,6 +41,8 @@ The side window explains each pick. Switch between **Best to win** and **Max dam
 | [![Hero pairings, setup check and overlay key](docs/images/waiting.png)](docs/images/waiting.png) | [![Three souvenir choices with the recommended pick highlighted](docs/images/souvenir.png)](docs/images/souvenir.png) |
 | **[Prepare for a boss](docs/user-guide.md#live)** | **[Review your run](docs/user-guide.md#your-runs)** |
 | [![Boss tactics and items to look for](docs/images/boss.png)](docs/images/boss.png) | [![Damage forecast compared with the result and finished items](docs/images/result.png)](docs/images/result.png) |
+
+**Try Fun build** in `DEMO.html`. Pick **First souvenir** to see a tactic for each offer, then **Shop** to see how Dark Seer can stack Frostburn Skull with Ion Shell. Open **Build** for items, upgrades and a partner to look for. The demo uses fixed snapshots.
 
 You can browse all 31 heroes before a match, follow a player while spectating and review up to 200 runs on this PC. Open **Souvenirs** to explore 3,248 standout builds from public wins. During a run, **Build → Public builds** can follow a matching example for wave clear, boss rounds, healing or survival.
 
