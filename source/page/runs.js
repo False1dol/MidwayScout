@@ -17,7 +17,7 @@ function runSnap(){if(live.watch||live.screen||!live.on||!live.match||live.match
   // the last page of the game can already be empty: the build is taken only while the run is on
   if(post){if(q&&!q.end){q.end=1;if(st.won)q.won=1;q.t=now();if(p.deaths>=(q.dt||0))q.dt=p.deaths;if(p.last_hits>(q.lh||0))q.lh=p.last_hits;rnSave()}return}
   if(!st.owned.some(x=>I[x]))return;
-  const b={...rnPack(st),md:cfg.dmg},k=live.match+JSON.stringify(b);
+  const b={...rnPack(st),md:ratingMode()},k=live.match+JSON.stringify(b);
   if(k===rnKey&&now()-rnAt<30000)return;const same=k===rnKey;rnKey=k;rnAt=now();if(!q)rnAll().push(q={m:live.match,won:0});
   const dt=typeof p.deaths==='number'?Math.max(p.deaths,q.dt||0):q.dt,lh=p.last_hits>0?p.last_hits:q.lh;if(same&&dt===q.dt&&lh===q.lh)return;Object.assign(q,b,{t:now(),dt,lh});rnSave()}
 // the damage of all four, from the result page

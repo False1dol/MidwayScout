@@ -52,7 +52,7 @@ function examples(){
   const key=comboKey();
   if(key===exampleKey)return exampleCache;
   const options=[],choice=exampleGoal(),table=D.builds?.h?.[st.hero];
-  if(!cfg.dmg&&table&&st.souvs.length){
+  if(!cfg.dmg&&!cfg.fun&&table&&st.souvs.length){
     const {ids,profile}=comboState(),available=new Set(pool()),focus=st.bd?.[st.hero]?.f;
     const budget=st.gold+futureGold()*.8;
     for(const s of ids)for(const x of table[s]||[])
@@ -150,7 +150,7 @@ const exampleAugs=x=>Object.entries(x.a).sort(([a,u],[b,v])=>v-u||a.localeCompar
 // Also look in the other direction when a souvenir is offered after the item
 // or upgrade has already been acquired. Never add up independent examples.
 function exampleOffer(s){
-  if(cfg.dmg||!st.augs.length&&!st.owned.length||exampleGoal()==='off'||!comboFits(s)||s==='shopkeepers_favor')return null;
+  if(cfg.dmg||cfg.fun||!st.augs.length&&!st.owned.length||exampleGoal()==='off'||!comboFits(s)||s==='shopkeepers_favor')return null;
   const paths=D.builds?.h?.[st.hero]?.[s];
   if(!paths)return null;
   const candidates=[];

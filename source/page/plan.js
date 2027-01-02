@@ -23,13 +23,15 @@ const pct=p=>Math.max(5,Math.min(95,Math.round(p*20)*5));
 let plKey='',pl_=null;
 // up to four finished items to end with: what suits the hero, what is begun, and what the gold of this run still pays for
 function planAll(){const key=[comboKey(),st.gold,live.boss?.n,st.team.map(a=>a.h+a.it),safeKey()].join('|');if(key===plKey)return pl_;plKey=key;
-  const h=hero(),keep=st.owned,sk_=st.hero+'|'+comboHeld()+'|'+(examples().active?.id||''),had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
+  const h=hero(),keep=st.owned,sk_=st.hero+'|'+comboHeld()+'|'+(funPlan()?.id||examples().active?.id||''),had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
   const whole=keep.filter(x=>I[x].p&&cost(x)>=3500).length,boots=keep.some(x=>BOOTS.includes(x)&&I[x].p);let bt=boots;
   // Keep room for the core when a cheaper generic purchase would otherwise
   // consume its last slot, a required part, or the remaining gold.
-  const path=examples().active;
-  const target=path&&!path.owned&&exampleBoost('i:'+path.item)?path.item:null;
-  if(target&&path.gate&&path.gate!==target&&!I[path.gate].p)left-=need(path.gate,keep).cost;
+  const path=examples().active,fun=funPlan();
+  const gate=fun?.items.find(t=>!I[t].p)||path?.gate;
+  if(gate&&!I[gate].p)left-=need(gate,keep).cost;
+  const target=fun?.items.find(t=>val[t]!=null&&need(t,keep).cost<=left)
+    ||(path&&!path.owned&&exampleBoost('i:'+path.item)?path.item:null);
   for(let i=0;i<Math.min(4,7-whole);i++){let b=null;for(const t in val){if(out.some(o=>o.t===t||contains(o.t,t)||contains(t,o.t))||bt&&BOOTS.includes(t)&&!keep.some(x=>BOOTS.includes(x)&&contains(t,x)))continue;const n=need(t,bag);if(!n.cost||n.cost>left)continue;
       if(cfg.dmg&&val[t]<80&&dmRare(t,h)&&comboState().score('i:'+t).v<8)continue;
       if(target&&t!==target&&!out.some(o=>o.t===target)&&val[target]>=48){

@@ -31,7 +31,7 @@ function augBest(){const k=comboKey()+'|'+st.team.map(a=>a.h+a.it);if(k===abKey)
   hero().ab.forEach((a,i)=>a.g.forEach((g,j)=>{const k=`a:${st.hero}:${i}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown').replace(/^Ability Level$/,'Skill level'),
     why:[RN.map((n,r)=>{const e=augGain(k,r);return e>=1?`${n} ${Math.round(e)}%`:''}).filter(Boolean).join(', ')+' stronger, roughly.',...q.why.filter(w=>!/^At rare|gets about/.test(w.t))]})}));
   // and the augments of the souvenirs you hold
-  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...svWhy(s).slice(0,1),...q.why].map(w=>w.t||w)})});
+  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...(cfg.fun?[]:svWhy(s).slice(0,1)),...q.why].map(w=>w.t||w)})});
   for(const g of['base','amp']){const h=hostFor('g:'+g,2),t=h?.t||(!h&&waitFor(g,2)),f=t?genFit(g,t,2,h?augsOn(h.id):[]):null;if(f>=5){const v=augScore('g:'+g,2).v+clamp(f*.65,-8,9);o.push({k:'g:'+g,v,T:tierL(v),n:(g==='base'?'Stats of ':'Boosts ')+I[t].n,why:socketOffer('g:'+g,2).w})}}
   return ab_=o.sort((a,b)=>b.v-a.v)}
 const augT=x=>`<div class="it" title="${tip(aug(x.k).n,x.why)}"><span class="p">${augP(x.k,2)}${tb(x.T)}</span><span class="rs">${esc(x.n.replace(/\//g,'/\u200b'))}</span></div>`;
@@ -41,7 +41,7 @@ function moreHtml(h,r){const bs=live.boss?[live.boss]:r.kind==='boss'?D.bosses.f
   return`<details${moreOpen?' open':''}><summary>More about this run</summary><div class="more">
   ${card('Other shop offers',restShop.length?`<div class="row">${restShop.map(c=>tile(c)).join('')}</div>`:'')}
   ${card(esc(h.n),`<p>${esc(h.plan)}</p><p>${esc(h.watch)}</p><p>${r.todo.map(esc).join(' ')}</p>${st.augs.length?`<p>Augments: ${st.augs.map(a=>esc(aug(a.k).n)).join('; ')}</p>`:''}`)}
-  ${card('All good souvenirs',['S','A','B','C'].map(t=>{const l=s.filter(x=>x.T===t);return l.length?`<div class="tr">${tb(t)}<div class="row">${l.map(x=>svP(x.x,{why:x.q.why})).join('')}</div></div>`:''}).join(''))}
+  ${card(cfg.fun?'More souvenir options':'All good souvenirs',['S','A','B','C'].map(t=>{const l=s.filter(x=>x.T===t);return l.length?`<div class="tr">${tb(t)}<div class="row">${l.map(x=>svP(x.x,{why:x.q.why})).join('')}</div></div>`:''}).join(''))}
   ${card('All good augments',['S','A','B','C'].map(t=>{const l=augBest().filter(x=>x.T===t).slice(0,8);return l.length?`<div class="tr">${tb(t)}<div class="row au">${l.map(x=>augT(x).replace(tb(x.T)+'</span>','</span>')).join('')}</div></div>`:''}).join(''))}
   ${card('Souvenir combinations',c.map(setHtml).join(''))}
   ${bs.map(b=>card(esc(b.n),`<ul class="do">${[...b.do,...b.watch].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`)).join('')}

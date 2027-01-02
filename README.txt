@@ -95,10 +95,13 @@ or open Build for their plan. During a shop, Live shows what to buy in order and
 "More run details" reveals extra panels. Press Escape to close Settings or return to Live.
 Point at an item in the shop and rest there: a small card shows its tier, the gold left after buying it, what it
 builds into and what it works with. It never takes a click. Switch it off with "Card at the mouse".
-"Best to win" and "Max damage" at the top of the side window switch what everything is rated by. Max damage uses no win
-rates: it goes by the damage players dealt in 4,886 recorded runs, split over their items, souvenirs and augments.
-Both modes look for items, skills and augments that support the souvenirs you hold together. Open Build and look for
-"Your souvenir plan" to see shared upgrades, conflicts and the next partner to take if offered.
+Choose "Best to win", "Max damage" or "Fun build" at the top of the side window.
+"Fun build" makes a plan for the souvenir you rolled. Live shows how to trigger it and which upgrade to look for.
+Open Build to see supporting items and partners. With Oyo Malt Draught on Legion Commander, for example, boost
+regeneration and look for Pyrebrand to turn it into damage. Click a souvenir or skill under "Build around" to
+change focus. Click it again to return to Auto.
+"Max damage" uses damage from 4,886 recorded runs, split over items, souvenirs and augments.
+All three goals consider how your souvenirs work together. Open Build for shared upgrades and conflicts.
 "Best to win" also checks public finales on the same hero and difficulty at similar net worth. Those results show
 how often a build won after it reached the finale. Other team members and earlier choices also affect the outcome.
 Texts that start with "Measured" come from those runs, the rest is worked out from the game's own numbers and texts.
@@ -113,7 +116,7 @@ filled, so the app counts what it saw you buy; augments from visitors or a late 
 "Augments and drawbacks here" rates what comes attached to an item part, apart from the item itself: its letter, the gold it
 adds, and whether that is worth it for you. An augment adds 250, 500, 800 or 1,200 gold by its rarity. A drawback (Eldritch)
 did not lower the price in any recorded shop, only a sale does. Over the game the small letter beside an augment is this one.
-"Your build" shows whether your items, augments and souvenirs make a spell build or a right-click build, and both modes suggest
+"Your build" shows whether your items, augments and souvenirs make a spell build or a right-click build, and all three goals suggest
 more of the same. Auto works it out by itself, one click corrects it. Under "Build around" you can click a souvenir you hold or a
 skill: augments, items and souvenirs that serve it then come first. Click it again to stop. The choice ends with the run.
 While you watch a game, the game feed says which hero you are looking at; without it the name above the portrait is read. The

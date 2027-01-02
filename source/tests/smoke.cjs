@@ -22,11 +22,15 @@ const fs=require('fs'),path=require('path'),launch=require('./browser.cjs'),F=re
   need(await p.evaluate(()=>!('voice' in JSON.parse(localStorage.getItem('midway-live-settings')))),
     'volume was saved for the next session');
   const h=await p.$$eval('#set h3',l=>l.map(e=>e.textContent));need(h.length===3,'settings are incomplete: '+h);await p.click('#shut');
+  await p.click('[data-m="2"]');
+  await p.reload();
+  await p.waitForFunction(()=>window.__live?.adv?.mode==='shop');
+  need(await p.isVisible('[data-m="2"][aria-pressed=true]')&&await p.evaluate(()=>__live.cfg.dmg===0),'Fun build did not persist');
   // Simulate a profile saved by a previous version with speech enabled.
   await p.evaluate(()=>localStorage.setItem('midway-live-settings',JSON.stringify({voice:1,zoom:1.2,cb:1})));
   await p.reload();
   await p.waitForFunction(()=>window.__live?.adv?.mode==='shop');
-  need(await p.evaluate(()=>__live.cfg.voice===0&&__live.cfg.cb===1&&__live.cfg.zoom===1.2&&!/^S\t/m.test(__live.adviceText())),
+  need(await p.evaluate(()=>__live.cfg.fun===0&&__live.cfg.voice===0&&__live.cfg.cb===1&&__live.cfg.zoom===1.2&&!/^S\t/m.test(__live.adviceText())),
     'legacy speech preference or display settings were restored incorrectly');
   for(const i of['blb','aqb','pbb','rnb','lvb']){await p.click('#'+i);await p.waitForTimeout(400);need((await p.$eval('#main',e=>e.innerText.trim().length))>20,'page '+i+' is empty')}
   await p.goto('http://localhost:41873/guide.html');await p.waitForTimeout(800);need(await p.$('#nav button'),'the reference page is empty');

@@ -23,6 +23,19 @@ Two ideas come up everywhere:
 
 The sources and their licences are in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
+## Fun build
+
+The Midway souvenir playbook uses the same 184 souvenir IDs, item lists, partner rules and hero pools as the catalog. The top-run analysis adds observations from 20,212 players in 5,053 recorded runs up to Puppet King. It compares damage within the same hero, difficulty and gold. It cannot measure the value of healing and protection or establish which effect caused the damage.
+
+The importer reads `playbook.json` from the supplied ZIP. It matches upgrades by hero, skill and stat, then stores the results under `pb.top` in the catalog. The app and ordinary builds work without the archive. To refresh from a matching copy, run these commands at the repository root.
+
+```powershell
+python source/data-scripts/playbook/import_fun.py "Midway souvenir playbook.zip"
+python source/build.py
+```
+
+Fun build uses the observed roles to choose between stacking the souvenir and improving the skills that trigger it. Recorded items and upgrades help rank pieces that already fit the mechanics. The partner list can break ties between compatible offers. The four-upgrade goal comes from the playbook's four-or-more group. The remaining-shop estimate and rating weights are heuristics.
+
 ## Public build library
 
 The library covers 23,948 player finishes in 5,987 winning matches. A build is an example selected for one hero, souvenir and role. The same win can illustrate several souvenirs. The app includes 3,248 examples across 973 hero and souvenir combinations, covering all 184 souvenirs. The 55 combinations without a qualifying example use the existing mechanics and ratings.

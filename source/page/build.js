@@ -1,5 +1,5 @@
 /* ---------- your build: spells or right-click, and what to build around ---------- */
-// Not a third way to rate: both modes keep their ratings, and the build only shifts them. What you hold says where the build goes, one click corrects it.
+// The build controls steer the current rating goal. A click overrides automatic focus.
 // st.bd holds the choices per hero, so watching someone else does not mix them up: s style (-1 right-click, 0 both, 1 spells), f 's:souvenir' or 'a:skill'.
 // the souvenirs any hero can have: which kind of build they want
 const SBG=Object.fromEntries('moon_glaive -10,side_gunner -10,gatling_core -10,trample_hooves -7,admirals_cutlass -6,mark -10,healing_hammer -10,tailwind -10,kazurai_katana -10,old_pebble -7,tag_team -10,juxtapose -10,blade_dance -10,gummy_vitamin -7,counter_helix -7,berserkers_blood -5,lightning_hands -5,dark_rift_scythe -8,jaw_of_the_vile -3,eldwurms_heart -6,aggrons_lucky_tibia 9,overload 2,gorgons_gem 9,frostbite_skull 8,nishai_totem 8,sun_beam 8,curiosity 9,whirling_death 8,death_ward 7,froglings 5,deploy_turrets 8,arcane_bolt 5,strygwyrs_tooth 5,caustic_finale 4,fatal_bonds 5'.split(',').map(x=>{const[a,b]=x.split(' ');return[a,b/10]}));
@@ -56,12 +56,15 @@ function bdWhyAug(a){const f=bdFocus();return f&&bdAug(a)>=.5?`Serves your ${f.n
 const bdOffer=()=>{const b=mine().f?null:st.souvs.filter(s=>SB[s]&&S[s]).sort((a,b)=>(svRoad(b)?.v||0)-(svRoad(a)?.v||0)||SB[b].l.length-SB[a].l.length)[0];return b||null};
 const LW={d:'damage',c:'short cooldown',r:'reach',t:'duration',n:'more hits',l:'skill levels',a:'attack bonus',h:'healing',m:'speed',p:'chance',q:'less damage lost'};
 const bdPlan=(id,h=hero())=>(SB[id]?.l||[]).slice(0,2).map(([i,l])=>`${h.ab[i]?.n} ${LW[l[0]]}`).join(', ');
-function bdHtml(){if(!live.on&&!live.shop&&!live.choice)return'';const h=hero(),m=mine(),b=bdSee(),f=bdFocus(),w=['Right-click','Both','Spells'],o=bdOffer(),sb=f?null:svBest();
+function bdHtml(){if(!live.on&&!live.shop&&!live.choice)return'';const h=hero(),m=mine(),b=bdSee(),f=bdFocus(),w=['Right-click','Both','Spells'],o=bdOffer(),sb=f?null:funPlan()?{s:funPlan().id}:svBest();
   const seg=`<div class="seg sty" role="group" aria-label="Kind of build"><button data-sty="" aria-pressed="${m.s==null}">Auto${b.l==null?'':': '+w[b.l+1]}</button>${w.map((t,i)=>`<button data-sty="${i-1}" aria-pressed="${m.s===i-1}">${t}</button>`).join('')}</div>`;
   const chip=(k,p,n,x='')=>`<button class="bf${f?.k===k?' on':''}${x}" data-bf="${esc(k)}" aria-pressed="${f?.k===k}" title="${tip(n,k[0]==='s'?[bdPlan(k.slice(2))&&'Looks for '+bdPlan(k.slice(2)),S[k.slice(2)].d]:['Augments, souvenirs and items for this skill first.'])}">${p}</button>`;
   const chips=st.souvs.filter(s=>S[s]).map(s=>chip('s:'+s,vP(s),S[s].n,s===(sb?.s||o)?' tip':'')).join('')+h.ab.map((a,i)=>a.g.length?chip('a:'+a.n,img('a_'+h.id+'_'+i,a.n),a.n):'').join('');
-  let t='';if(f){const g=augBest().filter(x=>bdAug(aug(x.k))>=.5).slice(0,4),B=bdItems(),it=Object.keys(B).filter(x=>I[x].p&&cost(x)>=2000&&B[x]>=.5).map(x=>({x,v:finVal(x,h)+B[x]*4})).sort((p,q)=>q.v-p.v).slice(0,5),r=f.id?svRoad(f.id):null;
+  let t='';
+  if(cfg.fun&&f?.id)t=`<p class="sm">Building around ${esc(f.n)}. Click it again to return to Auto.</p>`;
+  else if(f){const g=augBest().filter(x=>bdAug(aug(x.k))>=.5).slice(0,4),B=bdItems(),it=Object.keys(B).filter(x=>I[x].p&&cost(x)>=2000&&B[x]>=.5).map(x=>({x,v:finVal(x,h)+B[x]*4})).sort((p,q)=>q.v-p.v).slice(0,5),r=f.id?svRoad(f.id):null;
       t=`<h2>For ${esc(f.n)}</h2><div class="row au">${g.map(augT).join('')}</div><div class="row">${it.map(q=>small(q.x,{t:tierL(finVal(q.x,h)),has:st.owned.includes(q.x),why:[bdWhyItem(q.x)]})).join('')}</div>${r?`<p class="sm">${r.g<=-2?`More for fun: four of its augments give about ${dmPct(r.g)} damage than four on your best skills.`:r.g>=3?`${svSrc(r)}: with four of its augments about ${dmPct(r.g)} damage.`:'About as much damage as your usual build.'}</p>`:''}`}
+    else if(funPlan())t=`<p class="sm">Auto is building around ${esc(S[funPlan().id].n)}. Pick a souvenir or skill above to change focus.</p>`;
     else if(o||sb){const s=sb?.s||o,p=bdPlan(s);if(p)t=`<p class="sm">${esc(S[s].n)} goes with ${esc(p)}. Click it to build around it.</p>`}
   return card('Your build',`${seg}<h2 class="bfh">Build around</h2><div class="bfs">${chips}</div>${t}`,'bd')}
 function bdSet(o){(st.bd??={})[st.hero]={...mine(),...o};saveRun();dmReset()}

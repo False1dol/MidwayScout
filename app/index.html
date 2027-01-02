@@ -198,7 +198,7 @@ img[data-item]:hover{filter:brightness(1.18)}
 .purse{flex-wrap:wrap;gap:10px 24px;justify-content:flex-end}
 .life i{background:#ff697b}
 .gold{font:650 22px/1.1 var(--sign);color:var(--gold);font-variant-numeric:tabular-nums}
-.rateby{width:230px;display:grid;gap:5px}
+.rateby{width:306px;display:grid;gap:5px}
 .seg{margin-top:6px;border:1px solid var(--line);background:#0a121d;padding:3px;gap:3px;border-radius:9px}
 #md,.sty,.tabs{margin-top:0}
 .seg button{padding:7px 9px;font-size:13px;line-height:18px;white-space:nowrap;font-weight:550;border-radius:6px}
@@ -206,6 +206,7 @@ img[data-item]:hover{filter:brightness(1.18)}
 .seg button[aria-pressed=true]{background:#293d50;color:#f6faff}
 #md button[aria-pressed=true]{color:var(--gold);background:#382f22}
 #md button[data-m="1"][aria-pressed=true]{background:#40272a;color:#ffafa0}
+#md button[data-m="2"][aria-pressed=true]{background:#133e36;color:#9bedd1}
 select,#aim,.bh select,#aqs,#pbq,.bk{background:#172435;color:var(--ink);border:1px solid #37485c;border-radius:8px;padding:8px 10px;font:inherit;min-width:0}
 #aim{font-size:13px;width:100%;padding:5px 8px;color:#c2d3e4}
 .card,.pan,.lvl,.stg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0;overflow-wrap:anywhere}
@@ -310,6 +311,24 @@ select,#aim,.bh select,#aqs,#pbq,.bk{background:#172435;color:var(--ink);border:
 .run-piece img,.run-piece .ph{width:34px;height:34px;object-fit:cover;flex:none;border-radius:5px}
 .run-piece small{display:block;color:var(--dim);font-size:12px;margin-top:4px}
 .run-piece.has small{color:var(--ok)}
+.fun-live{display:flex;align-items:center;gap:14px;border:1px solid #285047;border-radius:12px;background:#10272b;padding:13px 18px;font-size:14px;line-height:1.45;color:#d4e3e8;overflow-wrap:anywhere}
+.fun-live>img,.fun-live>.ph{width:48px;height:48px;object-fit:cover;border-radius:8px}
+.fun-live>div{flex:1;min-width:0}
+.fun-live h2{margin:0 0 3px;font-size:16px;color:#9bedd1}
+.fun-live .fun-next{flex:0 1 32%;border-left:1px solid #315158;padding-left:16px;font-size:13px}
+.fun-live b{color:var(--ink)}
+@container body (max-width:755px){
+  .fun-live{display:grid;grid-template-columns:38px 1fr auto;gap:9px;padding:13px}
+  .fun-live>img,.fun-live>.ph{width:38px;height:38px}
+  .fun-live>div:first-of-type{display:contents}
+  .fun-live h2{margin:0}
+  .fun-live>div:first-of-type p,.fun-live .fun-next{grid-column:1/-1}
+  .fun-live .fun-next{border:0;padding:0}
+  .fun-live button{grid-area:1/3}
+}
+.fun-plan .run-tip{color:var(--ok);margin-bottom:10px}
+.fun-plan .cmw{color:var(--ink)}
+.fun-plan .set,.run-hint p,.fun-plan details{margin-top:9px}
 .run-build details{margin-top:14px}
 .run-build summary{padding:0;color:var(--ink);cursor:pointer;font-size:14px;font-weight:600}
 .run-build details[open] summary,.run-build details .row{margin-block:9px}
@@ -520,7 +539,9 @@ body:has(#set[open]){overflow:hidden}
   #bar{flex-wrap:wrap;gap:10px;margin-bottom:12px}
   #hd{gap:10px;flex-basis:100%}
   .rateby{width:100%;display:flex;flex-wrap:wrap}
-  #md,#aim{flex:1 1 195px}
+  #md{flex:1 1 290px;flex-wrap:wrap}
+  #md button{padding-inline:5px}
+  #aim{flex:1 1 195px}
   .where strong{font-size:17px}.me img,.me .ph{width:70px;height:42px}
   .life{gap:3px}.life i{zoom:.8}
   .gold{font-size:19px;gap:6px}
@@ -644,7 +665,7 @@ body:has(#set[open]){overflow:hidden}
 <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="set" aria-expanded="false"><span class="glyph" aria-hidden="true">&#xE713;</span></button></div>
 </div></header>
 <div id="preview" hidden></div>
-<div class="body"><header id="bar" hidden><div id="hd"></div><div class="rateby"><div id="md" class="seg" role="group" aria-label="What to rate by"><button data-m="0" aria-pressed="true">Best to win</button><button data-m="1" aria-pressed="false">Max damage</button></div><select id="aim" aria-label="Rate damage against" hidden></select></div></header><main id="main"><p>Starting…</p></main></div>
+<div class="body"><header id="bar" hidden><div id="hd"></div><div class="rateby"><div id="md" class="seg" role="group" aria-label="What to rate by"><button data-m="0" aria-pressed="true">Best to win</button><button data-m="1" aria-pressed="false">Max damage</button><button data-m="2" aria-pressed="false" title="Build around the souvenir you get">Fun build</button></div><select id="aim" aria-label="Rate damage against" hidden></select></div></header><main id="main"><p>Starting…</p></main></div>
 <dialog id="set" aria-label="Settings"></dialog></div>
 <script>
 const demoMode=new URLSearchParams(location.search).has('demo');
@@ -887,7 +908,7 @@ function evalOffer(o){
 }
 const verdict=(e)=>!e.can&&e.v>45?['Pin it','mid']:e.v>=70?['Take it','good']:e.v>=54?['Good','good']:e.v>=38?['Only if nothing better','mid']:['Skip','bad'];
 
-function nextWant(){const want=exampleWant();if(want)return want.name;const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
+function nextWant(){const want=funWant()||exampleWant();if(want)return want.name;const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
   return b?`${I[b.n.miss[0]].n} for ${I[b.t].n}`:(Object.keys(h.si).filter(x=>!st.owned.includes(x)).map(x=>leaf(x)?I[x].n:`parts of ${I[x].n}`)[0]||null)}
 function visPick(v){const h=hero();if(v.pick==='zappy')return h.dt==='m'?'8% spell amplification':h.atk==='melee'?'15% magic resistance':'Gold';if(v.pick==='tubby')return h.atk==='melee'?'Grow':'Shrink';if(v.pick==='souvenir')return st.round>=8?'Legendary or rare souvenir augment':'Random souvenir';if(v.n==='Asmodeal'&&st.round<=4&&h.dt==='p')return'Hexed Bargain, if you never run out of mana';return v.pick}
 /* Shared by the live page and the manual field guide. */
@@ -1108,7 +1129,7 @@ const comboFits=s=>comboHeld().every(x=>pair0(x,s).v>=0);
 function comboKey(){
   const b=st.bd?.[st.hero];
   return [st.hero,st.round,st.souvs,st.sg,st.owned,st.augs.map(a=>[a.k,a.r,a.on].join('/')),
-    b?.s,b?.f,b?.route,st.diff,st.gold,st.lives,cfg.dmg,cfg.aim].join('|')
+    b?.s,b?.f,b?.route,st.diff,st.gold,st.lives,cfg.dmg,cfg.fun,cfg.aim,cfg.fun&&st.team.map(a=>a.it)].join('|')
 }
 
 // Resolve conflicting advice once. A clash trumps shared stats, skills and named partners.
@@ -1140,7 +1161,7 @@ function pair0(a,b){
 // Prefer the most specific observed subset. Never credit an unobserved third piece.
 function comboSamples(ids,required){
   const table=D.results?.h[st.hero],out=[];
-  if(!table||cfg.dmg)return out;
+  if(!table||cfg.dmg||cfg.fun)return out;
   const list=[...new Set(ids)].sort();
   function visit(start,group){
     if(group.length&&(!required||group.includes(required))){
@@ -1288,7 +1309,12 @@ function comboProfile(id){
   };
   if(id!=='shopkeepers_favor')book?.[7].forEach((x,i)=>item(x,7-i*.6));
   book?.[8].forEach((k,i)=>addAug(k,(k[0]==='s'?5:9)-i*.7));
-  if(combo){
+  if(cfg.fun){
+    // Include observed upgrades only on skills that help trigger this souvenir.
+    for(const k of D.pb?.top?.[id]?.augs||[]){
+      if(parts.has('a:'+k.split(':')[2]))addAug(k,6)
+    }
+  }else if(combo){
     const confidence=combo.runs/(combo.runs+35);
     for(const [x,n] of combo.it)item(x,4+clamp(n*confidence,0,7));
     for(const [k,n] of combo.au)addAug(k,4+clamp(n*confidence,0,7));
@@ -1334,8 +1360,9 @@ function comboState(){
     scores.set(k,value);
     return value
   };
+  const fun=cfg.fun?funBuild(ids,profile,score,focus):null;
   comboCacheKey=key;
-  return comboCache={ids,groups,gear,profile,score}
+  return comboCache={ids,groups,gear,profile,score,fun}
 }
 function comboReason(k){
   const {first,sources}=comboState().score(k);
@@ -1472,7 +1499,7 @@ function examples(){
   const key=comboKey();
   if(key===exampleKey)return exampleCache;
   const options=[],choice=exampleGoal(),table=D.builds?.h?.[st.hero];
-  if(!cfg.dmg&&table&&st.souvs.length){
+  if(!cfg.dmg&&!cfg.fun&&table&&st.souvs.length){
     const {ids,profile}=comboState(),available=new Set(pool()),focus=st.bd?.[st.hero]?.f;
     const budget=st.gold+futureGold()*.8;
     for(const s of ids)for(const x of table[s]||[])
@@ -1570,7 +1597,7 @@ const exampleAugs=x=>Object.entries(x.a).sort(([a,u],[b,v])=>v-u||a.localeCompar
 // Also look in the other direction when a souvenir is offered after the item
 // or upgrade has already been acquired. Never add up independent examples.
 function exampleOffer(s){
-  if(cfg.dmg||!st.augs.length&&!st.owned.length||exampleGoal()==='off'||!comboFits(s)||s==='shopkeepers_favor')return null;
+  if(cfg.dmg||cfg.fun||!st.augs.length&&!st.owned.length||exampleGoal()==='off'||!comboFits(s)||s==='shopkeepers_favor')return null;
   const paths=D.builds?.h?.[st.hero]?.[s];
   if(!paths)return null;
   const candidates=[];
@@ -1582,6 +1609,183 @@ function exampleOffer(s){
     candidates.push({x,v:hasItem&&hasUpgrade?9:hasUpgrade?5:3})
   }
   return candidates.sort((a,b)=>b.v-a.v)[0]
+}
+/* Fun build. Start with the souvenir's mechanics. Use the playbook's top
+   damage runs to help choose where to spend sockets. */
+const funPlan=()=>cfg.fun?comboState().fun:null;
+const funGrowth=id=>D.pb?.eng.find(e=>e[3].includes('shopkeepers_favor'))?.[3].includes(id);
+const funOwn=id=>st.augs.filter(a=>a.k.startsWith('s:'+id+':')).length;
+function funPair(a,b){
+  const pair=pair0(a,b),link=pair.v>0&&pbLink(a,b);
+  return link?{...pair,t:pbCap(link)}:pair
+}
+
+// Don't ask a player to reconsider a pick already made.
+function funPlay(id){
+  const held={
+    goblins_greed:'Finish small enemies with area spells and spend the extra gold on your next big item.',
+    shopkeepers_favor:'Use your free rerolls to hunt the missing part of one item or extra copies of one upgrade.',
+    old_pebble:'Put the growing base damage into crits, cleaves and skills that copy a single hit.',
+    bottomless_gullet:'Finish a weak enemy with every Catchy Lick. Save one for each captain.',
+    training_scope:'Finish captains with Assassinate, up to five each stage. Line up the pack behind your target.'
+  };
+  return held[id]||pbOf(id)?.[5]||S[id].d
+}
+
+// Start with what is already working. A confirmed pick beats a mouse guess.
+// A manual skill focus keeps the normal skill controls in charge.
+function funBuild(ids,profile,score,focus){
+  if(focus?.startsWith('a:'))return null;
+  const candidates=ids.filter(id=>pbOf(id)&&(id!==st.sg||ids.length===1));
+  if(!candidates.length)return null;
+  const weight=id=>{
+    const book=pbOf(id),top=D.pb.top?.[id],parts=profile(id);
+    const matches=st.augs.filter(a=>a.k[0]==='a'&&parts.has(a.k)).length;
+    const gear=st.owned.filter(x=>parts.has('i:'+x)).length;
+    const growth=funGrowth(id)&&st.round>=9;
+    return (growth?0:Math.min(4,funOwn(id))*4)+Math.min(4,matches)+Math.min(3,gear)
+      +Number(book[0]==='C')*2+Number(['stack','skill','drive'].includes(top?.role))*2
+      +Number(book[6].includes(st.hero))-(id==='shopkeepers_favor'?20:growth?3:0)
+  };
+  const id=candidates.find(s=>focus==='s:'+s)||candidates.sort((a,b)=>weight(b)-weight(a))[0];
+  const book=pbOf(id),top=D.pb.top?.[id],parts=profile(id);
+  const count=funOwn(id),left=Math.max(0,13-st.round),budget=st.gold+futureGold()*.8;
+  // About one targeted souvenir augment every three shops. After four,
+  // or when there isn't time, favor the skill that actually sets it off.
+  const stack=top?.role==='stack'&&count<4&&count+Math.ceil(left/3)>=4;
+  const via=top?.via?.[0];
+  const items=[],upgrades=[],available=pool();
+  const rank=(list,key)=>list.includes(key)?Math.max(1,6-list.indexOf(key)):0;
+  for(const [k,p] of parts){
+    if(p.v<=0)continue;
+    const shared=score(k).sources.some(x=>x.s!==id&&pair0(id,x.s).v>=0);
+    let v=p.v+(shared?3:0);
+    if(k.startsWith('i:')){
+      const x=k.slice(2);
+      if(!available.includes(x)||exampleOwn(x)||teamHas(x)||st.round>13)continue;
+      if(BOOTS.includes(x)&&st.owned.some(y=>BOOTS.includes(y)&&!contains(x,y)))continue;
+      const n=need(x,st.owned);
+      if(!n.cost||n.cost>budget)continue;
+      v+=rank(book[7],x)+(top?.items.includes(x)?3:0)+(p.gate?5:0)+Math.min(4,n.used/700);
+      items.push({x,v})
+    }else if(k.startsWith('s:')||k.split(':').length===4){
+      const a=aug(k);
+      if(a.souv){
+        if(funGrowth(id)&&st.round>=9||top?.role==='stack'&&count>=4)continue;
+        // On setup and team picks, get the effect online and then feed it.
+        v+=stack?20:top?.role==='stack'?-4:count===0?8:count===1?4:0;
+        v-=Math.min(5,exampleCount(k)*2);
+        if(id==='gatling_core'&&count>=3)continue
+      }else{
+        if(a.ab===via)v+=top.role==='skill'?14:6;
+        if(top?.augs.includes(k))v+=3
+      }
+      v+=2*rank(book[8],k);
+      upgrades.push({k,v})
+    }
+  }
+  const gear=[];
+  for(const {x} of items.sort((a,b)=>b.v-a.v)){
+    if(gear.some(y=>contains(x,y)||contains(y,x)||BOOTS.includes(x)&&BOOTS.includes(y)))continue;
+    gear.push(x);
+    if(gear.length===3)break
+  }
+  const picks=upgrades.sort((a,b)=>b.v-a.v).slice(0,3).map(p=>p.k);
+  return {id,items:gear,upgrades:picks,count,stack,
+    via:via&&picks.some(k=>aug(k).ab===via)?via:null}
+}
+
+// Pull a few specific pieces ahead of generic high grades. The caller still
+// applies shop price, sockets, drawbacks and the normal purchase constraints.
+function funRating(k,v,r){
+  const plan=funPlan();
+  if(!plan)return v;
+  const item=k[0]==='i',list=item?plan.items:plan.upgrades;
+  const pos=list.indexOf(item?k.slice(2):k);
+  if(k[0]==='s'){
+    const id=k.split(':')[1];
+    if(funGrowth(id)&&st.round>=9)return Math.min(v,40);
+    if(id===plan.id&&!plan.stack&&D.pb.top?.[id]?.role==='stack'){
+      // A single useful upgrade can still help late. Don't chase four.
+      return plan.count>=4?Math.min(v,70):Math.min(82,Math.max(v,62+5*r))
+    }
+  }
+  if(!list.length||k[0]==='g')return v;
+  // Leave room above strong generic picks without lowering cheap early parts.
+  const base=v>70?70+(v-70)*.6:v;
+  if(pos<0)return base;
+  const target=(item?78:66+6*r)-pos*6;
+  return clamp(Math.max(base,target+v*.18),4,99)
+}
+
+function funWant(){
+  const p=funPlan();
+  if(!p)return null;
+  const target=p.id==='shopkeepers_favor'?st.plan?.find(t=>!exampleOwn(t)):p.items[0];
+  const k=p.upgrades[0];
+  if(target){
+    const part=need(target,st.owned).miss[0];
+    return {id:part||target,name:part&&part!==target?I[part].n+' for '+I[target].n:I[target].n}
+  }
+  return k&&p.id!=='shopkeepers_favor'?{name:funUpgradeName(k)}:null
+}
+
+const funShort=id=>funPlay(id).match(/^.*?[.!?](?=\s|$)/)?.[0]||funPlay(id);
+
+function funOffer(id){
+  const book=pbOf(id),top=D.pb.top?.[id],{ids,fun}=comboState();
+  const pairs=ids.map(s=>({s,...funPair(s,id)})).filter(p=>p.v)
+    .sort((a,b)=>(b.v<0)-(a.v<0)||b.v-a.v);
+  const clash=pairs.some(p=>p.v<0);
+  const reasons=pairs.map(p=>why((p.v<0?'Clashes with ':'With ')+S[p.s].n+'. '+p.t,'tip'));
+  if(clash)return {v:22,why:reasons,set:pairs};
+  const offer=comboOffer(id);
+  const seen=ids.find(s=>D.pb.top?.[s]?.partners.includes(id)||top?.partners.includes(s));
+  if(seen)reasons.push(why('Often paired with '+S[seen].n+' in the playbook’s top damage runs.','stats'));
+  // Reward immediately usable pieces and real interactions more than a
+  // souvenir's standalone upside. A later growth pick has fewer chances.
+  const fit=pairs.reduce((sum,p)=>{
+    const points=p.v*6+(pbLink(id,p.s)?5:0);
+    const weight=p.s===st.sg?.5:ids.length>1&&p.s===fun?.id?1.3:1;
+    return sum+points*weight
+  },0);
+  const build=book[0]==='C'||top?.role==='drive';
+  const timing=funGrowth(id)?st.round>=8?-20:ids.length?-5:5:0;
+  const v=58+Number(build)*5+Number(book[6].includes(st.hero))*4
+    +Number(top?.role==='stack'&&st.round<=3)*3+timing+fit+Number(!!seen)*3+offer.v;
+  return {v:comboRating(v,0,false),set:pairs,why:[...reasons,...offer.why,why(funPlay(id),'tip'),why(book[4],'tip')]}
+}
+
+function funUpgradeName(k){
+  const a=aug(k),first=RN.findIndex((_,r)=>a.l.some(x=>nz(x[1][r])));
+  return a.n+(first>0?' ('+RN[first].toLowerCase()+(first===3?' only':'+')+')':'')
+}
+
+function funProgress(p){
+  const top=D.pb.top?.[p.id];
+  if(p.stack)return 'Stack its own augments. You have '+p.count+' of 4.';
+  if(top?.role==='stack'){
+    return p.count>=4?'Four augments in place. Add ways to trigger it more often.':
+      'Take useful upgrades as they come. A full stack may be out of reach.'
+  }
+  if(p.via&&aug(p.upgrades[0]).ab===p.via){
+    const copies=st.augs.filter(a=>a.k.startsWith('a:'+st.hero+':')&&aug(a.k).ab===p.via).length;
+    return 'Focus upgrades on '+p.via+'. '+(copies>=3?copies+' upgrades in place.':'You have '+copies+' of 3.')
+  }
+  return ''
+}
+
+function funEvidence(id){
+  const top=D.pb.top?.[id];
+  if(top?.stack){
+    const [n,lift]=top.stack;
+    return 'In the playbook, '+n+' players had at least four of its augments. They reached the top tenth for damage '+lift+' times as often as usual.'
+  }
+  if(top?.via){
+    const [skill,withIt,without,n]=top.via;
+    return 'The playbook compared three or more upgrades on '+skill+' with the usual damage. With this souvenir, '+n+' players averaged +'+withIt+'%. Without it, the change was '+(without>0?'+':'')+without+'%.'
+  }
+  return ''
 }
 /* ---------- what three million counted runs say about a hero ---------- */
 // Visitors, pairs of souvenirs and single souvenirs: points above or below the hero's average win rate, 20 heroes. Counted by thewondercow
@@ -1685,6 +1889,7 @@ function lifeVal(){const l=st.lives,r=st.round;if(r>=13)return l<=1?97:l===2?50:
   if(l<=0)return (r===3&&st.gold>=900)||(r===8&&st.gold>=2500)?92:55;return l===1?34:18}
 function pair(a,b){
   const p=pair0(a,b);
+  if(cfg.fun)return funPair(a,b);
   if(p.v<0||a===b)return p;
   if(cfg.dmg){
     const m=Math.round(dmPair(a,b));
@@ -1701,7 +1906,7 @@ function pair(a,b){
 const poolS=h=>[...new Set([...h.so,...h.fx])].filter(x=>S[x]);
 let siKey='',si={};
 // how good a souvenir is alone on this hero
-function solo(id){const k=[st.hero,st.round,st.diff,cfg.dmg,cfg.aim].join('|');if(k!==siKey){siKey=k;si={}}return si[id]??=(()=>{const keep=[st.souvs,st.augs,st.owned];st.souvs=[];st.augs=[];st.owned=[];try{return souvScore1(id).v}finally{[st.souvs,st.augs,st.owned]=keep}})()}
+function solo(id){const k=[st.hero,st.round,st.diff,cfg.dmg,cfg.fun,cfg.aim].join('|');if(k!==siKey){siKey=k;si={}}return si[id]??=(()=>{const keep=[st.souvs,st.augs,st.owned];st.souvs=[];st.augs=[];st.owned=[];try{return cfg.fun&&pbOf(id)?funOffer(id).v:souvScore1(id).v}finally{[st.souvs,st.augs,st.owned]=keep}})()}
 let bsKey='',bs_=null;
 // Score completions against every held souvenir. Never suggest a future piece
 // that clashes with anything already held, even when that piece isn't on the tile.
@@ -1754,9 +1959,10 @@ function setVal(id){
   return {v:clamp(v,-32,30),w:w.sort((a,b)=>(b.v<0)-(a.v<0)||b.v-a.v)}
 }
 function souvScore(id){
-  const b=souvScore1(id);
+  const b=cfg.fun?souvScore0(id):souvScore1(id);
   if(b.v<=3)return b;
   if(st.souvs.includes(id))return {v:3,why:[why('You already hold this souvenir.','game')]};
+  if(cfg.fun&&pbOf(id))return funOffer(id);
   const s=setVal(id),offer=comboOffer(id),clash=s.w.some(x=>x.v<0);
   const extra=offer.v+bdSouv(id)+cmSouv(id);
   const v=comboRating(b.v,s.v+(clash?Math.min(0,extra):extra),clash);
@@ -1786,7 +1992,8 @@ function augScore(k,r){const b=augBase(k,r);if(b.v<=16)return b;const a=aug(k),h
   // and the skill itself is fed by what you hold
   const s=a.ab?skills(h).find(x=>x.n===a.ab):null,nd=s?s.w:a.souv?sNeed(a.souv):null;if(nd){let f=0;for(const x of hl)if((x.i&&I[x.i].p)||(x.s&&x.s!==a.souv))f+=dot(nd,x.g);v+=clamp(f*1.6,-3,8)*(.5+.17*r)}
   const tm=cfg.dmg?{v:0,p:[]}:augTeam(k,r),tw=teamWhy(tm.p,1.8);v+=tm.v;if(tw)b.why.unshift(why(tw+'.','tip'));
-  return{v:exampleRating(k,clamp(bdAugV(a,r,b.v+v),2,99)),why:w.length?[why(`Goes with your ${[...new Set(w)].slice(0,3).join(', ')}.`,'tip'),...b.why]:b.why}}
+  const rated=clamp(bdAugV(a,r,b.v+v),2,99);
+  return{v:cfg.fun?funRating(k,rated,r):exampleRating(k,rated),why:w.length?[why(`Goes with your ${[...new Set(w)].slice(0,3).join(', ')}.`,'tip'),...b.why]:b.why}}
 // an augment for one of the souvenirs you have, which one is not known: the middle of what it could be; early on another souvenir is worth more
 function souvAug(r){const v=st.souvs.flatMap(s=>(S[s]?.g||[]).map((g,i)=>augScore('s:'+s+':'+i,r).v));return v.length?v.reduce((a,b)=>a+b,0)/v.length-(st.round<8?10:0):4}
 const TN='SABCD',tierNo=v=>v>=77?0:v>=67?1:v>=55?2:v>=42?3:4,tierL=v=>TN[tierNo(v)];
@@ -1879,7 +2086,7 @@ function dmHtml(){let r=D.dmg?.r[st.hero];if(!cfg.dmg||!r)return'';const rb=cfg.
   return card(`Most damage found on ${esc(hero().n)}${rb?' in boss rounds':''}`,`<p class="big1">${big(r[0])}</p><p class="sm">${rb?'':fmt(r[2])+' a second, '}${r[3]}% of the team's damage. The middle run deals ${big(r[1])}.</p><div class="row rec1">${i.filter(x=>x.id!=='?').map(x=>`<div class="ri">${small(x.id,{has:st.owned.includes(x.id)})}${x.a.length?recRow(x.a):''}</div>`).join('')}</div>${i.filter(x=>x.id==='?').map(x=>`<h3 class="rh">More augments, item not recorded</h3>${recRow(x.a)}`).join('')}${s.length?`<h3 class="rh">Souvenirs</h3><div class="row">${s.map(x=>svP(x,{has:st.souvs.includes(x)})).join('')}</div>`:''}${top.length?`<h3 class="rh">Most used augments</h3><div class="ro6">${top.map(y=>`<div title="${tip(y.x.n)}"><span class="sk1">${recPic(y.x)}${y.c>1?`<b>${y.c}</b>`:''}</span><span>${esc(y.x.l.split(', ')[0].replace(/ reduction$/,''))}</span></div>`).join('')}</div>`:''}`)}
 // everything remembered was worked out for the other way of rating
 function dmReset(){pwKey=fvKey=siKey=bsKey=foKey=plKey=abKey=bkKey=hvKey=ownKey=svKey=sbKey='';GENV=null;drawn='';st.plan=[];$('#main')&&modeBtn();if(D.rounds){advise();render()}}
-function modeBtn(){document.querySelectorAll('#md button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===cfg.dmg));aimUi()}
+function modeBtn(){document.querySelectorAll('#md button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===ratingMode()));aimUi()}
 /* ---------- souvenirs: build around one, or stay with the usual build ---------- */
 // D.sv: h per hero and souvenir [change of the win rating, extra damage in percent with it in the usual build (all, boss rounds), extra damage in percent when
 // you go all in instead of putting the same augments on your best skills (all, boss), 2 measured on this hero / 1 partly / 0 worked out, runs, items
@@ -2103,7 +2310,7 @@ function cmHtml(){if(!live.on&&!live.shop&&!live.choice)return'';const l=cmAll()
   if(off.length)t+=`<h3 class="rh">${c?'Take if offered':'Take one of these if offered'}</h3><div class="cml">${off.map(x=>chip(x)).join('')}</div>`;
   return t?card(c?'Big damage combo':'Big damage combos',t,'cm'):''}
 /* ---------- your build: spells or right-click, and what to build around ---------- */
-// Not a third way to rate: both modes keep their ratings, and the build only shifts them. What you hold says where the build goes, one click corrects it.
+// The build controls steer the current rating goal. A click overrides automatic focus.
 // st.bd holds the choices per hero, so watching someone else does not mix them up: s style (-1 right-click, 0 both, 1 spells), f 's:souvenir' or 'a:skill'.
 // the souvenirs any hero can have: which kind of build they want
 const SBG=Object.fromEntries('moon_glaive -10,side_gunner -10,gatling_core -10,trample_hooves -7,admirals_cutlass -6,mark -10,healing_hammer -10,tailwind -10,kazurai_katana -10,old_pebble -7,tag_team -10,juxtapose -10,blade_dance -10,gummy_vitamin -7,counter_helix -7,berserkers_blood -5,lightning_hands -5,dark_rift_scythe -8,jaw_of_the_vile -3,eldwurms_heart -6,aggrons_lucky_tibia 9,overload 2,gorgons_gem 9,frostbite_skull 8,nishai_totem 8,sun_beam 8,curiosity 9,whirling_death 8,death_ward 7,froglings 5,deploy_turrets 8,arcane_bolt 5,strygwyrs_tooth 5,caustic_finale 4,fatal_bonds 5'.split(',').map(x=>{const[a,b]=x.split(' ');return[a,b/10]}));
@@ -2160,12 +2367,15 @@ function bdWhyAug(a){const f=bdFocus();return f&&bdAug(a)>=.5?`Serves your ${f.n
 const bdOffer=()=>{const b=mine().f?null:st.souvs.filter(s=>SB[s]&&S[s]).sort((a,b)=>(svRoad(b)?.v||0)-(svRoad(a)?.v||0)||SB[b].l.length-SB[a].l.length)[0];return b||null};
 const LW={d:'damage',c:'short cooldown',r:'reach',t:'duration',n:'more hits',l:'skill levels',a:'attack bonus',h:'healing',m:'speed',p:'chance',q:'less damage lost'};
 const bdPlan=(id,h=hero())=>(SB[id]?.l||[]).slice(0,2).map(([i,l])=>`${h.ab[i]?.n} ${LW[l[0]]}`).join(', ');
-function bdHtml(){if(!live.on&&!live.shop&&!live.choice)return'';const h=hero(),m=mine(),b=bdSee(),f=bdFocus(),w=['Right-click','Both','Spells'],o=bdOffer(),sb=f?null:svBest();
+function bdHtml(){if(!live.on&&!live.shop&&!live.choice)return'';const h=hero(),m=mine(),b=bdSee(),f=bdFocus(),w=['Right-click','Both','Spells'],o=bdOffer(),sb=f?null:funPlan()?{s:funPlan().id}:svBest();
   const seg=`<div class="seg sty" role="group" aria-label="Kind of build"><button data-sty="" aria-pressed="${m.s==null}">Auto${b.l==null?'':': '+w[b.l+1]}</button>${w.map((t,i)=>`<button data-sty="${i-1}" aria-pressed="${m.s===i-1}">${t}</button>`).join('')}</div>`;
   const chip=(k,p,n,x='')=>`<button class="bf${f?.k===k?' on':''}${x}" data-bf="${esc(k)}" aria-pressed="${f?.k===k}" title="${tip(n,k[0]==='s'?[bdPlan(k.slice(2))&&'Looks for '+bdPlan(k.slice(2)),S[k.slice(2)].d]:['Augments, souvenirs and items for this skill first.'])}">${p}</button>`;
   const chips=st.souvs.filter(s=>S[s]).map(s=>chip('s:'+s,vP(s),S[s].n,s===(sb?.s||o)?' tip':'')).join('')+h.ab.map((a,i)=>a.g.length?chip('a:'+a.n,img('a_'+h.id+'_'+i,a.n),a.n):'').join('');
-  let t='';if(f){const g=augBest().filter(x=>bdAug(aug(x.k))>=.5).slice(0,4),B=bdItems(),it=Object.keys(B).filter(x=>I[x].p&&cost(x)>=2000&&B[x]>=.5).map(x=>({x,v:finVal(x,h)+B[x]*4})).sort((p,q)=>q.v-p.v).slice(0,5),r=f.id?svRoad(f.id):null;
+  let t='';
+  if(cfg.fun&&f?.id)t=`<p class="sm">Building around ${esc(f.n)}. Click it again to return to Auto.</p>`;
+  else if(f){const g=augBest().filter(x=>bdAug(aug(x.k))>=.5).slice(0,4),B=bdItems(),it=Object.keys(B).filter(x=>I[x].p&&cost(x)>=2000&&B[x]>=.5).map(x=>({x,v:finVal(x,h)+B[x]*4})).sort((p,q)=>q.v-p.v).slice(0,5),r=f.id?svRoad(f.id):null;
       t=`<h2>For ${esc(f.n)}</h2><div class="row au">${g.map(augT).join('')}</div><div class="row">${it.map(q=>small(q.x,{t:tierL(finVal(q.x,h)),has:st.owned.includes(q.x),why:[bdWhyItem(q.x)]})).join('')}</div>${r?`<p class="sm">${r.g<=-2?`More for fun: four of its augments give about ${dmPct(r.g)} damage than four on your best skills.`:r.g>=3?`${svSrc(r)}: with four of its augments about ${dmPct(r.g)} damage.`:'About as much damage as your usual build.'}</p>`:''}`}
+    else if(funPlan())t=`<p class="sm">Auto is building around ${esc(S[funPlan().id].n)}. Pick a souvenir or skill above to change focus.</p>`;
     else if(o||sb){const s=sb?.s||o,p=bdPlan(s);if(p)t=`<p class="sm">${esc(S[s].n)} goes with ${esc(p)}. Click it to build around it.</p>`}
   return card('Your build',`${seg}<h2 class="bfh">Build around</h2><div class="bfs">${chips}</div>${t}`,'bd')}
 function bdSet(o){(st.bd??={})[st.hero]={...mine(),...o};saveRun();dmReset()}
@@ -2381,7 +2591,12 @@ function prepTip(){const r=st.round,g=r>=4&&r<=12?oldGem():null,b=r>=10&&r<=11?b
 function pickVisitor(ch){const h=hero(),t=n=>ch.cards.find(c=>c.t===n);let c=null,why_='',item=null;const r=st.round;
   const V=D.visitors.find(v=>v.n===ch.who),note=V?V.why:'';
   switch(ch.who){
-    case'Crumpy':c=r>=8?t('Legendary Souvenir Augment')||t('Rare Souvenir Augment')||t('Receive a random souvenir'):t('Receive a random souvenir')||t('Legendary Souvenir Augment')||t('Rare Souvenir Augment');break;
+    case'Crumpy':
+      if(funPlan()?.stack){
+        c=t('Legendary Souvenir Augment')||t('Rare Souvenir Augment');
+        if(c){why_='A chance to stack another upgrade on '+S[funPlan().id].n+'.';break}
+      }
+      c=r>=8?t('Legendary Souvenir Augment')||t('Rare Souvenir Augment')||t('Receive a random souvenir'):t('Receive a random souvenir')||t('Legendary Souvenir Augment')||t('Rare Souvenir Augment');break;
     case'Pogo':c=t('Augment Upgrader');break;
     case'Tubby':c=t(visPick(V)==='Grow'?'Grow Augment':'Shrink Augment');break;
     case'Zappy':c=t('Take the Gold');break;
@@ -2510,7 +2725,8 @@ function nextSkill(){
     const bonus=Math.max(...[h.sk.n[i],alt[i]].filter(Boolean).map(n=>{
       if(bdFocus()?.k==='a:'+n)return 20;
       const q=comboState().score('a:'+abIdx(n));
-      return exampleBoost('a:'+abIdx(n))+(q.v?Math.max(0,q.v+(q.result?.points||0)*.45):0)
+      const bonus=funPlan()?.via===n?8:exampleBoost('a:'+abIdx(n));
+      return bonus+(q.v?Math.max(0,q.v+(q.result?.points||0)*.45):0)
     }));
     return {name,available:live.level>=2*slots[i].level+1,bonus,v:bonus-index*2}
   }).filter(x=>x.available).sort((a,b)=>b.v-a.v);
@@ -2518,7 +2734,7 @@ function nextSkill(){
 }
 // what a purchase leads to: the best item that still needs it
 function goalOf(id){const h=hero();if(!I[id])return null;let b=null;for(const x of targets(id,h)){if(x.t===id||st.owned.includes(x.t))continue;const a=need(x.t,st.owned).cost,z=need(x.t,[...st.owned,id]).cost;if(a<=z)continue;const v=x.v*(.66+.32*(1-z/(need(x.t,[]).cost||1)));if(!b||v>b.v)b={t:x.t,v}}return b?b.t:null}
-function wantId(){const want=exampleWant();if(want)return want.id||null;const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
+function wantId(){const want=funWant()||exampleWant();if(want)return want.id||null;const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
 // the ways to go from here: how good the finished item is for this hero, souvenirs and items, and how close it is
 function builds(){const h=hero(),reach=st.gold+futureGold();return pool(h).filter(t=>!st.owned.includes(t)&&I[t].p).map(t=>{const n=need(t,st.owned),p=n.used/((n.used+n.cost)||1);return{t,n,p,v:clamp(finVal(t,h)*(n.cost>reach?.7:.5+.5*soon(n.cost))+p*12,2,99)}}).sort((a,b)=>b.v-a.v)}
 
@@ -2546,13 +2762,15 @@ const pct=p=>Math.max(5,Math.min(95,Math.round(p*20)*5));
 let plKey='',pl_=null;
 // up to four finished items to end with: what suits the hero, what is begun, and what the gold of this run still pays for
 function planAll(){const key=[comboKey(),st.gold,live.boss?.n,st.team.map(a=>a.h+a.it),safeKey()].join('|');if(key===plKey)return pl_;plKey=key;
-  const h=hero(),keep=st.owned,sk_=st.hero+'|'+comboHeld()+'|'+(examples().active?.id||''),had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
+  const h=hero(),keep=st.owned,sk_=st.hero+'|'+comboHeld()+'|'+(funPlan()?.id||examples().active?.id||''),had=st.planS===sk_?st.plan||[]:[],out=[];let bag=keep.slice(),left=st.gold+futureGold()*.8,sum=0;const val=Object.fromEntries(pool(h).filter(t=>I[t].p&&!keep.includes(t)).map(t=>[t,finVal(t,h)]));
   const whole=keep.filter(x=>I[x].p&&cost(x)>=3500).length,boots=keep.some(x=>BOOTS.includes(x)&&I[x].p);let bt=boots;
   // Keep room for the core when a cheaper generic purchase would otherwise
   // consume its last slot, a required part, or the remaining gold.
-  const path=examples().active;
-  const target=path&&!path.owned&&exampleBoost('i:'+path.item)?path.item:null;
-  if(target&&path.gate&&path.gate!==target&&!I[path.gate].p)left-=need(path.gate,keep).cost;
+  const path=examples().active,fun=funPlan();
+  const gate=fun?.items.find(t=>!I[t].p)||path?.gate;
+  if(gate&&!I[gate].p)left-=need(gate,keep).cost;
+  const target=fun?.items.find(t=>val[t]!=null&&need(t,keep).cost<=left)
+    ||(path&&!path.owned&&exampleBoost('i:'+path.item)?path.item:null);
   for(let i=0;i<Math.min(4,7-whole);i++){let b=null;for(const t in val){if(out.some(o=>o.t===t||contains(o.t,t)||contains(t,o.t))||bt&&BOOTS.includes(t)&&!keep.some(x=>BOOTS.includes(x)&&contains(t,x)))continue;const n=need(t,bag);if(!n.cost||n.cost>left)continue;
       if(cfg.dmg&&val[t]<80&&dmRare(t,h)&&comboState().score('i:'+t).v<8)continue;
       if(target&&t!==target&&!out.some(o=>o.t===target)&&val[target]>=48){
@@ -2920,7 +3138,7 @@ function augBest(){const k=comboKey()+'|'+st.team.map(a=>a.h+a.it);if(k===abKey)
   hero().ab.forEach((a,i)=>a.g.forEach((g,j)=>{const k=`a:${st.hero}:${i}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown').replace(/^Ability Level$/,'Skill level'),
     why:[RN.map((n,r)=>{const e=augGain(k,r);return e>=1?`${n} ${Math.round(e)}%`:''}).filter(Boolean).join(', ')+' stronger, roughly.',...q.why.filter(w=>!/^At rare|gets about/.test(w.t))]})}));
   // and the augments of the souvenirs you hold
-  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...svWhy(s).slice(0,1),...q.why].map(w=>w.t||w)})});
+  for(const s of st.souvs)(S[s]?.g||[]).forEach((g,j)=>{const k=`s:${s}:${j}`,q=augScore(k,2);if(q.v>16)o.push({k,v:q.v,T:tierL(q.v),n:lab(g.l||g).split(', ')[0].replace(/^Cooldown reduction$/i,'Cooldown'),why:[...(cfg.fun?[]:svWhy(s).slice(0,1)),...q.why].map(w=>w.t||w)})});
   for(const g of['base','amp']){const h=hostFor('g:'+g,2),t=h?.t||(!h&&waitFor(g,2)),f=t?genFit(g,t,2,h?augsOn(h.id):[]):null;if(f>=5){const v=augScore('g:'+g,2).v+clamp(f*.65,-8,9);o.push({k:'g:'+g,v,T:tierL(v),n:(g==='base'?'Stats of ':'Boosts ')+I[t].n,why:socketOffer('g:'+g,2).w})}}
   return ab_=o.sort((a,b)=>b.v-a.v)}
 const augT=x=>`<div class="it" title="${tip(aug(x.k).n,x.why)}"><span class="p">${augP(x.k,2)}${tb(x.T)}</span><span class="rs">${esc(x.n.replace(/\//g,'/\u200b'))}</span></div>`;
@@ -2930,7 +3148,7 @@ function moreHtml(h,r){const bs=live.boss?[live.boss]:r.kind==='boss'?D.bosses.f
   return`<details${moreOpen?' open':''}><summary>More about this run</summary><div class="more">
   ${card('Other shop offers',restShop.length?`<div class="row">${restShop.map(c=>tile(c)).join('')}</div>`:'')}
   ${card(esc(h.n),`<p>${esc(h.plan)}</p><p>${esc(h.watch)}</p><p>${r.todo.map(esc).join(' ')}</p>${st.augs.length?`<p>Augments: ${st.augs.map(a=>esc(aug(a.k).n)).join('; ')}</p>`:''}`)}
-  ${card('All good souvenirs',['S','A','B','C'].map(t=>{const l=s.filter(x=>x.T===t);return l.length?`<div class="tr">${tb(t)}<div class="row">${l.map(x=>svP(x.x,{why:x.q.why})).join('')}</div></div>`:''}).join(''))}
+  ${card(cfg.fun?'More souvenir options':'All good souvenirs',['S','A','B','C'].map(t=>{const l=s.filter(x=>x.T===t);return l.length?`<div class="tr">${tb(t)}<div class="row">${l.map(x=>svP(x.x,{why:x.q.why})).join('')}</div></div>`:''}).join(''))}
   ${card('All good augments',['S','A','B','C'].map(t=>{const l=augBest().filter(x=>x.T===t).slice(0,8);return l.length?`<div class="tr">${tb(t)}<div class="row au">${l.map(x=>augT(x).replace(tb(x.T)+'</span>','</span>')).join('')}</div></div>`:''}).join(''))}
   ${card('Souvenir combinations',c.map(setHtml).join(''))}
   ${bs.map(b=>card(esc(b.n),`<ul class="do">${[...b.do,...b.watch].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`)).join('')}
@@ -2966,7 +3184,7 @@ const legend=()=>`<div class="lg">
   <span><i class="lit"></i></span><p>Recommended now or in the shop</p>
 </div>`;
 // how much an item or souvenir moves the result against the average one of this hero: measured damage, or win rate in points
-function eff(kind,id){const h=hero();if(cfg.dmg){const m=dmTable(kind,h)[id];if(!m)return null;const x=Math.round(dmNow(m));return{n:lvN(x,2,7),t:`${x<0?'−':'+'}${Math.abs(x)}% damage`}}
+function eff(kind,id){if(cfg.fun)return null;const h=hero();if(cfg.dmg){const m=dmTable(kind,h)[id];if(!m)return null;const x=Math.round(dmNow(m));return{n:lvN(x,2,7),t:`${x<0?'−':'+'}${Math.abs(x)}% damage`}}
   const s=(kind==='i'?h.si:h.ss)?.[id];if(!s)return null;const x=shrink(h,s);return{n:lvN(x,.7,2.2),t:`${x<0?'−':'+'}${Math.abs(x).toFixed(1)}% win rate`}}
 function effC(c){const id=c.id||'';if(id.startsWith('v:'))return eff('s',id.slice(2));if(/^[as]:/.test(id)){const e=augGain(id,c.augs?.[0]?.r??0);return e?{n:lvN(e,10,35),t:`skill about ${Math.round(e)}% stronger`}:null}const g=c.gain?.[0];return g&&I[g]?eff('i',g)||eff('i',goalOf(g)):null}
 // never a down arrow beside an S or A, nor beside what the guide recommends: the advice has already weighed it
@@ -3026,7 +3244,7 @@ function shopStage(){
 function aimRow(id){const n=need(id,st.owned),x={t:id,cost:n.cost};return`<div class="aimr"><span class="p" title="${tip(I[id].n,itemScore(id).why)}">${iP(id)}${tb(tierL(finVal(id,hero())))}</span><div><b>${esc(I[id].n)}</b><div class="parts">${partsHtml(id)}</div>${goalRow(x)}<p class="rs">${coin}${n.cost<=st.gold?'You can pay for all of it':`${fmt(n.cost-st.gold)} more gold`}</p></div>${aw(eff('i',id),'S')}</div>`}
 function souvStage(){const l=adv.why_||[],c=live.choice;
   return stg('take','Take this souvenir',`<span class="after">${esc(c.who||'')}</span>`,`<div class="hand sv3">${l.map((e,i)=>{const r=D.pb&&e.id?pbOf(e.id):null,E=e.id&&eff('s',e.id),best=e.set?.[0],w=best?[best.v,best.s,best.t]:null;
-    return`<article class="bc vc${i?'':' one'}" title="${tip(e.n,e.why)}"><span class="p">${e.id?vP(e.id):st.souvs.length?vP(st.souvs[st.souvs.length-1]):`<span class="ph sym">${ico('l')}</span>`}${tb(souvT(e.v))}</span><div class="sb"><b>${esc(e.n)}</b>${r&&!i?`<p class="rs">${esc(best?.t||r[4].match(/^.*?[.!?](?=\s|$)/)?.[0]||r[4])}</p>`:''}${e.pen?`<p class="pen">${eye([e.pen])}${esc(e.pen)}</p>`:''}<div class="ln">${aw(E,i?souvT(e.v):'S')}${w?`<span class="to${w[0]<0?' no':''}" title="${tip((w[0]<0?'Works against ':'Works with ')+S[w[1]].n,[w[2]])}">${ico(w[0]<0?'x':'h',w[0]<0?'against':'with')}${vP(w[1])}</span>`:e.id?withP(e).replace('>+ ',`>${ico('h','with')}`):''}</div></div></article>`}).join('')}</div>`)}
+    return`<article class="bc vc${i?'':' one'}" title="${tip(e.n,e.why)}"><span class="p">${e.id?vP(e.id):st.souvs.length?vP(st.souvs[st.souvs.length-1]):`<span class="ph sym">${ico('l')}</span>`}${tb(souvT(e.v))}</span><div class="sb"><b>${esc(e.n)}</b>${r&&(cfg.fun||!i)?`<p class="rs">${esc(best?.t||(cfg.fun?funShort(e.id):r[4].match(/^.*?[.!?](?=\s|$)/)?.[0]||r[4]))}</p>`:''}${e.pen?`<p class="pen">${eye([e.pen])}${esc(e.pen)}</p>`:''}<div class="ln">${aw(E,i?souvT(e.v):'S')}${w?`<span class="to${w[0]<0?' no':''}" title="${tip((w[0]<0?'Works against ':'Works with ')+S[w[1]].n,[w[2]])}">${ico(w[0]<0?'x':'h',w[0]<0?'against':'with')}${vP(w[1])}</span>`:e.id?withP(e).replace('>+ ',`>${ico('h','with')}`):''}</div></div></article>`}).join('')}</div>`)}
 function visitStage(){const[a,b,c]=adv.lines;return stg('take',adv.lines.length>1&&/^Leave/.test(b?.[1]||'')?'Leave':/^Your choice/.test(b?.[1]||'')?'Your choice':'Take',`<span class="after">${esc(a?.[1]||'')}</span>`,`<p class="say">${adv.give?iP(adv.give):''}${esc(b?.[1]||'')}</p>${c?`<p class="note">${esc(c[1])}</p>`:''}`)}
 const TY={magic:['mag','Mostly magic'],physical:['d','Mostly hits'],both:['boss','Magic and hits']};
 function bossStage(){const b=live.boss,q=bossPrep(),t=q?.known&&q.l[0]===b?TY[q.t]:null;return stg('boss',esc(b.n),t?`<span class="after">${ico(t[0])}${t[1]}</span>`:'',`<ul class="do">${b.do.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}${b.watch.slice(0,1).map(x=>`<li class="w">${arw(-1,'Watch out')}${esc(x)}</li>`).join('')}</ul>`)}
@@ -3076,6 +3294,22 @@ function castPanel(){if(!D.fc)return'';const c=fcCur(),l=c.last;if(!l||c.shut)re
   return pan('Damage forecast',`<div class="ft fcx1"><b class="big">${big(l.md)}</b><div class="fcb" role="img" aria-label="Likely between ${fcNum(l.lo)} and ${fcNum(l.hi)}. The middle run deals ${fcNum(m)}." title="Likely ${fcNum(l.lo)} to ${fcNum(l.hi)}. The thin line is the middle run, ${fcNum(m)}."><i style="left:${X(l.lo)};width:calc(${X(l.hi)} - ${X(l.lo)})"></i><b style="left:${X(l.md)}"></b><u style="left:${X(m)}"></u></div></div>`,'fcp')}
 // The main decision stays in view. Each supporting panel can move below
 // the disclosure when space runs out, and remains available in the same order.
+// Keep the play and next upgrade visible even when the diagrams are folded.
+function funLive(){
+  const p=funPlan();
+  if(!p)return '';
+  const upgrade=p.upgrades[0],hint=funProgress(p);
+  const roll=p.id==='shopkeepers_favor'&&funWant();
+  const next=roll?'Reroll for '+roll.name:upgrade?'Look for '+funUpgradeName(upgrade):
+    p.items.length?'Build toward '+I[p.items[0]].n:'';
+  const label=p.id===st.sg?' · Unconfirmed':'';
+  return `<section class="fun-live">
+    ${vP(p.id)}
+    <div><h2>${esc(S[p.id].n+label)}</h2><p>${esc(funPlay(p.id))}</p></div>
+    ${next||hint?`<div class="fun-next">${next?`<b>${esc(next)}</b>`:''}${hint?`<p>${esc(hint)}</p>`:''}</div>`:''}
+    <button class="inline" data-page="blb">Build ${glyph('E76C')}</button>
+  </section>`
+}
 function liveHtml(known){
   const rest=!adv.plan&&adv.mode!=='choice'&&!live.boss&&known;
   const plan=planPanel(rest?planAll()?.[0]?.t:'');
@@ -3084,7 +3318,7 @@ function liveHtml(known){
   const extra=pair(feed?lookPanel():'',sockPanel());
   const foot=bossPanel()+teamPanel()+castPanel();
   return `<div class="live">
-    ${stageHtml(known)}${restPanel()}
+    ${stageHtml(known)}${known?funLive():''}${restPanel()}
     ${known?pair(plan,feed||lookPanel()):''}
     ${foot?`<div class="foot">${foot}</div>`:''}
     ${extra?`<div class="extras">${extra}</div>`:''}
@@ -3462,7 +3696,7 @@ function hoverRows(){if(!cfg.hover||adv.mode!=='shop'&&!(adv.mode==='choice'&&li
   if(shop){for(const c of l){let m=c.at;if(c.ci!=null&&!c.part)m={...m,y:.085,h:.155};row(m,hvItem(c))}
     const s=live.shop,q=adv.plan;if(s.rrAt&&q)row(rrMark(s),['',q.roll?q.odds?`About ${pct(q.odds)}% to help your plan`:'Reroll now':q.buys.length?'Buy first, then look again':q.pin?'Better keep the gold for your pin':'Better save the gold',(st.plan||[]).slice(0,4).map(t=>`i_${t}|${tierL(finVal(t,hero()))}|${fmt(need(t,st.owned).cost)}|0`).join(';'),'','',s.rr!=null&&!s.free?st.gold<s.rr?`-${fmt(s.rr-st.gold)} gold short`:`+${fmt(st.gold-s.rr)} gold left`:''])}
   else for(const e of l){if(!e.id){row(mark(...e.b),[souvT(e.v),e.why[0]?.t||'','','',e.pen||'','','']);continue}
-    const p=(e.set||[]).filter(x=>x.v>0),w=e.set?.[0]?.t||(svRoad(e.id)?.v===2&&svGood(e.v)?'Build around it':'')||dmShortS(e.id)||e.why.find(x=>x.s!=='stats'&&x.t.length<75)?.t||'';row(mark(...e.b),[souvT(e.v),w,'',[...new Set([...p.map(x=>'v_'+x.s),...(e.l||[]).filter(x=>x.v>.25).map(hvPic).filter(Boolean)])].slice(0,4).join(';'),e.pen||'','','v_'+e.id,'',hvArw(eff('s',e.id),souvT(e.v),e===l[0])])}
+    const p=(e.set||[]).filter(x=>x.v>0),w=e.set?.[0]?.t||(cfg.fun&&funShort(e.id))||(svRoad(e.id)?.v===2&&svGood(e.v)?'Build around it':'')||dmShortS(e.id)||e.why.find(x=>x.s!=='stats'&&x.t.length<75)?.t||'';row(mark(...e.b),[souvT(e.v),w,'',[...new Set([...p.map(x=>'v_'+x.s),...(e.l||[]).filter(x=>x.v>.25).map(hvPic).filter(Boolean)])].slice(0,4).join(';'),e.pen||'','','v_'+e.id,'',hvArw(eff('s',e.id),souvT(e.v),e===l[0])])}
   // where the card may stand: the bare wood under a column (middle, from, to), else the strip right of the shop, from below the replay buttons. V, strip, from, to, places
   if(shop){const s=live.shop,rx=s.lifeAt?.x??s.offers[0]?.x,pl=[];for(const c of s.cols){if(!c.parts.length||c.parts.every(p=>!p.y))continue;const end=Math.max(...c.parts.filter(p=>p.y).map(p=>p.y-.018+p.h))+.13*gone(c.parts);pl.push([X(c.c),f(c.bot+(I[c.id].r&&c.bot<=end+.002?.075:0)),'.79'])}
     if(rx!=null){const e=Math.max(...s.offers.map(q=>q.y+q.h),0);if(e&&s.lifeAt)pl.push([X(rx),f(e),f(s.lifeAt.y-.03)])}
@@ -3493,7 +3727,8 @@ function logBuy(id){if(live.watch||now()-live.shopAt>15000)return;const e=(st.lo
 
 /* ---------- settings, setup check and problem report ---------- */
 const VER='1.1.0',RATED='2026-12-26',SETK='midway-live-settings';
-let cfg={dmg:0,aim:'',over:1,glow:1,letters:1,skill:1,hover:1,zoom:1,cb:0,voice:0},shopSeen=0;
+let cfg={dmg:0,fun:0,aim:'',over:1,glow:1,letters:1,skill:1,hover:1,zoom:1,cb:0,voice:0},shopSeen=0;
+const ratingMode=()=>cfg.fun?2:cfg.dmg;
 function loadCfg(){
   try{
     const stored=JSON.parse(localStorage.getItem(SETK))||{};
@@ -3502,6 +3737,7 @@ function loadCfg(){
       if(key!=='voice'&&options.some(([v])=>v===stored[key]))cfg[key]=stored[key]
     }
     if([0,1].includes(stored.dmg))cfg.dmg=stored.dmg;
+    cfg.fun=Number(!cfg.dmg&&stored.fun===1);
     if(D.bosses.some(b=>b.n===stored.aim))cfg.aim=stored.aim;
     shopSeen=+localStorage.getItem('midway-live-shop')||0
   }catch{}
@@ -3557,7 +3793,11 @@ $('#set').addEventListener('click',e=>{
 });
 function tickSet(){if(!setOpen)return;const h=checkHtml();if(h!==ckHtml&&$('#ck'))$('#ck').innerHTML=ckHtml=h}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.m){if(+b.dataset.m!==cfg.dmg){cfg.dmg=+b.dataset.m;applyCfg();dmReset()}}
+  if(b.dataset.m&&+b.dataset.m!==ratingMode()){
+    cfg.dmg=Number(b.dataset.m==='1');
+    cfg.fun=Number(b.dataset.m==='2');
+    applyCfg();dmReset()
+  }
   else if(b.id==='gear'||b.hasAttribute('data-setup'))drawSet(b.hasAttribute('data-setup'));
   else if(b.id==='shut')$('#set').close();
   else if(b.dataset.k){const v=cfg[b.dataset.k]=+b.dataset.v;applyCfg();if(b.className==='swt'){b.setAttribute('aria-checked',!!v);b.dataset.v=v?0:1}else b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
@@ -3714,7 +3954,7 @@ function runSnap(){if(live.watch||live.screen||!live.on||!live.match||live.match
   // the last page of the game can already be empty: the build is taken only while the run is on
   if(post){if(q&&!q.end){q.end=1;if(st.won)q.won=1;q.t=now();if(p.deaths>=(q.dt||0))q.dt=p.deaths;if(p.last_hits>(q.lh||0))q.lh=p.last_hits;rnSave()}return}
   if(!st.owned.some(x=>I[x]))return;
-  const b={...rnPack(st),md:cfg.dmg},k=live.match+JSON.stringify(b);
+  const b={...rnPack(st),md:ratingMode()},k=live.match+JSON.stringify(b);
   if(k===rnKey&&now()-rnAt<30000)return;const same=k===rnKey;rnKey=k;rnAt=now();if(!q)rnAll().push(q={m:live.match,won:0});
   const dt=typeof p.deaths==='number'?Math.max(p.deaths,q.dt||0):q.dt,lh=p.last_hits>0?p.last_hits:q.lh;if(same&&dt===q.dt&&lh===q.lh)return;Object.assign(q,b,{t:now(),dt,lh});rnSave()}
 // the damage of all four, from the result page
@@ -3785,7 +4025,7 @@ function pbPartners(id,h){const P=pbPool(h),l=pbOf(id)[9].filter(([s])=>P.includ
 // measured on this hero: do its own augments pay, or are they better spent on skills
 function pbRoad(id){const r=svRow(id,hero())?svRoad(id):null;if(!r)return'';if(r.late)return'There is no time left to collect four of its own augments. Take one or two if they come.';if(r.v===2)return`You have ${r.n} of 4 of its own augments. ${svSrc(r)}: with four about ${dmPct(r.all)} damage, ${dmPct(r.boss)} in boss rounds.`;return r.g<=-3?'On this hero, augments on your best skills gave more damage than its own.':''}
 // ---- while playing: the souvenirs you hold
-function pbMain(){const a=st.souvs.filter(pbOf),c=a.filter(x=>x!==st.sg),l=c.length&&!a.includes(pb.live)?c:a;if(pb.live&&l.includes(pb.live))return pb.live;const f=bdFocus()?.id||svBest()?.s||cmBest()?.id;if(l.includes(f))return f;const e={yes:2,mid:1,no:0},k={C:2,S:1,W:1,T:0};return l.slice().sort((a,b)=>e[pbOf(b)[1]]*2+k[pbOf(b)[0]]-e[pbOf(a)[1]]*2-k[pbOf(a)[0]])[0]||''}
+function pbMain(){const a=st.souvs.filter(pbOf),c=a.filter(x=>x!==st.sg),l=c.length&&!a.includes(pb.live)?c:a;if(pb.live&&l.includes(pb.live))return pb.live;const f=funPlan()?.id||bdFocus()?.id||svBest()?.s||cmBest()?.id;if(l.includes(f))return f;const e={yes:2,mid:1,no:0},k={C:2,S:1,W:1,T:0};return l.slice().sort((a,b)=>e[pbOf(b)[1]]*2+k[pbOf(b)[0]]-e[pbOf(a)[1]]*2-k[pbOf(a)[0]])[0]||''}
 function pbTogether(l){
   const matches=[];
   for(const [i,a] of l.entries())for(const b of l.slice(i+1)){
@@ -3799,7 +4039,7 @@ function pbTogether(l){
 // The three highlighted pieces come from one win. Show the entire known
 // loadout separately, so one player's exact item list isn't a shopping list.
 function publicBuildHtml(){
-  if(cfg.dmg||!comboHeld().length||!live.on&&!live.shop&&!live.choice)return '';
+  if(cfg.dmg||cfg.fun||!comboHeld().length||!live.on&&!live.shop&&!live.choice)return '';
   const {options,active,automatic,selected}=examples(),choice=exampleGoal();
   if(!options.length)return card('Public builds','<p class="sm">No standout win matched this hero and souvenir. Your plan uses the available combinations and game mechanics.</p>');
   const opt=(id,t)=>`<option value="${esc(id)}" ${choice===id?'selected':''}>${esc(t)}</option>`;
@@ -3846,11 +4086,33 @@ function publicLibrary(id,h){
     ${publicLoadout(x,false)}</details>`).join('')}`
 }
 
+// Keep browsing tabs independent of the build used by the shop and overlay.
+function funCard(p,ids){
+  const {id,upgrades}=p;
+  const items=p.items.filter(x=>!I[x].p||planAll().some(q=>q.t===x));
+  const hint=funProgress(p),proof=funEvidence(id);
+  const next=st.round<13&&allSouv().find(x=>x.q.v>=55&&x.q.set?.some(y=>y.s===id&&y.v>0));
+  const row=(pic,name,detail)=>`<div class="set">${pic}<p class="sm"><b>${esc(name)}</b>${detail?'<br>'+esc(detail):''}</p></div>`;
+  const body=`<div class="cmh">${vP(id)}<div><p class="cmn">${esc(S[id].n)}</p>
+    <p class="sm">${id===st.sg?'Unconfirmed pick':mine().f==='s:'+id?'Your pick':'Auto'} · ${PBK[pbOf(id)[0]]}</p></div></div>
+    <p class="cmw">${esc(funPlay(id))}</p><p class="sm">${esc(pbOf(id)[4])}</p>
+    ${ids.length>1?pbTogether(ids):''}
+    ${upgrades.length||hint?'<h3 class="rh">Upgrade first</h3>':''}
+    ${hint?`<p class="sm run-tip">${esc(hint)}</p>`:''}
+    ${upgrades.map(k=>row(augPic(k),funUpgradeName(k),exampleCount(k)?exampleCount(k)+' in your build':'')).join('')}
+    ${items.length?'<h3 class="rh">Items in reach</h3>':''}
+    ${items.map(x=>row(iP(x),I[x].n,fmt(need(x,st.owned).cost)+' gold to finish · '+comboReason('i:'+x))).join('')}
+    ${next?'<h3 class="rh">If offered</h3>'+row(vP(next.x),S[next.x].n,next.q.set.find(y=>y.s===id).t):''}
+    ${proof?`<details class="public-example"><summary>What the playbook found</summary><p class="sm">${esc(proof)} These are patterns in recorded runs.</p></details>`:''}`;
+  return card('Fun build',body,'pb combo-plan fun-plan')
+}
+
 // The plan always follows the whole build. Tabs below it only change which
 // souvenir's mechanics are open. Describe subsets and records as such.
 function pbPlan(){
   const {ids,score,groups,gear}=comboState();
   if(!ids.length||!live.on&&!live.shop&&!live.choice)return '';
+  if(funPlan())return funCard(funPlan(),ids);
   const h=hero(),plan=planAll(),match=comboResult(groups,'',gear);
   const items=plan.filter(x=>(score('i:'+x.t).v>0||exampleBoost('i:'+x.t))).slice(0,3);
   const skills=augBest().filter(x=>x.k[0]==='a'&&(score(x.k).v>0||exampleBoost(x.k))).slice(0,3);
@@ -3858,7 +4120,7 @@ function pbPlan(){
   const proof=[];
   if(ids.includes('shopkeepers_favor'))proof.push('Use the free rerolls from Shopkeeper\'s Favor to find parts for your next item or upgrades for your best skill.');
   if(match)proof.push(comboRecord(match));
-  if(!cfg.dmg&&ids.length>1&&(!match||match.ids.length<ids.length))proof.push('Too few public finales to rate the full set together.');
+  if(!cfg.fun&&!cfg.dmg&&ids.length>1&&(!match||match.ids.length<ids.length))proof.push('Too few public finales to rate the full set together.');
   const trio=D.pb?.trio?.[h.id];
   if(trio&&trio[0].every(s=>ids.includes(s))){
     proof.push(trio[1]);
@@ -3876,10 +4138,10 @@ function pbPlan(){
     +(next?`<h3 class="rh">If offered</h3><div class="set">${svP(next.x,{t:next.T,why:next.q.why})}<p class="sm"><b>${esc(S[next.x].n)}</b><br>${esc(next.q.why[0].t)}</p></div>`:'');
   return card('Your souvenir plan',body,'pb combo-plan')
 }
-function pbHtml(){if(!D.pb||!live.on&&!live.shop&&!live.choice)return'';const l=st.souvs.filter(pbOf),m=pbMain();if(!m)return'';const r=pbOf(m),f=mine().f==='s:'+m,road=pbRoad(m);
+function pbHtml(){if(!D.pb||!live.on&&!live.shop&&!live.choice)return'';const l=st.souvs.filter(pbOf),m=pbMain();if(!m)return'';const r=pbOf(m),f=mine().f==='s:'+m,road=cfg.fun?'':pbRoad(m);
   return card(l.length>1?'How to play your souvenirs':'How to play your souvenir',`${l.length>1?`<div class="pbt" role="group" aria-label="Souvenir">${l.map(s=>`<button data-pbl="${s}" aria-pressed="${s===m}" title="${tip(S[s].n)}">${vP(s)}</button>`).join('')}</div>`:''}
-  <div class="cmh">${vP(m)}<div><p class="cmn">${esc(S[m].n)}</p>${pbEv(r)}<span class="sm"> ${pbDmg(r)}</span></div></div>${m===st.sg?`<p class="sm">Assumed from your mouse, not seen on the screen yet. <button class="lkb" data-nosv="${m}">Not mine</button></p>`:''}<p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>${pwHtml()||pbBuild(m,hero(),true)}${road?`<p class="sm" style="margin-top:10px">${esc(road)}</p>`:''}
-  ${f||!svRoad(m)?.late?`<button class="fcx" data-bf="s:${m}" aria-pressed="${f}">${f?'Building around it. Click to stop':'Build around it'}</button>`:''}`,'pb')}
+  <div class="cmh">${vP(m)}<div><p class="cmn">${esc(S[m].n)}</p>${cfg.fun?`<span class="sm">${PBK[r[0]]}</span>`:`${pbEv(r)}<span class="sm"> ${pbDmg(r)}</span>`}</div></div>${m===st.sg?`<p class="sm">Assumed from your mouse, not seen on the screen yet. <button class="lkb" data-nosv="${m}">Not mine</button></p>`:''}${cfg.fun?(m===funPlan()?.id?'':`<p class="cmw">${esc(funPlay(m))}</p>`):`<p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>`}${pwHtml()||pbBuild(m,hero(),true)}${road?`<p class="sm" style="margin-top:10px">${esc(road)}</p>`:''}
+  ${cfg.fun||f||!svRoad(m)?.late?`<button class="fcx" data-bf="s:${m}" aria-pressed="${f}">${f?'Building around it. Click to stop':'Build around it'}</button>`:''}`,'pb')}
 // ---- a souvenir choice: what each one on offer could do
 function pbOffer(){
   if(!D.pb||adv.mode!=='choice'||!live.choice?.souv)return '';
@@ -3888,20 +4150,21 @@ function pbOffer(){
     const r=pbOf(e.id);
     const pairs=(e.set||[]).map(x=>`<p class="sm${x.v<0?' bad':''}"><b>${esc(S[x.s].n)}</b> ${esc(x.t)}</p>`).join('');
     const evidence=comboOffer(e.id).why.map(w=>`<p class="sm">${esc(w.t)}</p>`).join('');
-    return `<div class="set pbo">${svP(e.id)}<div><p><b>${esc(S[e.id].n)}</b> ${pbEv(r)}</p><p>${esc(r[4])}</p>${pairs}${evidence}</div></div>`
+    return `<div class="set pbo">${svP(e.id)}<div><p><b>${esc(S[e.id].n)}</b> ${cfg.fun?PBK[r[0]]:pbEv(r)}</p><p>${esc(cfg.fun?funPlay(e.id):r[4])}</p>${pairs}${evidence}</div></div>`
   }).join(''),'pbs')
 }
 // ---- the whole playbook
 function pbRow(id,h){const r=pbOf(id),open=pb.id===id,d=r[11].map((v,i)=>v==null?'':`${['none','one','two to three','four or more'][i]} ${pbSg(v)}`).filter(Boolean);
-  return`<div class="rn1${open?' open':''}"><button class="pbh" data-pb="${id}" aria-expanded="${open}">${vP(id)}<span><b>${esc(S[id].n)}${arw(lvN(r[3],4,12),pbDmg(r))}</b><small>${PBK[r[0]]}${h.id===st.hero&&st.souvs.includes(id)?', you hold it':''}</small></span><span class="pbw">${esc(r[4])}</span>${glyph(open?'E70E':'E70D')}</button>${open?`<div class="rnb"><p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>${publicLibrary(id,h)}${pbBuild(id,h,h.id===st.hero)}${pbPartners(id,h)}
+  return`<div class="rn1${open?' open':''}"><button class="pbh" data-pb="${id}" aria-expanded="${open}">${vP(id)}<span><b>${esc(S[id].n)}${cfg.fun?'':arw(lvN(r[3],4,12),pbDmg(r))}</b><small>${PBK[r[0]]}${h.id===st.hero&&st.souvs.includes(id)?', you hold it':''}</small></span><span class="pbw">${esc(r[4])}</span>${glyph(open?'E70E':'E70D')}</button>${open?`<div class="rnb"><p class="cmw">${esc(cfg.fun?funPlay(id):r[5])}</p>${cfg.fun?`<p class="sm">${esc(funEvidence(id))}</p>`:`<p class="sm">Watch out: ${esc(r[10])}</p>`}${publicLibrary(id,h)}${pbBuild(id,h,h.id===st.hero)}${pbPartners(id,h)}
     ${!S[id].h&&r[6].length?`<h3 class="rh">Best heroes</h3><div class="row">${r[6].map(x=>`<span class="al" title="${esc(H[x].n)}">${img('h_'+x,H[x].n)}</span>`).join('')}</div>`:''}<h3 class="rh">What runs show</h3><p class="sm">${pbNum(r)}. Best: ${r[12][1]} million by ${esc(H[r[12][0]]?.n||'')}.${d.length>1?` Damage by number of its own augments: ${d.join(', ')}.`:''}</p><h3 class="rh">What it does</h3><p class="sm">${esc(S[id].d)}</p></div>`:''}</div>`}
-function pbookHtml(){const h=H[pb.hero]||hero(),P=pbPool(h),q=pb.q.trim().toLowerCase(),t=D.pb.trio[h.id],l=P.filter(x=>!q||[S[x].n,S[x].d,...pbOf(x).slice(4,6)].join(' ').toLowerCase().includes(q)).sort((a,b)=>pbOf(b)[3]-pbOf(a)[3]);
+function pbookHtml(){const h=H[pb.hero]||hero(),P=pbPool(h),q=pb.q.trim().toLowerCase(),t=D.pb.trio[h.id],l=P.filter(x=>!q||[S[x].n,S[x].d,...pbOf(x).slice(4,6)].join(' ').toLowerCase().includes(q)).sort((a,b)=>cfg.fun?S[a].n.localeCompare(S[b].n):pbOf(b)[3]-pbOf(a)[3]);
   const group=id=>{
+    if(cfg.fun)return pbOf(id)[0];
     if(cfg.dmg)return pbOf(id)[1];
     const paths=D.builds?.h?.[h.id]?.[id];
     return paths?.some(exampleRepeated)?'yes':paths?.length?'mid':'no'
   };
-  const labels=cfg.dmg?PBE:{yes:'Repeated standout builds',mid:'Individual examples',no:'No standout example yet'};
+  const labels=cfg.fun?PBK:cfg.dmg?PBE:{yes:'Repeated standout builds',mid:'Individual examples',no:'No standout example yet'};
   const sec=(k,n)=>{const x=l.filter(y=>group(y)===k);return x.length?`<h2 class="pbg">${n} <small>${x.length}</small></h2>${x.map(y=>pbRow(y,h)).join('')}`:''};
   return`<div class="rns1"><div class="bh pbb">${img('h_'+h.id,h.n)}<select id="pbh" aria-label="Hero">${Object.keys(H).sort((a,b)=>H[a].n<H[b].n?-1:1).map(x=>`<option value="${x}"${x===h.id?' selected':''}>${esc(H[x].n)}</option>`).join('')}</select><input id="pbq" type="search" placeholder="Search souvenirs" aria-label="Find a souvenir" autocomplete="off" spellcheck="false" value="${esc(pb.q)}"></div>
   ${t&&!q?card(`Three that go together on ${esc(h.n)}`,`<div class="set">${t[0].map(s=>svP(s,{has:h.id===st.hero&&st.souvs.includes(s)})).join('<i>+</i>')}<p class="sm">${esc(t[1])} ${t[3]==null?`Theory: ${t[2]?`only ${t[2]} ${t[2]===1?'player':'players'}`:'no player'} held two of them.`:`${t[2]} players held two or more of them: ${pbSg(t[3])} damage.`}</p></div>`):''}
@@ -3966,7 +4229,8 @@ function pwItem(id,v){
   const q=comboState().score('i:'+id);
   const counted=svItem(id)+cmItem(id)+(bdItems()[id]||0)*6.5+(q.first?.stats?Math.max(0,synergy(id))*.6:0);
   const boost=q.v<0?Math.min(0,q.v-Math.min(0,counted)):Math.max(0,pwQ()*q.v-Math.max(0,counted));
-  return exampleRating('i:'+id,clamp(Math.max(pwFloor(id),v+boost+(q.result?.points||0)),4,99))
+  const rated=clamp(Math.max(pwFloor(id),v+boost+(q.result?.points||0)),4,99);
+  return cfg.fun?funRating('i:'+id,rated):exampleRating('i:'+id,rated)
 }
 function pwAug(a,k){
   if(a.gen||!st.souvs.length)return 0;
@@ -4013,7 +4277,7 @@ async function loop(){let sent='',at=0;for(;;){try{const r=await fetch('state?se
   NI=Object.keys(I).sort((a,b)=>I[a].c-I[b].c).map(k=>[nk(I[k].n),k]).filter(x=>!x[1].startsWith('recipe_'));NH=Object.keys(H).map(k=>[nk(H[k].n),k]);NS=Object.keys(S).map(k=>[nk(S[k].n),'v:'+k]);
   try{const o=JSON.parse(localStorage.getItem(RUN));if(o&&H[o.st.hero]&&D.rounds[o.st.round]&&['owned','souvs','augs','team'].every(k=>Array.isArray(o.st[k]))){st={...st,...o.st};live.match=o.match}}catch(e){}
   loadCfg();if(D.fc)rnAll();
-  window.__live={examples,exampleBoost,rrMark,decide,still,seat,readChoice,pwAll,pwHtml,pwFloor,pwItem,pwAug,pwSouv,pwWhy,candidates,cmAll,cmBest,cmHave,cmAug,cmItem,cmSouv,cmHtml,pbHtml,pbOffer,pbookHtml,pbOf,pbOpen,pbPool,pb,safeNeed,safeVal,safeOf,safeHtml,lsWho,onMap,step,bdSee,bdPull,bdFocus,bdAug,bdItems,bdItem,bdSet,bdSouv,bdPlan,styItem,stySkill,stySouv,SB:()=>SB,aug,augBest,abTy,fcModel,fcRead,fcParse,fcBias,fcNear,fcAll,svRoad,svDmg,svBest,svHtml,svItem,svAug,svLine,cfg,dmReset,dmTable,report,checks,onGsi,onOcr,advise,adviceText,render,get st(){return st},get live(){return live},get adv(){return adv},toLines,readShop,itemScore,finVal,souvScore,planAll,chance,bare,nextBoss,bossPrep,bossVal,teamNeed,teamHas,teamVal,itemTeam,souvTeam,augTeam,teamCtx,teamFit,bestPicks,pairFit,trait,shortWhy,decide,bestSets,pair,setVal,solo,poolS,SETS,S:()=>S,augScore,tierL,pool,H:()=>H,I:()=>I};
+  window.__live={funPlan,examples,exampleBoost,rrMark,decide,still,seat,readChoice,pwAll,pwHtml,pwFloor,pwItem,pwAug,pwSouv,pwWhy,candidates,cmAll,cmBest,cmHave,cmAug,cmItem,cmSouv,cmHtml,pbHtml,pbOffer,pbookHtml,pbOf,pbOpen,pbPool,pb,safeNeed,safeVal,safeOf,safeHtml,lsWho,onMap,step,bdSee,bdPull,bdFocus,bdAug,bdItems,bdItem,bdSet,bdSouv,bdPlan,styItem,stySkill,stySouv,SB:()=>SB,aug,augBest,abTy,fcModel,fcRead,fcParse,fcBias,fcNear,fcAll,svRoad,svDmg,svBest,svHtml,svItem,svAug,svLine,cfg,dmReset,dmTable,report,checks,onGsi,onOcr,advise,adviceText,render,get st(){return st},get live(){return live},get adv(){return adv},toLines,readShop,itemScore,finVal,souvScore,planAll,chance,bare,nextBoss,bossPrep,bossVal,teamNeed,teamHas,teamVal,itemTeam,souvTeam,augTeam,teamCtx,teamFit,bestPicks,pairFit,trait,shortWhy,decide,bestSets,pair,setVal,solo,poolS,SETS,S:()=>S,augScore,tierL,pool,H:()=>H,I:()=>I};
   if(demoMode){startDemo();return}
   render();
   if(!fileMode)loop()

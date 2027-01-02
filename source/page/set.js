@@ -1,7 +1,8 @@
 
 /* ---------- settings, setup check and problem report ---------- */
 const VER='1.1.0',RATED='2026-12-26',SETK='midway-live-settings';
-let cfg={dmg:0,aim:'',over:1,glow:1,letters:1,skill:1,hover:1,zoom:1,cb:0,voice:0},shopSeen=0;
+let cfg={dmg:0,fun:0,aim:'',over:1,glow:1,letters:1,skill:1,hover:1,zoom:1,cb:0,voice:0},shopSeen=0;
+const ratingMode=()=>cfg.fun?2:cfg.dmg;
 function loadCfg(){
   try{
     const stored=JSON.parse(localStorage.getItem(SETK))||{};
@@ -10,6 +11,7 @@ function loadCfg(){
       if(key!=='voice'&&options.some(([v])=>v===stored[key]))cfg[key]=stored[key]
     }
     if([0,1].includes(stored.dmg))cfg.dmg=stored.dmg;
+    cfg.fun=Number(!cfg.dmg&&stored.fun===1);
     if(D.bosses.some(b=>b.n===stored.aim))cfg.aim=stored.aim;
     shopSeen=+localStorage.getItem('midway-live-shop')||0
   }catch{}
@@ -65,7 +67,11 @@ $('#set').addEventListener('click',e=>{
 });
 function tickSet(){if(!setOpen)return;const h=checkHtml();if(h!==ckHtml&&$('#ck'))$('#ck').innerHTML=ckHtml=h}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.m){if(+b.dataset.m!==cfg.dmg){cfg.dmg=+b.dataset.m;applyCfg();dmReset()}}
+  if(b.dataset.m&&+b.dataset.m!==ratingMode()){
+    cfg.dmg=Number(b.dataset.m==='1');
+    cfg.fun=Number(b.dataset.m==='2');
+    applyCfg();dmReset()
+  }
   else if(b.id==='gear'||b.hasAttribute('data-setup'))drawSet(b.hasAttribute('data-setup'));
   else if(b.id==='shut')$('#set').close();
   else if(b.dataset.k){const v=cfg[b.dataset.k]=+b.dataset.v;applyCfg();if(b.className==='swt'){b.setAttribute('aria-checked',!!v);b.dataset.v=v?0:1}else b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}

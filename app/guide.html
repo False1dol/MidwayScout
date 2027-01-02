@@ -489,7 +489,7 @@ const comboFits=s=>comboHeld().every(x=>pair0(x,s).v>=0);
 function comboKey(){
   const b=st.bd?.[st.hero];
   return [st.hero,st.round,st.souvs,st.sg,st.owned,st.augs.map(a=>[a.k,a.r,a.on].join('/')),
-    b?.s,b?.f,b?.route,st.diff,st.gold,st.lives,cfg.dmg,cfg.aim].join('|')
+    b?.s,b?.f,b?.route,st.diff,st.gold,st.lives,cfg.dmg,cfg.fun,cfg.aim,cfg.fun&&st.team.map(a=>a.it)].join('|')
 }
 
 // Resolve conflicting advice once. A clash trumps shared stats, skills and named partners.
@@ -521,7 +521,7 @@ function pair0(a,b){
 // Prefer the most specific observed subset. Never credit an unobserved third piece.
 function comboSamples(ids,required){
   const table=D.results?.h[st.hero],out=[];
-  if(!table||cfg.dmg)return out;
+  if(!table||cfg.dmg||cfg.fun)return out;
   const list=[...new Set(ids)].sort();
   function visit(start,group){
     if(group.length&&(!required||group.includes(required))){
@@ -669,7 +669,12 @@ function comboProfile(id){
   };
   if(id!=='shopkeepers_favor')book?.[7].forEach((x,i)=>item(x,7-i*.6));
   book?.[8].forEach((k,i)=>addAug(k,(k[0]==='s'?5:9)-i*.7));
-  if(combo){
+  if(cfg.fun){
+    // Include observed upgrades only on skills that help trigger this souvenir.
+    for(const k of D.pb?.top?.[id]?.augs||[]){
+      if(parts.has('a:'+k.split(':')[2]))addAug(k,6)
+    }
+  }else if(combo){
     const confidence=combo.runs/(combo.runs+35);
     for(const [x,n] of combo.it)item(x,4+clamp(n*confidence,0,7));
     for(const [k,n] of combo.au)addAug(k,4+clamp(n*confidence,0,7));
@@ -715,8 +720,9 @@ function comboState(){
     scores.set(k,value);
     return value
   };
+  const fun=cfg.fun?funBuild(ids,profile,score,focus):null;
   comboCacheKey=key;
-  return comboCache={ids,groups,gear,profile,score}
+  return comboCache={ids,groups,gear,profile,score,fun}
 }
 function comboReason(k){
   const {first,sources}=comboState().score(k);
@@ -853,7 +859,7 @@ function examples(){
   const key=comboKey();
   if(key===exampleKey)return exampleCache;
   const options=[],choice=exampleGoal(),table=D.builds?.h?.[st.hero];
-  if(!cfg.dmg&&table&&st.souvs.length){
+  if(!cfg.dmg&&!cfg.fun&&table&&st.souvs.length){
     const {ids,profile}=comboState(),available=new Set(pool()),focus=st.bd?.[st.hero]?.f;
     const budget=st.gold+futureGold()*.8;
     for(const s of ids)for(const x of table[s]||[])
@@ -951,7 +957,7 @@ const exampleAugs=x=>Object.entries(x.a).sort(([a,u],[b,v])=>v-u||a.localeCompar
 // Also look in the other direction when a souvenir is offered after the item
 // or upgrade has already been acquired. Never add up independent examples.
 function exampleOffer(s){
-  if(cfg.dmg||!st.augs.length&&!st.owned.length||exampleGoal()==='off'||!comboFits(s)||s==='shopkeepers_favor')return null;
+  if(cfg.dmg||cfg.fun||!st.augs.length&&!st.owned.length||exampleGoal()==='off'||!comboFits(s)||s==='shopkeepers_favor')return null;
   const paths=D.builds?.h?.[st.hero]?.[s];
   if(!paths)return null;
   const candidates=[];
@@ -964,13 +970,193 @@ function exampleOffer(s){
   }
   return candidates.sort((a,b)=>b.v-a.v)[0]
 }
+/* Fun build. Start with the souvenir's mechanics. Use the playbook's top
+   damage runs to help choose where to spend sockets. */
+const funPlan=()=>cfg.fun?comboState().fun:null;
+const funGrowth=id=>D.pb?.eng.find(e=>e[3].includes('shopkeepers_favor'))?.[3].includes(id);
+const funOwn=id=>st.augs.filter(a=>a.k.startsWith('s:'+id+':')).length;
+function funPair(a,b){
+  const pair=pair0(a,b),link=pair.v>0&&pbLink(a,b);
+  return link?{...pair,t:pbCap(link)}:pair
+}
 
-const cfg={dmg:0};
+// Don't ask a player to reconsider a pick already made.
+function funPlay(id){
+  const held={
+    goblins_greed:'Finish small enemies with area spells and spend the extra gold on your next big item.',
+    shopkeepers_favor:'Use your free rerolls to hunt the missing part of one item or extra copies of one upgrade.',
+    old_pebble:'Put the growing base damage into crits, cleaves and skills that copy a single hit.',
+    bottomless_gullet:'Finish a weak enemy with every Catchy Lick. Save one for each captain.',
+    training_scope:'Finish captains with Assassinate, up to five each stage. Line up the pack behind your target.'
+  };
+  return held[id]||pbOf(id)?.[5]||S[id].d
+}
+
+// Start with what is already working. A confirmed pick beats a mouse guess.
+// A manual skill focus keeps the normal skill controls in charge.
+function funBuild(ids,profile,score,focus){
+  if(focus?.startsWith('a:'))return null;
+  const candidates=ids.filter(id=>pbOf(id)&&(id!==st.sg||ids.length===1));
+  if(!candidates.length)return null;
+  const weight=id=>{
+    const book=pbOf(id),top=D.pb.top?.[id],parts=profile(id);
+    const matches=st.augs.filter(a=>a.k[0]==='a'&&parts.has(a.k)).length;
+    const gear=st.owned.filter(x=>parts.has('i:'+x)).length;
+    const growth=funGrowth(id)&&st.round>=9;
+    return (growth?0:Math.min(4,funOwn(id))*4)+Math.min(4,matches)+Math.min(3,gear)
+      +Number(book[0]==='C')*2+Number(['stack','skill','drive'].includes(top?.role))*2
+      +Number(book[6].includes(st.hero))-(id==='shopkeepers_favor'?20:growth?3:0)
+  };
+  const id=candidates.find(s=>focus==='s:'+s)||candidates.sort((a,b)=>weight(b)-weight(a))[0];
+  const book=pbOf(id),top=D.pb.top?.[id],parts=profile(id);
+  const count=funOwn(id),left=Math.max(0,13-st.round),budget=st.gold+futureGold()*.8;
+  // About one targeted souvenir augment every three shops. After four,
+  // or when there isn't time, favor the skill that actually sets it off.
+  const stack=top?.role==='stack'&&count<4&&count+Math.ceil(left/3)>=4;
+  const via=top?.via?.[0];
+  const items=[],upgrades=[],available=pool();
+  const rank=(list,key)=>list.includes(key)?Math.max(1,6-list.indexOf(key)):0;
+  for(const [k,p] of parts){
+    if(p.v<=0)continue;
+    const shared=score(k).sources.some(x=>x.s!==id&&pair0(id,x.s).v>=0);
+    let v=p.v+(shared?3:0);
+    if(k.startsWith('i:')){
+      const x=k.slice(2);
+      if(!available.includes(x)||exampleOwn(x)||teamHas(x)||st.round>13)continue;
+      if(BOOTS.includes(x)&&st.owned.some(y=>BOOTS.includes(y)&&!contains(x,y)))continue;
+      const n=need(x,st.owned);
+      if(!n.cost||n.cost>budget)continue;
+      v+=rank(book[7],x)+(top?.items.includes(x)?3:0)+(p.gate?5:0)+Math.min(4,n.used/700);
+      items.push({x,v})
+    }else if(k.startsWith('s:')||k.split(':').length===4){
+      const a=aug(k);
+      if(a.souv){
+        if(funGrowth(id)&&st.round>=9||top?.role==='stack'&&count>=4)continue;
+        // On setup and team picks, get the effect online and then feed it.
+        v+=stack?20:top?.role==='stack'?-4:count===0?8:count===1?4:0;
+        v-=Math.min(5,exampleCount(k)*2);
+        if(id==='gatling_core'&&count>=3)continue
+      }else{
+        if(a.ab===via)v+=top.role==='skill'?14:6;
+        if(top?.augs.includes(k))v+=3
+      }
+      v+=2*rank(book[8],k);
+      upgrades.push({k,v})
+    }
+  }
+  const gear=[];
+  for(const {x} of items.sort((a,b)=>b.v-a.v)){
+    if(gear.some(y=>contains(x,y)||contains(y,x)||BOOTS.includes(x)&&BOOTS.includes(y)))continue;
+    gear.push(x);
+    if(gear.length===3)break
+  }
+  const picks=upgrades.sort((a,b)=>b.v-a.v).slice(0,3).map(p=>p.k);
+  return {id,items:gear,upgrades:picks,count,stack,
+    via:via&&picks.some(k=>aug(k).ab===via)?via:null}
+}
+
+// Pull a few specific pieces ahead of generic high grades. The caller still
+// applies shop price, sockets, drawbacks and the normal purchase constraints.
+function funRating(k,v,r){
+  const plan=funPlan();
+  if(!plan)return v;
+  const item=k[0]==='i',list=item?plan.items:plan.upgrades;
+  const pos=list.indexOf(item?k.slice(2):k);
+  if(k[0]==='s'){
+    const id=k.split(':')[1];
+    if(funGrowth(id)&&st.round>=9)return Math.min(v,40);
+    if(id===plan.id&&!plan.stack&&D.pb.top?.[id]?.role==='stack'){
+      // A single useful upgrade can still help late. Don't chase four.
+      return plan.count>=4?Math.min(v,70):Math.min(82,Math.max(v,62+5*r))
+    }
+  }
+  if(!list.length||k[0]==='g')return v;
+  // Leave room above strong generic picks without lowering cheap early parts.
+  const base=v>70?70+(v-70)*.6:v;
+  if(pos<0)return base;
+  const target=(item?78:66+6*r)-pos*6;
+  return clamp(Math.max(base,target+v*.18),4,99)
+}
+
+function funWant(){
+  const p=funPlan();
+  if(!p)return null;
+  const target=p.id==='shopkeepers_favor'?st.plan?.find(t=>!exampleOwn(t)):p.items[0];
+  const k=p.upgrades[0];
+  if(target){
+    const part=need(target,st.owned).miss[0];
+    return {id:part||target,name:part&&part!==target?I[part].n+' for '+I[target].n:I[target].n}
+  }
+  return k&&p.id!=='shopkeepers_favor'?{name:funUpgradeName(k)}:null
+}
+
+const funShort=id=>funPlay(id).match(/^.*?[.!?](?=\s|$)/)?.[0]||funPlay(id);
+
+function funOffer(id){
+  const book=pbOf(id),top=D.pb.top?.[id],{ids,fun}=comboState();
+  const pairs=ids.map(s=>({s,...funPair(s,id)})).filter(p=>p.v)
+    .sort((a,b)=>(b.v<0)-(a.v<0)||b.v-a.v);
+  const clash=pairs.some(p=>p.v<0);
+  const reasons=pairs.map(p=>why((p.v<0?'Clashes with ':'With ')+S[p.s].n+'. '+p.t,'tip'));
+  if(clash)return {v:22,why:reasons,set:pairs};
+  const offer=comboOffer(id);
+  const seen=ids.find(s=>D.pb.top?.[s]?.partners.includes(id)||top?.partners.includes(s));
+  if(seen)reasons.push(why('Often paired with '+S[seen].n+' in the playbook’s top damage runs.','stats'));
+  // Reward immediately usable pieces and real interactions more than a
+  // souvenir's standalone upside. A later growth pick has fewer chances.
+  const fit=pairs.reduce((sum,p)=>{
+    const points=p.v*6+(pbLink(id,p.s)?5:0);
+    const weight=p.s===st.sg?.5:ids.length>1&&p.s===fun?.id?1.3:1;
+    return sum+points*weight
+  },0);
+  const build=book[0]==='C'||top?.role==='drive';
+  const timing=funGrowth(id)?st.round>=8?-20:ids.length?-5:5:0;
+  const v=58+Number(build)*5+Number(book[6].includes(st.hero))*4
+    +Number(top?.role==='stack'&&st.round<=3)*3+timing+fit+Number(!!seen)*3+offer.v;
+  return {v:comboRating(v,0,false),set:pairs,why:[...reasons,...offer.why,why(funPlay(id),'tip'),why(book[4],'tip')]}
+}
+
+function funUpgradeName(k){
+  const a=aug(k),first=RN.findIndex((_,r)=>a.l.some(x=>nz(x[1][r])));
+  return a.n+(first>0?' ('+RN[first].toLowerCase()+(first===3?' only':'+')+')':'')
+}
+
+function funProgress(p){
+  const top=D.pb.top?.[p.id];
+  if(p.stack)return 'Stack its own augments. You have '+p.count+' of 4.';
+  if(top?.role==='stack'){
+    return p.count>=4?'Four augments in place. Add ways to trigger it more often.':
+      'Take useful upgrades as they come. A full stack may be out of reach.'
+  }
+  if(p.via&&aug(p.upgrades[0]).ab===p.via){
+    const copies=st.augs.filter(a=>a.k.startsWith('a:'+st.hero+':')&&aug(a.k).ab===p.via).length;
+    return 'Focus upgrades on '+p.via+'. '+(copies>=3?copies+' upgrades in place.':'You have '+copies+' of 3.')
+  }
+  return ''
+}
+
+function funEvidence(id){
+  const top=D.pb.top?.[id];
+  if(top?.stack){
+    const [n,lift]=top.stack;
+    return 'In the playbook, '+n+' players had at least four of its augments. They reached the top tenth for damage '+lift+' times as often as usual.'
+  }
+  if(top?.via){
+    const [skill,withIt,without,n]=top.via;
+    return 'The playbook compared three or more upgrades on '+skill+' with the usual damage. With this souvenir, '+n+' players averaged +'+withIt+'%. Without it, the change was '+(without>0?'+':'')+without+'%.'
+  }
+  return ''
+}
+
+const cfg={dmg:0,get fun(){return st.fun===1}};
+// Manual teammates have no inventory feed.
+const teamHas=()=>false;
 function finVal(id,h){
   const v=finVal0(id,h);
   if(h!==hero()||!st.souvs.length||st.owned.includes(id))return v;
   const q=comboState().score('i:'+id);
-  return exampleRating('i:'+id,clamp(v+q.v+(q.result?.points||0),2,99))
+  const rated=clamp(v+q.v+(q.result?.points||0),2,99);
+  return cfg.fun?funRating('i:'+id,rated):exampleRating('i:'+id,rated)
 }
 function augScore(k,r){
   const b=augScore0(k,r);
@@ -978,13 +1164,15 @@ function augScore(k,r){
   const q=comboState().score(k),reason=comboReason(k),record=comboEvidence(k);
   if(reason)b.why.unshift(why(reason+'.','tip'));
   if(record)b.why.push(why(record,'stats'));
-  b.v=exampleRating(k,clamp(b.v+q.v+(q.result?.points||0)*.7,2,99));
+  const rated=clamp(b.v+q.v+(q.result?.points||0)*.7,2,99);
+  b.v=cfg.fun?funRating(k,rated,r):exampleRating(k,rated);
   return b
 }
 function souvScore(id){
   const b=souvScore0(id);
   if(b.v<=3)return b;
   if(st.souvs.includes(id))return {v:3,why:[why('You already hold this souvenir.','game')]};
+  if(cfg.fun&&pbOf(id))return funOffer(id);
   const offer=comboOffer(id),pairs=comboHeld().map(s=>({s,...pair0(id,s)})).filter(x=>x.v);
   const clash=pairs.some(x=>x.v<0);
   const v=clash?-22:Math.min(30,pairs.reduce((t,x)=>t+x.v*6,0))+offer.v;
@@ -1045,6 +1233,7 @@ const lk=(id,n)=>`<button class="link" data-look="${esc(id)}">${esc(n)}</button>
 function statePanel(){const h=hero();
   return `<section class="panel" aria-label="Your run"><h2>Your run</h2><div class="fields" style="margin-top:8px">
   <label class="w">Hero<select id="hero" data-f="hero">${heroOpts(st.hero)}</select></label>
+  <label class="w">Build goal<select id="guide-goal" data-f="fun"><option value="0">Best to win</option><option value="1" ${cfg.fun?'selected':''}>Fun build</option></select></label>
   <label class="w">Difficulty<select id="diff" data-f="diff">${D.diffs.map((d,i)=>`<option value="${i}" ${i===st.diff?'selected':''}>${d[0]}</option>`).join('')}</select></label>
   <label>Gold<input id="gold" data-f="gold" type="number" inputmode="numeric" min="0" step="50" value="${st.gold}"></label>
   <label>Lives left<input id="lives" data-f="lives" type="number" inputmode="numeric" min="0" max="9" value="${st.lives}"></label></div>
@@ -1069,7 +1258,7 @@ function vRun(){const r=D.rounds[st.round],h=hero();
   const ev=st.offers.map(evalOffer).sort((a,b)=>value(b)-value(a));
   return `<div class="bunt" role="group" aria-label="Stage of the run">${D.rounds.map((x,i)=>`<button id="rd${i}" data-round="${i}" aria-pressed="${i===st.round}" class="${i<st.round?'done':''}" style="--c:var(--a${x.kind==='final'?4:x.act})" title="${esc(x.n)}"><span>${esc(x.n.replace(' Midway Massacre','').replace('Sideshow','Side show'))}</span></button>`).join('')}</div>
   <div class="cols"><div>${statePanel()}</div><div>
-  ${plan(ev)}
+  ${plan(ev)}${guideFun()}
   <section class="panel" aria-label="What are you offered"><h2>What are you offered?</h2>
   <p class="mob sm">${esc(h.n)}, ${fmt(st.gold)} gold, ${st.lives} ${st.lives===1?'life':'lives'}. <button class="link" data-act="jump">Change your run</button></p>
   ${picker('add','Type each shop item, augment, souvenir, life or tome you can choose','For example: maelstrom, hyperstone, amplifier')}
@@ -1083,7 +1272,7 @@ function vRun(){const r=D.rounds[st.round],h=hero();
 function plan(ev){const h=hero();if(!ev.length)return'';let g=st.gold;const souv=ev.filter(e=>e.kind==='Souvenir'),buy=[];
   for(const e of ev){if(e.kind==='Souvenir')continue;if(e.v>=54&&e.c<=g){buy.push(e);g-=e.c}}
   const pin=ev.find(e=>!e.can&&e.v>45),li=[];
-  if(souv.length)li.push(`Take the souvenir <strong>${esc(souv[0].n)}</strong>${souv[1]&&souv[0].v-souv[1].v<4?`. ${esc(souv[1].n)} is nearly as good`:''}.`);
+  if(souv.length&&(!cfg.fun||souv[0].v>=38))li.push(`Take the souvenir <strong>${esc(souv[0].n)}</strong>${souv[1]&&souv[0].v-souv[1].v<4?`. ${esc(souv[1].n)} is nearly as good`:''}.`);
   buy.forEach(e=>li.push(`${e.kind==='Augment'?'Socket':'Buy'} <strong>${esc(e.n)}</strong> for ${fmt(e.c)}.`));
   if(pin&&!buy.includes(pin))li.push(`Pin <strong>${esc(pin.n)}</strong> for the next shop.`);
   const rr=D.rounds[st.round].rr,only=souv.length===ev.length;
@@ -1092,7 +1281,7 @@ function plan(ev){const h=hero();if(!ev.length)return'';let g=st.gold;const souv
     else if(rr&&g>=rr+800)li.push(`You still have ${fmt(g)}. Reroll and look for ${esc(nextWant())}.`);
     if(st.lives<=1&&!ev.some(e=>e.o.k==='x:life')&&g>=LIFE()&&st.round>=3)li.push(`Buy an extra life for ${LIFE()}. You are low.`)}
   return`<section class="do" aria-live="polite"><h2>Do this</h2><ol>${li.map(x=>`<li>${x}</li>`).join('')}</ol></section>`}
-function nextWant(){const want=exampleWant();if(want)return want.name;const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
+function nextWant(){const want=funWant()||exampleWant();if(want)return want.name;const h=hero();const b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];
   return b?`${I[b.n.miss[0]].n} for ${I[b.t].n}`:`a part of ${I[Object.keys(h.si)[0]].n}`}
 function offerHtml(e){const v=verdict(e),a=e.kind==='Augment';
   return`<article class="offer"><div class="top"><h3>${esc(e.n)}</h3><span class="verdict ${v[1]}">${v[0]}</span><span class="dim sm">${e.kind}${e.c?`, ${fmt(e.c)} gold`:', free'}</span></div>
@@ -1104,6 +1293,21 @@ function visitorsNow(){const n=st.round+1,l=D.visitors.filter(v=>v.n==='Crumpy'?
   if(!l.length)return'';return`<section class="panel"><h2>Visitors you may meet</h2><p class="sm dim">Backstage visitors change every run. These can appear at this stage.</p>${l.map(v=>`<details><summary><strong>${esc(v.n)}</strong>: ${esc(visPick(v))}</summary><p>${esc(v.why)} <span class="src">(${v.src==='unconfirmed'?'unconfirmed player reports':v.src==='judgement'?'judgement':SRC[v.src]})</span></p><p class="sm dim">Offers: ${v.o.map(esc).join('; ')}.</p></details>`).join('')}</section>`}
 const boss=b=>`<details><summary><strong>${esc(b.n)}</strong> <span class="dim">${esc(b.as_)}</span></summary><p class="sm dim">${b.note?esc(b.note):b.hp?fmt(b.hp)+' health':'Less health per form'}, ${b.ar} armor, ${b.mr}% magic resistance. Health rises with difficulty.</p><ul class="why">${b.do.map(x=>`<li>${esc(x)}</li>`).join('')}${b.watch.map(x=>`<li><strong>Look out:</strong> ${esc(x)}</li>`).join('')}</ul></details>`;
 
+function guideFun(){
+  if(!cfg.fun)return '';
+  const p=funPlan();
+  if(!p)return '<section class="panel"><h2>Fun build</h2><p>Add the souvenir you rolled under What you hold to see how to play it.</p></section>';
+  const hint=funProgress(p);
+  const next=pbPool(hero()).filter(x=>!st.souvs.includes(x)&&comboFits(x)&&pair0(p.id,x).v>0)
+    .sort((a,b)=>souvScore(b).v-souvScore(a).v)[0];
+  return `<section class="panel fun-plan"><h2>Fun build · ${esc(S[p.id].n)}</h2>
+    <p>${esc(funPlay(p.id))}</p>
+    ${hint?`<p>${esc(hint)}</p>`:''}
+    ${p.upgrades.length?`<h3>Upgrade first</h3><p>${p.upgrades.map(k=>esc(funUpgradeName(k))).join(' · ')}</p>`:''}
+    ${p.items.length?`<h3>Items in reach</h3><p>${p.items.map(x=>lk('i:'+x,I[x].n)).join(' · ')}</p>`:''}
+    ${next&&st.round<13?`<p><strong>If offered</strong> ${lk('v:'+next,S[next].n)}. ${esc(funPair(p.id,next).t)}</p>`:''}
+    </section>`
+}
 function guideExamples(){
   const {active,options,selected}=examples();
   if(!options.length)return '';
@@ -1149,15 +1353,15 @@ function vBuild(){const h=hero(),reach=st.gold+futureGold();
     const parts=[...context.profile(id)].sort(([a,x],[b,y])=>y.v-x.v+context.score(b).v-context.score(a).v);
     const it=parts.filter(([k,x])=>k.startsWith('i:')&&x.v>0&&available.includes(k.slice(2))&&!st.owned.includes(k.slice(2))).slice(0,3).map(([k])=>I[k.slice(2)].n);
     const a=parts.filter(([k])=>k.split(':').length>=3&&augScore(k,2).v>16).slice(0,3).map(([k])=>aug(k).n);
-    const next=partners.filter(s=>!held.includes(s)&&pair0(id,s).v>0&&held.every(x=>pair0(x,s).v>=0)).sort((x,y)=>pair0(id,y).v-pair0(id,x).v||souvScore(y).v-souvScore(x).v).slice(0,3);
+    const next=partners.filter(s=>!(cfg.fun&&st.round>=13)&&!held.includes(s)&&pair0(id,s).v>0&&held.every(x=>pair0(x,s).v>=0)).sort((x,y)=>pair0(id,y).v-pair0(id,x).v||souvScore(y).v-souvScore(x).v).slice(0,3);
     const result=comboResult(comboSamples([...held,id],id),'',context.gear);
-    return `<div class="offer"><h3>${lk('v:'+id,S[id].n)}</h3><p>${esc(pbOf(id)?.[5]||S[id].d)}</p>
+    return `<div class="offer"><h3>${lk('v:'+id,S[id].n)}</h3><p>${esc(cfg.fun?funPlay(id):pbOf(id)?.[5]||S[id].d)}</p>
       ${it.length?`<p><strong>Items</strong> ${esc(it.join(', '))}</p>`:''}
       ${a.length?`<p><strong>Augments</strong> ${esc(a.join(', '))}</p>`:''}
       ${next.length?`<p><strong>Pairs with</strong> ${next.map(s=>lk('v:'+s,S[s].n)).join(', ')}</p>`:''}
       ${result?`<p class="sm dim">${esc(comboRecord(result))}</p>`:''}</div>`
   });
-  return`<div class="cols"><div>${statePanel()}</div><div><section class="panel"><h2>${esc(h.n)}</h2><p class="dim sm">${ATTR[h.attr]}, ${h.atk}. Wins ${h.win}% of all runs and ${h.pk}% on Puppet King.</p><p>${esc(h.plan)}</p><p><strong>Start:</strong> ${esc(h.start)}</p><p><strong>Look out:</strong> ${esc(h.watch)}</p>${skills(h)}</section>
+  return`<div class="cols"><div>${statePanel()}</div><div>${guideFun()}<section class="panel"><h2>${esc(h.n)}</h2><p class="dim sm">${ATTR[h.attr]}, ${h.atk}. Wins ${h.win}% of all runs and ${h.pk}% on Puppet King.</p><p>${esc(h.plan)}</p><p><strong>Start:</strong> ${esc(h.start)}</p><p><strong>Look out:</strong> ${esc(h.watch)}</p>${skills(h)}</section>
   ${guideExamples()}<section class="panel"><h2>${held.length?'Build around your souvenirs':'Combinations to aim for'}</h2>${combos.join('')}</section>
   <div class="two"><section class="panel"><h2>Main items</h2>${core.map(row).join('')}</section><section class="panel"><h2>Other antiques in your pool</h2><p class="sm dim">Not among the ten most common buys, so the order here follows how well the stats fit.</p>${ants.map(row).join('')||'<p>All of your antiques are already listed as main items.</p>'}</section></div>
   <section class="panel"><h2>Small parts worth keeping</h2><p class="sm dim">Parts that lead to several good items for this hero.</p><div class="scroll"><table><tr><th>Part</th><th class="n">Gold</th><th>Leads to</th></tr>${pr.map(([k,u])=>`<tr><td>${lk('i:'+k,I[k].n)}</td><td class="n">${fmt(cost(k))}</td><td>${esc(u.slice().sort((a,b)=>finVal(b,h)-finVal(a,h)).slice(0,4).map(t=>I[t].n).join(', '))}</td></tr>`).join('')}</table></div></section>

@@ -24,7 +24,7 @@ function pbPartners(id,h){const P=pbPool(h),l=pbOf(id)[9].filter(([s])=>P.includ
 // measured on this hero: do its own augments pay, or are they better spent on skills
 function pbRoad(id){const r=svRow(id,hero())?svRoad(id):null;if(!r)return'';if(r.late)return'There is no time left to collect four of its own augments. Take one or two if they come.';if(r.v===2)return`You have ${r.n} of 4 of its own augments. ${svSrc(r)}: with four about ${dmPct(r.all)} damage, ${dmPct(r.boss)} in boss rounds.`;return r.g<=-3?'On this hero, augments on your best skills gave more damage than its own.':''}
 // ---- while playing: the souvenirs you hold
-function pbMain(){const a=st.souvs.filter(pbOf),c=a.filter(x=>x!==st.sg),l=c.length&&!a.includes(pb.live)?c:a;if(pb.live&&l.includes(pb.live))return pb.live;const f=bdFocus()?.id||svBest()?.s||cmBest()?.id;if(l.includes(f))return f;const e={yes:2,mid:1,no:0},k={C:2,S:1,W:1,T:0};return l.slice().sort((a,b)=>e[pbOf(b)[1]]*2+k[pbOf(b)[0]]-e[pbOf(a)[1]]*2-k[pbOf(a)[0]])[0]||''}
+function pbMain(){const a=st.souvs.filter(pbOf),c=a.filter(x=>x!==st.sg),l=c.length&&!a.includes(pb.live)?c:a;if(pb.live&&l.includes(pb.live))return pb.live;const f=funPlan()?.id||bdFocus()?.id||svBest()?.s||cmBest()?.id;if(l.includes(f))return f;const e={yes:2,mid:1,no:0},k={C:2,S:1,W:1,T:0};return l.slice().sort((a,b)=>e[pbOf(b)[1]]*2+k[pbOf(b)[0]]-e[pbOf(a)[1]]*2-k[pbOf(a)[0]])[0]||''}
 function pbTogether(l){
   const matches=[];
   for(const [i,a] of l.entries())for(const b of l.slice(i+1)){
@@ -38,7 +38,7 @@ function pbTogether(l){
 // The three highlighted pieces come from one win. Show the entire known
 // loadout separately, so one player's exact item list isn't a shopping list.
 function publicBuildHtml(){
-  if(cfg.dmg||!comboHeld().length||!live.on&&!live.shop&&!live.choice)return '';
+  if(cfg.dmg||cfg.fun||!comboHeld().length||!live.on&&!live.shop&&!live.choice)return '';
   const {options,active,automatic,selected}=examples(),choice=exampleGoal();
   if(!options.length)return card('Public builds','<p class="sm">No standout win matched this hero and souvenir. Your plan uses the available combinations and game mechanics.</p>');
   const opt=(id,t)=>`<option value="${esc(id)}" ${choice===id?'selected':''}>${esc(t)}</option>`;
@@ -85,11 +85,33 @@ function publicLibrary(id,h){
     ${publicLoadout(x,false)}</details>`).join('')}`
 }
 
+// Keep browsing tabs independent of the build used by the shop and overlay.
+function funCard(p,ids){
+  const {id,upgrades}=p;
+  const items=p.items.filter(x=>!I[x].p||planAll().some(q=>q.t===x));
+  const hint=funProgress(p),proof=funEvidence(id);
+  const next=st.round<13&&allSouv().find(x=>x.q.v>=55&&x.q.set?.some(y=>y.s===id&&y.v>0));
+  const row=(pic,name,detail)=>`<div class="set">${pic}<p class="sm"><b>${esc(name)}</b>${detail?'<br>'+esc(detail):''}</p></div>`;
+  const body=`<div class="cmh">${vP(id)}<div><p class="cmn">${esc(S[id].n)}</p>
+    <p class="sm">${id===st.sg?'Unconfirmed pick':mine().f==='s:'+id?'Your pick':'Auto'} · ${PBK[pbOf(id)[0]]}</p></div></div>
+    <p class="cmw">${esc(funPlay(id))}</p><p class="sm">${esc(pbOf(id)[4])}</p>
+    ${ids.length>1?pbTogether(ids):''}
+    ${upgrades.length||hint?'<h3 class="rh">Upgrade first</h3>':''}
+    ${hint?`<p class="sm run-tip">${esc(hint)}</p>`:''}
+    ${upgrades.map(k=>row(augPic(k),funUpgradeName(k),exampleCount(k)?exampleCount(k)+' in your build':'')).join('')}
+    ${items.length?'<h3 class="rh">Items in reach</h3>':''}
+    ${items.map(x=>row(iP(x),I[x].n,fmt(need(x,st.owned).cost)+' gold to finish · '+comboReason('i:'+x))).join('')}
+    ${next?'<h3 class="rh">If offered</h3>'+row(vP(next.x),S[next.x].n,next.q.set.find(y=>y.s===id).t):''}
+    ${proof?`<details class="public-example"><summary>What the playbook found</summary><p class="sm">${esc(proof)} These are patterns in recorded runs.</p></details>`:''}`;
+  return card('Fun build',body,'pb combo-plan fun-plan')
+}
+
 // The plan always follows the whole build. Tabs below it only change which
 // souvenir's mechanics are open. Describe subsets and records as such.
 function pbPlan(){
   const {ids,score,groups,gear}=comboState();
   if(!ids.length||!live.on&&!live.shop&&!live.choice)return '';
+  if(funPlan())return funCard(funPlan(),ids);
   const h=hero(),plan=planAll(),match=comboResult(groups,'',gear);
   const items=plan.filter(x=>(score('i:'+x.t).v>0||exampleBoost('i:'+x.t))).slice(0,3);
   const skills=augBest().filter(x=>x.k[0]==='a'&&(score(x.k).v>0||exampleBoost(x.k))).slice(0,3);
@@ -97,7 +119,7 @@ function pbPlan(){
   const proof=[];
   if(ids.includes('shopkeepers_favor'))proof.push('Use the free rerolls from Shopkeeper\'s Favor to find parts for your next item or upgrades for your best skill.');
   if(match)proof.push(comboRecord(match));
-  if(!cfg.dmg&&ids.length>1&&(!match||match.ids.length<ids.length))proof.push('Too few public finales to rate the full set together.');
+  if(!cfg.fun&&!cfg.dmg&&ids.length>1&&(!match||match.ids.length<ids.length))proof.push('Too few public finales to rate the full set together.');
   const trio=D.pb?.trio?.[h.id];
   if(trio&&trio[0].every(s=>ids.includes(s))){
     proof.push(trio[1]);
@@ -115,10 +137,10 @@ function pbPlan(){
     +(next?`<h3 class="rh">If offered</h3><div class="set">${svP(next.x,{t:next.T,why:next.q.why})}<p class="sm"><b>${esc(S[next.x].n)}</b><br>${esc(next.q.why[0].t)}</p></div>`:'');
   return card('Your souvenir plan',body,'pb combo-plan')
 }
-function pbHtml(){if(!D.pb||!live.on&&!live.shop&&!live.choice)return'';const l=st.souvs.filter(pbOf),m=pbMain();if(!m)return'';const r=pbOf(m),f=mine().f==='s:'+m,road=pbRoad(m);
+function pbHtml(){if(!D.pb||!live.on&&!live.shop&&!live.choice)return'';const l=st.souvs.filter(pbOf),m=pbMain();if(!m)return'';const r=pbOf(m),f=mine().f==='s:'+m,road=cfg.fun?'':pbRoad(m);
   return card(l.length>1?'How to play your souvenirs':'How to play your souvenir',`${l.length>1?`<div class="pbt" role="group" aria-label="Souvenir">${l.map(s=>`<button data-pbl="${s}" aria-pressed="${s===m}" title="${tip(S[s].n)}">${vP(s)}</button>`).join('')}</div>`:''}
-  <div class="cmh">${vP(m)}<div><p class="cmn">${esc(S[m].n)}</p>${pbEv(r)}<span class="sm"> ${pbDmg(r)}</span></div></div>${m===st.sg?`<p class="sm">Assumed from your mouse, not seen on the screen yet. <button class="lkb" data-nosv="${m}">Not mine</button></p>`:''}<p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>${pwHtml()||pbBuild(m,hero(),true)}${road?`<p class="sm" style="margin-top:10px">${esc(road)}</p>`:''}
-  ${f||!svRoad(m)?.late?`<button class="fcx" data-bf="s:${m}" aria-pressed="${f}">${f?'Building around it. Click to stop':'Build around it'}</button>`:''}`,'pb')}
+  <div class="cmh">${vP(m)}<div><p class="cmn">${esc(S[m].n)}</p>${cfg.fun?`<span class="sm">${PBK[r[0]]}</span>`:`${pbEv(r)}<span class="sm"> ${pbDmg(r)}</span>`}</div></div>${m===st.sg?`<p class="sm">Assumed from your mouse, not seen on the screen yet. <button class="lkb" data-nosv="${m}">Not mine</button></p>`:''}${cfg.fun?(m===funPlan()?.id?'':`<p class="cmw">${esc(funPlay(m))}</p>`):`<p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>`}${pwHtml()||pbBuild(m,hero(),true)}${road?`<p class="sm" style="margin-top:10px">${esc(road)}</p>`:''}
+  ${cfg.fun||f||!svRoad(m)?.late?`<button class="fcx" data-bf="s:${m}" aria-pressed="${f}">${f?'Building around it. Click to stop':'Build around it'}</button>`:''}`,'pb')}
 // ---- a souvenir choice: what each one on offer could do
 function pbOffer(){
   if(!D.pb||adv.mode!=='choice'||!live.choice?.souv)return '';
@@ -127,20 +149,21 @@ function pbOffer(){
     const r=pbOf(e.id);
     const pairs=(e.set||[]).map(x=>`<p class="sm${x.v<0?' bad':''}"><b>${esc(S[x.s].n)}</b> ${esc(x.t)}</p>`).join('');
     const evidence=comboOffer(e.id).why.map(w=>`<p class="sm">${esc(w.t)}</p>`).join('');
-    return `<div class="set pbo">${svP(e.id)}<div><p><b>${esc(S[e.id].n)}</b> ${pbEv(r)}</p><p>${esc(r[4])}</p>${pairs}${evidence}</div></div>`
+    return `<div class="set pbo">${svP(e.id)}<div><p><b>${esc(S[e.id].n)}</b> ${cfg.fun?PBK[r[0]]:pbEv(r)}</p><p>${esc(cfg.fun?funPlay(e.id):r[4])}</p>${pairs}${evidence}</div></div>`
   }).join(''),'pbs')
 }
 // ---- the whole playbook
 function pbRow(id,h){const r=pbOf(id),open=pb.id===id,d=r[11].map((v,i)=>v==null?'':`${['none','one','two to three','four or more'][i]} ${pbSg(v)}`).filter(Boolean);
-  return`<div class="rn1${open?' open':''}"><button class="pbh" data-pb="${id}" aria-expanded="${open}">${vP(id)}<span><b>${esc(S[id].n)}${arw(lvN(r[3],4,12),pbDmg(r))}</b><small>${PBK[r[0]]}${h.id===st.hero&&st.souvs.includes(id)?', you hold it':''}</small></span><span class="pbw">${esc(r[4])}</span>${glyph(open?'E70E':'E70D')}</button>${open?`<div class="rnb"><p class="cmw">${esc(r[5])}</p><p class="sm">Watch out: ${esc(r[10])}</p>${publicLibrary(id,h)}${pbBuild(id,h,h.id===st.hero)}${pbPartners(id,h)}
+  return`<div class="rn1${open?' open':''}"><button class="pbh" data-pb="${id}" aria-expanded="${open}">${vP(id)}<span><b>${esc(S[id].n)}${cfg.fun?'':arw(lvN(r[3],4,12),pbDmg(r))}</b><small>${PBK[r[0]]}${h.id===st.hero&&st.souvs.includes(id)?', you hold it':''}</small></span><span class="pbw">${esc(r[4])}</span>${glyph(open?'E70E':'E70D')}</button>${open?`<div class="rnb"><p class="cmw">${esc(cfg.fun?funPlay(id):r[5])}</p>${cfg.fun?`<p class="sm">${esc(funEvidence(id))}</p>`:`<p class="sm">Watch out: ${esc(r[10])}</p>`}${publicLibrary(id,h)}${pbBuild(id,h,h.id===st.hero)}${pbPartners(id,h)}
     ${!S[id].h&&r[6].length?`<h3 class="rh">Best heroes</h3><div class="row">${r[6].map(x=>`<span class="al" title="${esc(H[x].n)}">${img('h_'+x,H[x].n)}</span>`).join('')}</div>`:''}<h3 class="rh">What runs show</h3><p class="sm">${pbNum(r)}. Best: ${r[12][1]} million by ${esc(H[r[12][0]]?.n||'')}.${d.length>1?` Damage by number of its own augments: ${d.join(', ')}.`:''}</p><h3 class="rh">What it does</h3><p class="sm">${esc(S[id].d)}</p></div>`:''}</div>`}
-function pbookHtml(){const h=H[pb.hero]||hero(),P=pbPool(h),q=pb.q.trim().toLowerCase(),t=D.pb.trio[h.id],l=P.filter(x=>!q||[S[x].n,S[x].d,...pbOf(x).slice(4,6)].join(' ').toLowerCase().includes(q)).sort((a,b)=>pbOf(b)[3]-pbOf(a)[3]);
+function pbookHtml(){const h=H[pb.hero]||hero(),P=pbPool(h),q=pb.q.trim().toLowerCase(),t=D.pb.trio[h.id],l=P.filter(x=>!q||[S[x].n,S[x].d,...pbOf(x).slice(4,6)].join(' ').toLowerCase().includes(q)).sort((a,b)=>cfg.fun?S[a].n.localeCompare(S[b].n):pbOf(b)[3]-pbOf(a)[3]);
   const group=id=>{
+    if(cfg.fun)return pbOf(id)[0];
     if(cfg.dmg)return pbOf(id)[1];
     const paths=D.builds?.h?.[h.id]?.[id];
     return paths?.some(exampleRepeated)?'yes':paths?.length?'mid':'no'
   };
-  const labels=cfg.dmg?PBE:{yes:'Repeated standout builds',mid:'Individual examples',no:'No standout example yet'};
+  const labels=cfg.fun?PBK:cfg.dmg?PBE:{yes:'Repeated standout builds',mid:'Individual examples',no:'No standout example yet'};
   const sec=(k,n)=>{const x=l.filter(y=>group(y)===k);return x.length?`<h2 class="pbg">${n} <small>${x.length}</small></h2>${x.map(y=>pbRow(y,h)).join('')}`:''};
   return`<div class="rns1"><div class="bh pbb">${img('h_'+h.id,h.n)}<select id="pbh" aria-label="Hero">${Object.keys(H).sort((a,b)=>H[a].n<H[b].n?-1:1).map(x=>`<option value="${x}"${x===h.id?' selected':''}>${esc(H[x].n)}</option>`).join('')}</select><input id="pbq" type="search" placeholder="Search souvenirs" aria-label="Find a souvenir" autocomplete="off" spellcheck="false" value="${esc(pb.q)}"></div>
   ${t&&!q?card(`Three that go together on ${esc(h.n)}`,`<div class="set">${t[0].map(s=>svP(s,{has:h.id===st.hero&&st.souvs.includes(s)})).join('<i>+</i>')}<p class="sm">${esc(t[1])} ${t[3]==null?`Theory: ${t[2]?`only ${t[2]} ${t[2]===1?'player':'players'}`:'no player'} held two of them.`:`${t[2]} players held two or more of them: ${pbSg(t[3])} damage.`}</p></div>`):''}

@@ -209,7 +209,12 @@ function prepTip(){const r=st.round,g=r>=4&&r<=12?oldGem():null,b=r>=10&&r<=11?b
 function pickVisitor(ch){const h=hero(),t=n=>ch.cards.find(c=>c.t===n);let c=null,why_='',item=null;const r=st.round;
   const V=D.visitors.find(v=>v.n===ch.who),note=V?V.why:'';
   switch(ch.who){
-    case'Crumpy':c=r>=8?t('Legendary Souvenir Augment')||t('Rare Souvenir Augment')||t('Receive a random souvenir'):t('Receive a random souvenir')||t('Legendary Souvenir Augment')||t('Rare Souvenir Augment');break;
+    case'Crumpy':
+      if(funPlan()?.stack){
+        c=t('Legendary Souvenir Augment')||t('Rare Souvenir Augment');
+        if(c){why_='A chance to stack another upgrade on '+S[funPlan().id].n+'.';break}
+      }
+      c=r>=8?t('Legendary Souvenir Augment')||t('Rare Souvenir Augment')||t('Receive a random souvenir'):t('Receive a random souvenir')||t('Legendary Souvenir Augment')||t('Rare Souvenir Augment');break;
     case'Pogo':c=t('Augment Upgrader');break;
     case'Tubby':c=t(visPick(V)==='Grow'?'Grow Augment':'Shrink Augment');break;
     case'Zappy':c=t('Take the Gold');break;
@@ -338,7 +343,8 @@ function nextSkill(){
     const bonus=Math.max(...[h.sk.n[i],alt[i]].filter(Boolean).map(n=>{
       if(bdFocus()?.k==='a:'+n)return 20;
       const q=comboState().score('a:'+abIdx(n));
-      return exampleBoost('a:'+abIdx(n))+(q.v?Math.max(0,q.v+(q.result?.points||0)*.45):0)
+      const bonus=funPlan()?.via===n?8:exampleBoost('a:'+abIdx(n));
+      return bonus+(q.v?Math.max(0,q.v+(q.result?.points||0)*.45):0)
     }));
     return {name,available:live.level>=2*slots[i].level+1,bonus,v:bonus-index*2}
   }).filter(x=>x.available).sort((a,b)=>b.v-a.v);
@@ -346,6 +352,6 @@ function nextSkill(){
 }
 // what a purchase leads to: the best item that still needs it
 function goalOf(id){const h=hero();if(!I[id])return null;let b=null;for(const x of targets(id,h)){if(x.t===id||st.owned.includes(x.t))continue;const a=need(x.t,st.owned).cost,z=need(x.t,[...st.owned,id]).cost;if(a<=z)continue;const v=x.v*(.66+.32*(1-z/(need(x.t,[]).cost||1)));if(!b||v>b.v)b={t:x.t,v}}return b?b.t:null}
-function wantId(){const want=exampleWant();if(want)return want.id||null;const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
+function wantId(){const want=funWant()||exampleWant();if(want)return want.id||null;const h=hero(),b=pool(h).filter(t=>!st.owned.includes(t)).map(t=>({t,n:need(t,st.owned)})).filter(x=>x.n.used>0&&x.n.miss.length).sort((a,b)=>finVal(b.t,h)-finVal(a.t,h))[0];return b?b.n.miss[0]:null}
 // the ways to go from here: how good the finished item is for this hero, souvenirs and items, and how close it is
 function builds(){const h=hero(),reach=st.gold+futureGold();return pool(h).filter(t=>!st.owned.includes(t)&&I[t].p).map(t=>{const n=need(t,st.owned),p=n.used/((n.used+n.cost)||1);return{t,n,p,v:clamp(finVal(t,h)*(n.cost>reach?.7:.5+.5*soon(n.cost))+p*12,2,99)}}).sort((a,b)=>b.v-a.v)}

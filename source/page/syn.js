@@ -75,6 +75,7 @@ function lifeVal(){const l=st.lives,r=st.round;if(r>=13)return l<=1?97:l===2?50:
   if(l<=0)return (r===3&&st.gold>=900)||(r===8&&st.gold>=2500)?92:55;return l===1?34:18}
 function pair(a,b){
   const p=pair0(a,b);
+  if(cfg.fun)return funPair(a,b);
   if(p.v<0||a===b)return p;
   if(cfg.dmg){
     const m=Math.round(dmPair(a,b));
@@ -91,7 +92,7 @@ function pair(a,b){
 const poolS=h=>[...new Set([...h.so,...h.fx])].filter(x=>S[x]);
 let siKey='',si={};
 // how good a souvenir is alone on this hero
-function solo(id){const k=[st.hero,st.round,st.diff,cfg.dmg,cfg.aim].join('|');if(k!==siKey){siKey=k;si={}}return si[id]??=(()=>{const keep=[st.souvs,st.augs,st.owned];st.souvs=[];st.augs=[];st.owned=[];try{return souvScore1(id).v}finally{[st.souvs,st.augs,st.owned]=keep}})()}
+function solo(id){const k=[st.hero,st.round,st.diff,cfg.dmg,cfg.fun,cfg.aim].join('|');if(k!==siKey){siKey=k;si={}}return si[id]??=(()=>{const keep=[st.souvs,st.augs,st.owned];st.souvs=[];st.augs=[];st.owned=[];try{return cfg.fun&&pbOf(id)?funOffer(id).v:souvScore1(id).v}finally{[st.souvs,st.augs,st.owned]=keep}})()}
 let bsKey='',bs_=null;
 // Score completions against every held souvenir. Never suggest a future piece
 // that clashes with anything already held, even when that piece isn't on the tile.
@@ -144,9 +145,10 @@ function setVal(id){
   return {v:clamp(v,-32,30),w:w.sort((a,b)=>(b.v<0)-(a.v<0)||b.v-a.v)}
 }
 function souvScore(id){
-  const b=souvScore1(id);
+  const b=cfg.fun?souvScore0(id):souvScore1(id);
   if(b.v<=3)return b;
   if(st.souvs.includes(id))return {v:3,why:[why('You already hold this souvenir.','game')]};
+  if(cfg.fun&&pbOf(id))return funOffer(id);
   const s=setVal(id),offer=comboOffer(id),clash=s.w.some(x=>x.v<0);
   const extra=offer.v+bdSouv(id)+cmSouv(id);
   const v=comboRating(b.v,s.v+(clash?Math.min(0,extra):extra),clash);
@@ -176,7 +178,8 @@ function augScore(k,r){const b=augBase(k,r);if(b.v<=16)return b;const a=aug(k),h
   // and the skill itself is fed by what you hold
   const s=a.ab?skills(h).find(x=>x.n===a.ab):null,nd=s?s.w:a.souv?sNeed(a.souv):null;if(nd){let f=0;for(const x of hl)if((x.i&&I[x.i].p)||(x.s&&x.s!==a.souv))f+=dot(nd,x.g);v+=clamp(f*1.6,-3,8)*(.5+.17*r)}
   const tm=cfg.dmg?{v:0,p:[]}:augTeam(k,r),tw=teamWhy(tm.p,1.8);v+=tm.v;if(tw)b.why.unshift(why(tw+'.','tip'));
-  return{v:exampleRating(k,clamp(bdAugV(a,r,b.v+v),2,99)),why:w.length?[why(`Goes with your ${[...new Set(w)].slice(0,3).join(', ')}.`,'tip'),...b.why]:b.why}}
+  const rated=clamp(bdAugV(a,r,b.v+v),2,99);
+  return{v:cfg.fun?funRating(k,rated,r):exampleRating(k,rated),why:w.length?[why(`Goes with your ${[...new Set(w)].slice(0,3).join(', ')}.`,'tip'),...b.why]:b.why}}
 // an augment for one of the souvenirs you have, which one is not known: the middle of what it could be; early on another souvenir is worth more
 function souvAug(r){const v=st.souvs.flatMap(s=>(S[s]?.g||[]).map((g,i)=>augScore('s:'+s+':'+i,r).v));return v.length?v.reduce((a,b)=>a+b,0)/v.length-(st.round<8?10:0):4}
 const TN='SABCD',tierNo=v=>v>=77?0:v>=67?1:v>=55?2:v>=42?3:4,tierL=v=>TN[tierNo(v)];

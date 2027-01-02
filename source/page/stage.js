@@ -16,7 +16,7 @@ const legend=()=>`<div class="lg">
   <span><i class="lit"></i></span><p>Recommended now or in the shop</p>
 </div>`;
 // how much an item or souvenir moves the result against the average one of this hero: measured damage, or win rate in points
-function eff(kind,id){const h=hero();if(cfg.dmg){const m=dmTable(kind,h)[id];if(!m)return null;const x=Math.round(dmNow(m));return{n:lvN(x,2,7),t:`${x<0?'−':'+'}${Math.abs(x)}% damage`}}
+function eff(kind,id){if(cfg.fun)return null;const h=hero();if(cfg.dmg){const m=dmTable(kind,h)[id];if(!m)return null;const x=Math.round(dmNow(m));return{n:lvN(x,2,7),t:`${x<0?'−':'+'}${Math.abs(x)}% damage`}}
   const s=(kind==='i'?h.si:h.ss)?.[id];if(!s)return null;const x=shrink(h,s);return{n:lvN(x,.7,2.2),t:`${x<0?'−':'+'}${Math.abs(x).toFixed(1)}% win rate`}}
 function effC(c){const id=c.id||'';if(id.startsWith('v:'))return eff('s',id.slice(2));if(/^[as]:/.test(id)){const e=augGain(id,c.augs?.[0]?.r??0);return e?{n:lvN(e,10,35),t:`skill about ${Math.round(e)}% stronger`}:null}const g=c.gain?.[0];return g&&I[g]?eff('i',g)||eff('i',goalOf(g)):null}
 // never a down arrow beside an S or A, nor beside what the guide recommends: the advice has already weighed it
@@ -76,7 +76,7 @@ function shopStage(){
 function aimRow(id){const n=need(id,st.owned),x={t:id,cost:n.cost};return`<div class="aimr"><span class="p" title="${tip(I[id].n,itemScore(id).why)}">${iP(id)}${tb(tierL(finVal(id,hero())))}</span><div><b>${esc(I[id].n)}</b><div class="parts">${partsHtml(id)}</div>${goalRow(x)}<p class="rs">${coin}${n.cost<=st.gold?'You can pay for all of it':`${fmt(n.cost-st.gold)} more gold`}</p></div>${aw(eff('i',id),'S')}</div>`}
 function souvStage(){const l=adv.why_||[],c=live.choice;
   return stg('take','Take this souvenir',`<span class="after">${esc(c.who||'')}</span>`,`<div class="hand sv3">${l.map((e,i)=>{const r=D.pb&&e.id?pbOf(e.id):null,E=e.id&&eff('s',e.id),best=e.set?.[0],w=best?[best.v,best.s,best.t]:null;
-    return`<article class="bc vc${i?'':' one'}" title="${tip(e.n,e.why)}"><span class="p">${e.id?vP(e.id):st.souvs.length?vP(st.souvs[st.souvs.length-1]):`<span class="ph sym">${ico('l')}</span>`}${tb(souvT(e.v))}</span><div class="sb"><b>${esc(e.n)}</b>${r&&!i?`<p class="rs">${esc(best?.t||r[4].match(/^.*?[.!?](?=\s|$)/)?.[0]||r[4])}</p>`:''}${e.pen?`<p class="pen">${eye([e.pen])}${esc(e.pen)}</p>`:''}<div class="ln">${aw(E,i?souvT(e.v):'S')}${w?`<span class="to${w[0]<0?' no':''}" title="${tip((w[0]<0?'Works against ':'Works with ')+S[w[1]].n,[w[2]])}">${ico(w[0]<0?'x':'h',w[0]<0?'against':'with')}${vP(w[1])}</span>`:e.id?withP(e).replace('>+ ',`>${ico('h','with')}`):''}</div></div></article>`}).join('')}</div>`)}
+    return`<article class="bc vc${i?'':' one'}" title="${tip(e.n,e.why)}"><span class="p">${e.id?vP(e.id):st.souvs.length?vP(st.souvs[st.souvs.length-1]):`<span class="ph sym">${ico('l')}</span>`}${tb(souvT(e.v))}</span><div class="sb"><b>${esc(e.n)}</b>${r&&(cfg.fun||!i)?`<p class="rs">${esc(best?.t||(cfg.fun?funShort(e.id):r[4].match(/^.*?[.!?](?=\s|$)/)?.[0]||r[4]))}</p>`:''}${e.pen?`<p class="pen">${eye([e.pen])}${esc(e.pen)}</p>`:''}<div class="ln">${aw(E,i?souvT(e.v):'S')}${w?`<span class="to${w[0]<0?' no':''}" title="${tip((w[0]<0?'Works against ':'Works with ')+S[w[1]].n,[w[2]])}">${ico(w[0]<0?'x':'h',w[0]<0?'against':'with')}${vP(w[1])}</span>`:e.id?withP(e).replace('>+ ',`>${ico('h','with')}`):''}</div></div></article>`}).join('')}</div>`)}
 function visitStage(){const[a,b,c]=adv.lines;return stg('take',adv.lines.length>1&&/^Leave/.test(b?.[1]||'')?'Leave':/^Your choice/.test(b?.[1]||'')?'Your choice':'Take',`<span class="after">${esc(a?.[1]||'')}</span>`,`<p class="say">${adv.give?iP(adv.give):''}${esc(b?.[1]||'')}</p>${c?`<p class="note">${esc(c[1])}</p>`:''}`)}
 const TY={magic:['mag','Mostly magic'],physical:['d','Mostly hits'],both:['boss','Magic and hits']};
 function bossStage(){const b=live.boss,q=bossPrep(),t=q?.known&&q.l[0]===b?TY[q.t]:null;return stg('boss',esc(b.n),t?`<span class="after">${ico(t[0])}${t[1]}</span>`:'',`<ul class="do">${b.do.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}${b.watch.slice(0,1).map(x=>`<li class="w">${arw(-1,'Watch out')}${esc(x)}</li>`).join('')}</ul>`)}
@@ -126,6 +126,22 @@ function castPanel(){if(!D.fc)return'';const c=fcCur(),l=c.last;if(!l||c.shut)re
   return pan('Damage forecast',`<div class="ft fcx1"><b class="big">${big(l.md)}</b><div class="fcb" role="img" aria-label="Likely between ${fcNum(l.lo)} and ${fcNum(l.hi)}. The middle run deals ${fcNum(m)}." title="Likely ${fcNum(l.lo)} to ${fcNum(l.hi)}. The thin line is the middle run, ${fcNum(m)}."><i style="left:${X(l.lo)};width:calc(${X(l.hi)} - ${X(l.lo)})"></i><b style="left:${X(l.md)}"></b><u style="left:${X(m)}"></u></div></div>`,'fcp')}
 // The main decision stays in view. Each supporting panel can move below
 // the disclosure when space runs out, and remains available in the same order.
+// Keep the play and next upgrade visible even when the diagrams are folded.
+function funLive(){
+  const p=funPlan();
+  if(!p)return '';
+  const upgrade=p.upgrades[0],hint=funProgress(p);
+  const roll=p.id==='shopkeepers_favor'&&funWant();
+  const next=roll?'Reroll for '+roll.name:upgrade?'Look for '+funUpgradeName(upgrade):
+    p.items.length?'Build toward '+I[p.items[0]].n:'';
+  const label=p.id===st.sg?' · Unconfirmed':'';
+  return `<section class="fun-live">
+    ${vP(p.id)}
+    <div><h2>${esc(S[p.id].n+label)}</h2><p>${esc(funPlay(p.id))}</p></div>
+    ${next||hint?`<div class="fun-next">${next?`<b>${esc(next)}</b>`:''}${hint?`<p>${esc(hint)}</p>`:''}</div>`:''}
+    <button class="inline" data-page="blb">Build ${glyph('E76C')}</button>
+  </section>`
+}
 function liveHtml(known){
   const rest=!adv.plan&&adv.mode!=='choice'&&!live.boss&&known;
   const plan=planPanel(rest?planAll()?.[0]?.t:'');
@@ -134,7 +150,7 @@ function liveHtml(known){
   const extra=pair(feed?lookPanel():'',sockPanel());
   const foot=bossPanel()+teamPanel()+castPanel();
   return `<div class="live">
-    ${stageHtml(known)}${restPanel()}
+    ${stageHtml(known)}${known?funLive():''}${restPanel()}
     ${known?pair(plan,feed||lookPanel()):''}
     ${foot?`<div class="foot">${foot}</div>`:''}
     ${extra?`<div class="extras">${extra}</div>`:''}
