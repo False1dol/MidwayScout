@@ -4,8 +4,8 @@ type: software
 title: Midway Scout
 authors:
   - name: Midway Scout contributors
-version: 1.1.0
-date-released: 2026-12-31
+version: 1.2.0
+date-released: 2027-01-01
 repository-code: "https://github.com/False1dol/MidwayScout"
-url: "https://github.com/False1dol/MidwayScout/releases/tag/v1.1.0"
+url: "https://github.com/False1dol/MidwayScout/releases/tag/v1.2.0"
 license: MIT

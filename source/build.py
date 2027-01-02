@@ -44,7 +44,7 @@ rp("if(self){s=self.v;","if(self){s=self.v;const bw=bdWhyItem(id);if(bw)w.push(w
 rp("  return{v:clamp(s,2,99),why:w};\n}\nfunction listMiss","  const pf=self?0:pwFloor(id);if(pf>s){s=pf;w.unshift(why(pwWhy('i',id)+'.','game'))}\n  return{v:clamp(s,2,99),why:cfg.dmg?dmWhy(id,w):w};\n}\nfunction listMiss")
 helpers=helpers.replace("const tw=st.team.length&&teamWhy(","const tw=st.team.length&&!cfg.dmg&&teamWhy(")
 syn=open(P+'meta.js').read()+open(P+'syn.js').read()+open(P+'dmg.js').read()+open(P+'sv.js').read()+open(P+'boss.js').read()+open(P+'sock.js').read()+open(P+'ex.js').read()+open(P+'cmb.js').read()+open(P+'build.js').read()
-combos=open(P+'triggers.js').read()+open(P+'combos.js').read()+open(P+'examples.js').read()
+combos=open(P+'triggers.js').read()+open(P+'combos.js').read()+open(P+'examples.js').read()+open(P+'fun.js').read()
 brain=combos+syn+open(P+'brain.js').read()+open(P+'plan.js').read()+open(P+'team.js').read()+open(P+'safe.js').read(); live=open(P+'live.js').read().replace('\n/* ---------- loop ---------- */',open(P+'hover.js').read()+open(P+'ui2.js').read()+open(P+'set.js').read()+open(P+'fc.js').read()+open(P+'map.js').read()+open(P+'runs.js').read()+open(P+'pb.js').read()+open(P+'path.js').read()+'\n/* ---------- loop ---------- */')
 view=open(P+'view.css').read()+open(P+'shell.css').read();live=live.replace('/*VIEW*/',open(P+'view.js').read()+open(P+'stage.js').read()+open(P+'bazaar.js').read()+open(P+'shell.js').read())
 def nav(i,n,d):return f'<button id="{i}" aria-pressed="false" title="{n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg><span>{n}</span></button>'
@@ -69,7 +69,7 @@ html=f'''<!DOCTYPE html>
 <button id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="set" aria-expanded="false"><span class="glyph" aria-hidden="true">&#xE713;</span></button></div>
 </div></header>
 <div id="preview" hidden></div>
-<div class="body"><header id="bar" hidden><div id="hd"></div><div class="rateby"><div id="md" class="seg" role="group" aria-label="What to rate by"><button data-m="0" aria-pressed="true">Best to win</button><button data-m="1" aria-pressed="false">Max damage</button></div><select id="aim" aria-label="Rate damage against" hidden></select></div></header><main id="main"><p>Starting…</p></main></div>
+<div class="body"><header id="bar" hidden><div id="hd"></div><div class="rateby"><div id="md" class="seg" role="group" aria-label="What to rate by"><button data-m="0" aria-pressed="true">Best to win</button><button data-m="1" aria-pressed="false">Max damage</button><button data-m="2" aria-pressed="false" title="Build around the souvenir you get">Fun build</button></div><select id="aim" aria-label="Rate damage against" hidden></select></div></header><main id="main"><p>Starting…</p></main></div>
 <dialog id="set" aria-label="Settings"></dialog></div>
 <script>
 const demoMode=new URLSearchParams(location.search).has('demo');

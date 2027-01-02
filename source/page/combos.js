@@ -5,7 +5,7 @@ const comboFits=s=>comboHeld().every(x=>pair0(x,s).v>=0);
 function comboKey(){
   const b=st.bd?.[st.hero];
   return [st.hero,st.round,st.souvs,st.sg,st.owned,st.augs.map(a=>[a.k,a.r,a.on].join('/')),
-    b?.s,b?.f,b?.route,st.diff,st.gold,st.lives,cfg.dmg,cfg.aim].join('|')
+    b?.s,b?.f,b?.route,st.diff,st.gold,st.lives,cfg.dmg,cfg.fun,cfg.aim,cfg.fun&&st.team.map(a=>a.it)].join('|')
 }
 
 // Resolve conflicting advice once. A clash trumps shared stats, skills and named partners.
@@ -37,7 +37,7 @@ function pair0(a,b){
 // Prefer the most specific observed subset. Never credit an unobserved third piece.
 function comboSamples(ids,required){
   const table=D.results?.h[st.hero],out=[];
-  if(!table||cfg.dmg)return out;
+  if(!table||cfg.dmg||cfg.fun)return out;
   const list=[...new Set(ids)].sort();
   function visit(start,group){
     if(group.length&&(!required||group.includes(required))){
@@ -185,7 +185,12 @@ function comboProfile(id){
   };
   if(id!=='shopkeepers_favor')book?.[7].forEach((x,i)=>item(x,7-i*.6));
   book?.[8].forEach((k,i)=>addAug(k,(k[0]==='s'?5:9)-i*.7));
-  if(combo){
+  if(cfg.fun){
+    // Include observed upgrades only on skills that help trigger this souvenir.
+    for(const k of D.pb?.top?.[id]?.augs||[]){
+      if(parts.has('a:'+k.split(':')[2]))addAug(k,6)
+    }
+  }else if(combo){
     const confidence=combo.runs/(combo.runs+35);
     for(const [x,n] of combo.it)item(x,4+clamp(n*confidence,0,7));
     for(const [k,n] of combo.au)addAug(k,4+clamp(n*confidence,0,7));
@@ -231,8 +236,9 @@ function comboState(){
     scores.set(k,value);
     return value
   };
+  const fun=cfg.fun?funBuild(ids,profile,score,focus):null;
   comboCacheKey=key;
-  return comboCache={ids,groups,gear,profile,score}
+  return comboCache={ids,groups,gear,profile,score,fun}
 }
 function comboReason(k){
   const {first,sources}=comboState().score(k);

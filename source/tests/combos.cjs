@@ -18,7 +18,8 @@ const url=file=>pathToFileURL(path.join(__dirname,'../../app',file)).href;
       const reset=(hero,souvs=[],dmg=0)=>{
         Object.assign(st,{hero,souvs,augs:[],owned:[],plan:[],team:[],bd:{},sg:null,round:3,gold:3000});
         Object.assign(L.live,{on:true,boss:null,shop:null,choice:null,level:0,ab:[],alive:true});
-        L.cfg.dmg=dmg;
+        L.cfg.dmg=Number(dmg===1);
+        L.cfg.fun=Number(dmg===2);
         L.cfg.aim='';
         L.pb.live=null
       };
@@ -146,6 +147,67 @@ const url=file=>pathToFileURL(path.join(__dirname,'../../app',file)).href;
       reset('sniper',['drum_magazine']);
       ok(L.examples().active?.x.r!==2,'Rare incidental healing selected automatically');
 
+      // The same shop must be playable around a low personal-damage roll.
+      const malt='oyo_malt_draught',regen='s:'+malt+':1';
+      reset('legion_commander',[malt]);
+      st.owned=['bracer'];
+      st.gold=1600;
+      const equal={cols:[],offers:['a:legion_commander:3:1',regen].map(k=>({...offer,price:1600,k,aug:1,r:2}))};
+      const usual=L.decide(equal).buys[0].id;
+      L.cfg.fun=1;
+      const original=JSON.stringify(st);
+      const fun=L.decide(equal);
+      ok(usual!==regen&&fun.buys[0].id===regen&&fun.left===0,'Setup pick did not change the shop');
+      ok(JSON.stringify(st)===original,'Fun simulation changed the real run');
+      ok(L.planAll().some(p=>p.t==='dc_vermillion_robe'),'Missing health item for Oyo');
+      ok(L.souvScore('purification').v>L.souvScore('counter_helix').v,'Missed the healing conversion');
+      st.souvs.push('pyrebrand');
+      ok(L.funPlan().id==='pyrebrand'&&L.souvScore('purification').v>=77,'Missed a compatible trio');
+      L.pb.live=malt;
+      st.souvs.reverse();
+      ok(L.funPlan().id==='pyrebrand','Browsing or reordering changed the plan');
+      st.bd[st.hero]={f:'s:'+malt};
+      ok(L.funPlan().id===malt,'Manual focus ignored');
+      st.bd[st.hero]={};
+      st.sg='pyrebrand';
+      ok(L.funPlan().id===malt,'A mouse guess displaced a confirmed pick');
+      st.sg=null;
+      st.augs=[{k:regen,r:2},{k:regen,r:2}];
+      ok(L.funPlan().id===malt,'Ignored upgrades already bought');
+      st.souvs=['pyrebrand'];
+      ok(L.funPlan().id==='pyrebrand','Focus stayed on a removed souvenir');
+
+      reset('oracle',['wheel_of_fortune'],2);
+      L.live.ab=H.oracle.sk.n.map((name,i)=>({name,level:0,ultimate:i===2}));
+      L.live.level=1;
+      L.advise();
+      ok(L.adv.sk==="Fortune's End"&&L.funPlan().upgrades[0]==='a:oracle:1:2','Wheel missed its cooldown');
+      st.bd.oracle={f:'a:Purifying Flames'};
+      L.advise();
+      ok(!L.funPlan()&&L.adv.sk==='Purifying Flames','Manual skill priority ignored');
+
+      reset('hoodwink',['seed_repeater'],2);
+      const seed='s:seed_repeater:0',earlyScore=L.augScore(seed,2).v;
+      ok(L.funPlan().stack&&L.funPlan().upgrades[0]===seed,'No early stacking plan');
+      st.augs=Array.from({length:4},()=>({k:seed,r:2}));
+      ok(!L.funPlan().stack&&L.augScore(seed,2).v<earlyScore&&L.funPlan().upgrades[0].startsWith('a:hoodwink:'),'Still forcing own stacks after four');
+      st.augs=[];
+      st.round=13;
+      st.gold=100;
+      ok(!L.funPlan().stack&&!L.funPlan().items.length&&!L.planAll().length,'Unreachable late plan');
+      reset('dark_seer',[skull],2);
+      const gated='a:dark_seer:3:5';
+      ok(L.funPlan().items.includes('aghanims_shard')&&L.augScore(gated,2).v<=16,'Missing Shard gate');
+      st.owned=['aghanims_shard'];
+      ok(!L.funPlan().items.includes('aghanims_shard')&&L.augScore(gated,2).v>16,'Stale gate');
+      reset('sniper',['drum_magazine'],2);
+      ok(L.souvScore('gatling_core').v<32&&!L.bestSets().some(q=>q.l.includes('gatling_core')),'Fun build pursued a conflict');
+      ok(L.souvScore('drum_magazine').v<=3&&L.souvScore('pyrebrand').v<=3,'Duplicate or unavailable pick');
+      reset('axe',['shopkeepers_favor'],2);
+      ok(!L.funPlan().items.length,'Rerolls forced unrelated items');
+      L.planAll();
+      ok(L.decide({cols:[],offers:[],free:true}).want.includes(I[st.plan[0]].n),'No reroll target');
+
       const observed=new Set(),roles=new Set();
       let routes=0,recommended=0;
       let pairs=0;
@@ -155,7 +217,7 @@ const url=file=>pathToFileURL(path.join(__dirname,'../../app',file)).href;
         for(const id of ids){
           types.add(id);
           pairs++;
-          for(const dmg of [0,1]){
+          for(const dmg of [0,1,2]){
             reset(h.id,[id],dmg);
             const label=h.id+'/'+id+'/'+dmg;
             ok(pool.every(x=>valid(L.finVal(x,h))),label+' item');
@@ -165,6 +227,13 @@ const url=file=>pathToFileURL(path.join(__dirname,'../../app',file)).href;
             ok(id==='shopkeepers_favor'||pool.some(x=>L.pwWhy('i',x))||
                augs.some(x=>x.k.startsWith('a:')&&L.pwWhy('a',x.k)),label+' has no supporting piece');
             ok(L.planAll().every(x=>pool.includes(x.t)),label+' target outside pool')
+            if(dmg===2){
+              const p=L.funPlan();
+              ok(p?.id===id&&p.upgrades.length,label+' has no playbook plan');
+              ok(p.items.every(x=>L.pool(h).includes(x)),label+' unavailable item');
+              ok(p.upgrades.every(k=>L.augScore(k,3).v>16),label+' unavailable upgrade');
+              ok(id==='shopkeepers_favor'||L.planAll().some(x=>p.items.includes(x.t)),label+' missing shop support')
+            }else ok(!L.funPlan(),label+' fun priorities leaked');
             const {options,active}=L.examples();
             if(dmg)ok(!active&&!options.length,label+' retained public win builds');
             if(active){
@@ -204,6 +273,24 @@ const url=file=>pathToFileURL(path.join(__dirname,'../../app',file)).href;
     assert.match(await page.innerText('.run-build'),/Recorded upgrades/);
     await page.selectOption('#public-build','off');
     assert.equal(await page.evaluate(()=>!!window.__live.examples().active),false);
+    await page.click('[data-m="2"]');
+    assert.match(await page.innerText('.fun-plan'),/Frostburn Skull/);
+    assert.equal(await page.locator('#public-build').count(),0);
+    assert.equal(await page.isVisible('#aim'),false);
+    await page.click('#lvb');
+    assert.match(await page.innerText('.fun-live'),/Keep damage over time/);
+    await page.selectOption('#moment','souvenir');
+    assert.equal(await page.locator('.sv3 .rs').count(),3);
+    assert.match(await page.evaluate(()=>__live.adviceText()),/Run through the pack/);
+    await page.setViewportSize({width:320,height:900});
+    for(const scene of ['shop','second','souvenir']){
+      await page.selectOption('#moment',scene);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+    }
+    await page.setViewportSize({width:1100,height:850});
+    await page.selectOption('#moment','shop');
+    await page.click('[data-m="0"]');
+    assert.equal(await page.evaluate(()=>__live.funPlan()),null);
     await page.click('#pbb');
     await page.selectOption('#pbh','oracle');
     await page.click('[data-pb=tether]');
@@ -226,7 +313,14 @@ const url=file=>pathToFileURL(path.join(__dirname,'../../app',file)).href;
     assert.match(text,/Frostburn Skull \+ Pocket Mirror/);
     await page.click('#tab-run');
     assert.match(await page.innerText('#main'),/public finales/);
+    await page.selectOption('#guide-goal','1');
+    assert.match(await page.innerText('.fun-plan'),/Fun build/);
+    await page.click('#tab-build');
+    assert.equal(await page.locator('#guide-example').count(),0);
+    assert.match(await page.innerText('.fun-plan'),/Upgrade first/);
+    await page.selectOption('#guide-goal','0');
+    assert.equal(await page.inputValue('#guide-example'),'frostbite_skull.1');
     assert.deepEqual(errors,[]);
-    console.log('combos:',totals.pairs,'hero and souvenir combinations in both modes,',totals.routes,'public builds,',totals.recommended,'automatic matches, shop, skills and field guide passed')
+    console.log('combos:',totals.pairs,'hero and souvenir combinations in all three modes,',totals.routes,'public builds,',totals.recommended,'automatic matches, shop, skills and field guide passed')
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

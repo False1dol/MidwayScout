@@ -52,7 +52,8 @@ function pwItem(id,v){
   const q=comboState().score('i:'+id);
   const counted=svItem(id)+cmItem(id)+(bdItems()[id]||0)*6.5+(q.first?.stats?Math.max(0,synergy(id))*.6:0);
   const boost=q.v<0?Math.min(0,q.v-Math.min(0,counted)):Math.max(0,pwQ()*q.v-Math.max(0,counted));
-  return exampleRating('i:'+id,clamp(Math.max(pwFloor(id),v+boost+(q.result?.points||0)),4,99))
+  const rated=clamp(Math.max(pwFloor(id),v+boost+(q.result?.points||0)),4,99);
+  return cfg.fun?funRating('i:'+id,rated):exampleRating('i:'+id,rated)
 }
 function pwAug(a,k){
   if(a.gen||!st.souvs.length)return 0;

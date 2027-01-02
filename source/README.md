@@ -23,7 +23,7 @@ npm.cmd run test:windows --prefix source/tests
 
 | Check | Coverage |
 | --- | --- |
-| `combos.cjs` | All 1,028 hero and souvenir combinations in both modes, 3,248 public builds, conflicts, simulated buys, level choices and the offline field guide |
+| `combos.cjs` | All 1,028 hero and souvenir combinations in all three modes, 3,248 public builds, conflicts, simulated buys, level choices and the offline field guide |
 | `test_souvenir_results.py` | Replay parsing, duplicate and early exit filtering, whole loadouts, role selection, exact upgrade matches and sample thresholds |
 | `smoke.cjs` | Simulated local feed, visible advice, overlay messages, clean and upgraded audio settings, navigation, missing resources and unexpected requests |
 | `inject.cjs` | Game strings containing HTML remain inert across 2,000 renders |
@@ -53,6 +53,7 @@ Browser modules live in [source/page](page). They share a scope in the generated
 | Startup, game state, spectators and OCR | `live.js`, `map.js`, `catalog.js` |
 | Shopping, planning and ratings | `brain.js`, `plan.js`, `syn.js`, `team.js`, `safe.js` |
 | Shared souvenir triggers, pair rules, public comparisons and matching a winning build | `triggers.js`, `combos.js`, `examples.js` |
+| Playbook priorities in Fun build | `fun.js`, `combos.js`, `pb.js`, `stage.js` |
 | Build focus, sockets, attached augments and drawbacks | `build.js`, `sock.js`, `ex.js` |
 | Damage mode, bosses and forecasts | `dmg.js`, `boss.js`, `fc.js` |
 | Souvenir advice and combinations | `sv.js`, `pb.js`, `path.js`, `cmb.js`, `meta.js` |

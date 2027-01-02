@@ -24,7 +24,7 @@ The same few signs are used everywhere, over the game and in the side window.
 | Sign | What it means |
 | --- | --- |
 | A pennant with **S, A, B, C or D** | How good it is for you now. S is best |
-| **Green arrowheads** | It adds something, two of them: it adds a lot. In *Best to win* that is your chance to win, in *Max damage* your damage |
+| **Green arrowheads** | They indicate a win rate boost in *Best to win* and a damage boost in *Max damage*. *Fun build* leaves those estimates off. |
 | **Red arrowheads** | It costs you something, two of them: a lot |
 | A **red eye** | It comes with a drawback (Eldritch) |
 | **Gold light** | Do this now. In lists: it is in the shop now |
@@ -91,8 +91,9 @@ At a souvenir it explains each one, before a boss it tells you what the boss doe
 
 Before a run, pick any hero for their opening moves, skills and items. During a run, this page explains your build and lets you steer the advice.
 
-![The Build page](images/build.png)
+![Fun build showing Dark Seer how to use Frostburn Skull](images/build.png)
 
+- **Fun build** shows how to trigger the souvenir you rolled, which upgrades to take first, items within your remaining budget and a partner to watch for. Under **Your build → Build around**, choose another souvenir or a skill to change focus. Click it again to go back to Auto.
 - **Public builds** in *Best to win* looks for winning examples that match your hero and souvenirs. Leave it on **Auto**, pick a particular build or select **Off** for standard ratings. Open **See the winning build** to inspect the player's other items, partner souvenirs and upgrade counts.
 - **Your souvenir plan** highlights combinations and conflicts across everything you hold. It shows supporting items from your shopping plan, spell upgrades and a partner to take if offered. Hover over a recommendation for public results when available.
 - **How to play your souvenir** explains what to do with it and what to watch out for. Switch icons to browse without changing your plan.
@@ -125,14 +126,19 @@ For example, one Oracle with **Tether**, **Guardian Greaves** and four copies of
 
 Expand a row in **Runs** to review items, souvenirs, augments, allies, deaths and damage. Select an item for its recipe. Midway Scout stores up to 200 runs on your PC. Your completed runs can help calibrate your personal damage forecast. They never change item ratings.
 
-## Best to win or Max damage
+## Choose a build goal
 
 Choose a goal above the recommendations to change how the guide ranks your options.
 
+- **Fun build** starts with the souvenirs you have. The next shop, skill advice and future souvenir picks favor ways to use their effects together. The guide remembers your goal. You can also choose **Fun build** under **Build goal** in the manual field guide.
 - **Best to win** favors items and combinations associated with more wins for your hero. It compares public finales on the same hero and difficulty, grouped by net worth in bands of 5,000 gold before the finale.
 - **Max damage** ignores win rates. It goes by the damage that players dealt in 4,886 recorded runs, split over their items, souvenirs and augments. Next to it you can pick what the damage is for: waves and the next boss, or one certain boss.
 
-For example, Dark Seer players holding **Frostburn Skull and Pocket Mirror** won 36 of 44 public finales (82%). Comparable Dark Seer runs won about 69%. This small sample gives the pair a modest boost. It cannot tell you whether the pair caused the wins or how often a player with this build reached the finale.
+With **Oyo Malt Draught** on Legion Commander, try adding health and boosting Max HP Regen. The Draught helps you survive even on its own. If you see **Pyrebrand** or **Circlet of the Omniscience**, you can turn that regeneration into damage.
+
+Some souvenirs want a different investment. With **Keen Beacon**, aim for four of its own upgrades while there are enough shops left. With Oracle’s **Wheel of Fortune**, upgrade **Fortune’s End** to cast it more often. These targets come from patterns in the playbook’s high-damage runs. The effect already works before you reach them.
+
+In **Best to win**, Dark Seer players holding **Frostburn Skull and Pocket Mirror** won 36 of 44 public finales (82%). Comparable Dark Seer runs won about 69%. This small sample gives the pair a modest boost. It cannot tell you whether the pair caused the wins or how often a player with this build reached the finale.
 
 The **Public builds** card checks the three highlighted pieces together against a separate set of wins and losses. It needs at least 12 matching finales. The comparison group had the same hero and souvenir at the same difficulty and similar net worth. A single copy of the exact upgrade qualifies. The rest of the player's inventory shows how the example finished.
 
