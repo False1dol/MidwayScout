@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 - 2027-01-01
+
+**Fun build** gives you a plan for any of the 184 souvenirs. Pick it beside **Best to win** and **Max damage**. Best to win stays the default.
+
+- **Live** explains how to trigger each offer. Once you pick a souvenir, the shopping list favors items and upgrades that help you use it.
+- **Build** shows which upgrades to take first, what you can afford and which souvenir pairs well with yours. Choose a different focus under **Build around** or let Auto follow your run.
+- **Souvenirs** lets you explore 3,248 builds from public wins. In **Best to win**, open **Build → Public builds** to follow a matching example for wave clear, boss damage, healing or survival.
+- **Try it in the demo.** Open `DEMO.html`, select **Fun build** and switch to **Shop** to see how Dark Seer can keep Frostburn Skull stacking with Ion Shell.
+
 ## 1.1.0 - 2026-12-31
 
 Madsight is now **Midway Scout**. Look for the gold fox on the window and in the field guide.

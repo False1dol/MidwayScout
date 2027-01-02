@@ -1,6 +1,6 @@
 
 /* ---------- settings, setup check and problem report ---------- */
-const VER='1.1.0',RATED='2026-12-26',SETK='midway-live-settings';
+const VER='1.2.0',RATED='2026-12-26',SETK='midway-live-settings';
 let cfg={dmg:0,fun:0,aim:'',over:1,glow:1,letters:1,skill:1,hover:1,zoom:1,cb:0,voice:0},shopSeen=0;
 const ratingMode=()=>cfg.fun?2:cfg.dmg;
 function loadCfg(){
